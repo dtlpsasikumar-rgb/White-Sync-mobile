@@ -302,7 +302,8 @@ export default function SalesOrderDetailScreen() {
                             </TouchableOpacity>
                             {reads !== null && (
                                 <View style={[styles.readBox, { borderTopColor: colors.border }]}>
-                                    <FileReadView read={reads.find(r => r.file_url === f.url)} theme={theme} />
+                                    <FileReadView read={reads.find(r => r.file_url === f.url)} theme={theme}
+                                        orderItems={order.items.map(it => it.item_code)} />
                                 </View>
                             )}
                         </View>

@@ -17,7 +17,12 @@ export interface ReadLine {
     uom: string;
     rate: number | null;
     amount: number | null;
+    /** The ERPNext item SmartOps chose for the line ('' when it could not). */
     item_code: string;
+    /** picked (a person) | exact | likely (a best pick: check it) | ambiguous | none */
+    match?: string;
+    /** Why SmartOps chose it, or could not -- and the best candidates when it could not. */
+    note?: string;
 }
 
 export interface FileRead {
