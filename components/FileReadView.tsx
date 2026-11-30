@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Radius, toneFor } from '@/constants/theme';
-import { dmyDate, FileRead, rupees } from '@/services/attachmentsApi';
+import { dmyDate, FileRead, ReadLine, rupees } from '@/services/attachmentsApi';
 
 type Props = {
     read: FileRead | undefined;
@@ -10,10 +10,12 @@ type Props = {
     /** What the reference is called: "PO no" on a Customer PO, "Bill no" on a visit bill. */
     refLabel?: string;
     partyLabel?: string;
+    /** The item codes already on the order. When given, each line says whether it is on the order. */
+    orderItems?: string[];
 };
 
 /** What SmartOps read from one attached file, and where it differs from the record. */
-export function FileReadView({ read, theme, refLabel = 'PO no', partyLabel = 'Customer' }: Props) {
+export function FileReadView({ read, theme, refLabel = 'PO no', partyLabel = 'Customer', orderItems }: Props) {
     const colors = Colors[theme];
     const [showLines, setShowLines] = useState(false);
     const warn = toneFor(theme, '#D99A14');
@@ -50,6 +52,22 @@ export function FileReadView({ read, theme, refLabel = 'PO no', partyLabel = 'Cu
         ['Amount', rupees(read.total)],
     ].filter(([, v]) => v) as [string, string][];
 
+    const onOrder = (ln: ReadLine) => !!ln.item_code && !!orderItems?.includes(ln.item_code);
+    const onOrderCount = read.lines.filter(onOrder).length;
+    /** Where a file line stands against the order: on it, matched but not on it, or no item found. */
+    const lineStatus = (ln: ReadLine): { icon: 'checkmark-circle' | 'alert-circle' | 'help-circle'; tone: string; text: string } => {
+        if (onOrder(ln)) {
+            return {
+                icon: 'checkmark-circle', tone: good,
+                text: `On the order · ${ln.item_code}${ln.match === 'likely' ? ' · best pick, please check' : ''}`,
+            };
+        }
+        if (ln.item_code) {
+            return { icon: 'alert-circle', tone: warn, text: `Matched ${ln.item_code}, but it is not on the order yet` };
+        }
+        return { icon: 'help-circle', tone: bad, text: ln.note || 'No item chosen. Add it to the order by hand.' };
+    };
+
     return (
         <View style={{ gap: 8 }}>
             <View style={styles.row}>
@@ -75,17 +93,33 @@ export function FileReadView({ read, theme, refLabel = 'PO no', partyLabel = 'Cu
                         <Text style={[styles.link, { color: colors.primary }]}>
                             {read.lines.length} item line{read.lines.length === 1 ? '' : 's'}
                         </Text>
+                        {orderItems && (
+                            <Text style={[styles.link, { color: onOrderCount === read.lines.length ? good : warn }]}>
+                                · {onOrderCount} on the order
+                            </Text>
+                        )}
                         <Ionicons name={showLines ? 'chevron-up' : 'chevron-down'} size={14} color={colors.primary} />
                     </TouchableOpacity>
-                    {showLines && read.lines.map((ln, i) => (
-                        <View key={i} style={[styles.lineRow, { borderTopColor: colors.border }]}>
-                            <Text style={[styles.lineText, { color: colors.text, flex: 1 }]} numberOfLines={2}>{ln.description || ln.item_code}</Text>
-                            <Text style={[styles.lineText, { color: colors.textSecondary }]}>
-                                {ln.qty !== null ? `${ln.qty}${ln.uom ? ' ' + ln.uom : ''}` : ''}
-                                {ln.amount ? `  ${rupees(ln.amount)}` : ''}
-                            </Text>
-                        </View>
-                    ))}
+                    {showLines && read.lines.map((ln, i) => {
+                        const st = orderItems ? lineStatus(ln) : null;
+                        return (
+                            <View key={i} style={[styles.lineBlock, { borderTopColor: colors.border }]}>
+                                <View style={styles.lineRow}>
+                                    <Text style={[styles.lineText, { color: colors.text, flex: 1 }]} numberOfLines={2}>{ln.description || ln.item_code}</Text>
+                                    <Text style={[styles.lineText, { color: colors.textSecondary }]}>
+                                        {ln.qty !== null ? `${ln.qty}${ln.uom ? ' ' + ln.uom : ''}` : ''}
+                                        {ln.amount ? `  ${rupees(ln.amount)}` : ''}
+                                    </Text>
+                                </View>
+                                {st && (
+                                    <View style={styles.statusRow}>
+                                        <Ionicons name={st.icon} size={13} color={st.tone} style={{ marginTop: 1 }} />
+                                        <Text style={[styles.statusText, { color: st.tone }]} numberOfLines={4}>{st.text}</Text>
+                                    </View>
+                                )}
+                            </View>
+                        );
+                    })}
                 </View>
             )}
 
@@ -120,8 +154,11 @@ const styles = StyleSheet.create({
     key: { fontSize: 11, fontWeight: '700' },
     value: { fontSize: 13, fontWeight: '800', marginTop: 1 },
     link: { fontSize: 12, fontWeight: '800' },
-    lineRow: { flexDirection: 'row', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 6 },
+    lineBlock: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 6, gap: 3 },
+    lineRow: { flexDirection: 'row', gap: 8 },
     lineText: { fontSize: 12, fontWeight: '600' },
+    statusRow: { flexDirection: 'row', gap: 5, alignItems: 'flex-start' },
+    statusText: { flex: 1, fontSize: 11.5, fontWeight: '700', lineHeight: 16 },
     diffBox: { borderWidth: 1, borderRadius: Radius.md, padding: 10, gap: 4 },
     diffTitle: { fontSize: 12, fontWeight: '800' },
     diffText: { fontSize: 12, fontWeight: '600', lineHeight: 17 },
