@@ -1,6 +1,8 @@
 /**
  * One customer's money: where it stands by lateness, every open bill, and a reminder message
- * SmartOps has written. A person copies or shares the reminder -- the app never sends it.
+ * SmartOps has written. A person copies or shares the reminder -- the app never sends it -- and
+ * then records the chase here (what they said, what they promised, whether they dispute a bill),
+ * because the reminder goes out through WhatsApp or mail, outside SmartOps.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -14,7 +16,11 @@ import { BandStats, SectionCard } from '@/components/ui/Midnight';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Ageing, BUCKETS, Chaser, lastCredit, loadChaser, loadCredit } from '@/services/creditApi';
+import { FollowUpSheet } from '@/components/credit/FollowUpSheet';
+import {
+    addFollowUp, Ageing, BUCKETS, CHANNEL_LABELS, Chaser, FollowUps, lastCredit, loadChaser, loadCredit,
+    loadFollowUps, OUTCOME_LABELS,
+} from '@/services/creditApi';
 
 export default function CreditCustomerScreen() {
     const { customer } = useLocalSearchParams<{ customer: string }>();
@@ -28,12 +34,15 @@ export default function CreditCustomerScreen() {
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [copied, setCopied] = useState(false);
+    const [history, setHistory] = useState<FollowUps | null>(null);
+    const [logging, setLogging] = useState(false);
 
     const load = useCallback(async () => {
         if (!id) return;
         setLoading(true);
-        const [c, credit] = await Promise.all([loadChaser(id), row ? Promise.resolve(null) : loadCredit()]);
+        const [c, credit, fu] = await Promise.all([loadChaser(id), row ? Promise.resolve(null) : loadCredit(), loadFollowUps(id)]);
         if (credit?.ok) setRow(credit.data.rows.find(r => r.customer === id) ?? null);
+        if (fu.ok) setHistory(fu.data);   // an older SmartOps has no follow-ups: the section stays quiet
         setLoading(false);
         if (!c.ok) { setError(c.error); return; }
         setError(null);
@@ -47,12 +56,27 @@ export default function CreditCustomerScreen() {
     const name = chaser?.customer_name || row?.customer_name || id || 'Customer';
     const overdueBills = (chaser?.invoices ?? []).filter(i => i.days_overdue > 0);
 
+    /** The reminder goes out through another app, so SmartOps cannot know it was sent: ask. */
+    const askWasSent = () => {
+        if (!id || !history) return;
+        Alert.alert('Did you send it?', 'Record that this customer was chased, so the team can see it.', [
+            { text: 'Not yet', style: 'cancel' },
+            {
+                text: 'Yes, record it', onPress: async () => {
+                    const r = await addFollowUp(id, { outcome: 'chased', invoices: overdueBills.map(b => b.invoice) });
+                    if (r.ok) setHistory(r.data); else Alert.alert('Not recorded', r.error);
+                },
+            },
+        ]);
+    };
+
     const copy = async () => {
         if (!chaser) return;
         try {
             await Clipboard.setStringAsync(chaser.text);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
+            askWasSent();
         } catch {
             Alert.alert('Not copied', 'Could not copy the message. Use Share instead.');
         }
@@ -60,7 +84,7 @@ export default function CreditCustomerScreen() {
 
     const share = async () => {
         if (!chaser) return;
-        try { await Share.share({ message: chaser.text }); } catch { /* closed without sharing */ }
+        try { await Share.share({ message: chaser.text }); askWasSent(); } catch { /* closed without sharing */ }
     };
 
     return (
@@ -158,7 +182,56 @@ export default function CreditCustomerScreen() {
                             </>
                         )}
                     </SectionCard>
+
+                    {history && (
+                        <SectionCard icon="time" title="Follow-ups" subtitle={history.follow_ups.length ? `${history.follow_ups.length} so far` : 'None recorded yet'}>
+                            {history.state?.promise && (
+                                <View style={[styles.credit, {
+                                    backgroundColor: toneFor(theme, history.state.promise.broken ? '#C8423B' : '#2F7D5B') + '1A',
+                                    borderColor: toneFor(theme, history.state.promise.broken ? '#C8423B' : '#2F7D5B') + '55',
+                                }]}>
+                                    <Ionicons name={history.state.promise.broken ? 'warning-outline' : 'calendar-outline'} size={16}
+                                        color={toneFor(theme, history.state.promise.broken ? '#C8423B' : '#2F7D5B')} />
+                                    <Text style={[styles.creditText, { color: colors.text }]}>
+                                        Promised {history.state.promise.amount ? `${inr(history.state.promise.amount)} ` : ''}by {dmy(history.state.promise.date)}
+                                        {history.state.promise.broken ? ' — that date has passed and they still owe.' : '.'}
+                                    </Text>
+                                </View>
+                            )}
+                            {history.state?.disputed && (
+                                <View style={[styles.credit, { backgroundColor: toneFor(theme, '#D99A14') + '1A', borderColor: toneFor(theme, '#D99A14') + '55' }]}>
+                                    <Ionicons name="alert-circle-outline" size={16} color={toneFor(theme, '#D99A14')} />
+                                    <Text style={[styles.creditText, { color: colors.text }]}>Disputed: {history.state.dispute_note || 'see below'}</Text>
+                                </View>
+                            )}
+                            {history.follow_ups.map(f => (
+                                <View key={f.id} style={[styles.bill, { borderTopColor: colors.border, alignItems: 'flex-start' }]}>
+                                    <View style={{ flex: 1, minWidth: 0 }}>
+                                        <Text style={[styles.billNo, { color: colors.text }]}>
+                                            {OUTCOME_LABELS[f.outcome] ?? f.outcome}{f.channel ? ` · ${CHANNEL_LABELS[f.channel]}` : ''}
+                                            {f.outcome === 'promised' && f.promised_date ? ` · by ${dmy(f.promised_date)}` : ''}
+                                        </Text>
+                                        {!!f.note && <Text style={[styles.meta, { color: colors.text }]}>{f.note}</Text>}
+                                        <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={2}>
+                                            {[f.by_name, dmy(f.created_at.slice(0, 10)), f.invoices.length ? `bills ${f.invoices.join(', ')}` : ''].filter(Boolean).join(' · ')}
+                                        </Text>
+                                    </View>
+                                </View>
+                            ))}
+                            <TouchableOpacity onPress={() => setLogging(true)} activeOpacity={0.85}
+                                style={[styles.btn, { backgroundColor: colors.primary, marginTop: 10 }]}>
+                                <Ionicons name="add-circle-outline" size={18} color="#FFF" />
+                                <Text style={styles.btnText}>Log a follow-up</Text>
+                            </TouchableOpacity>
+                        </SectionCard>
+                    )}
                 </ScrollView>
+            )}
+            {logging && id && (
+                <FollowUpSheet customer={id} name={name} disputed={!!history?.state?.disputed}
+                    bills={(chaser?.invoices ?? []).map(i => ({ invoice: i.invoice, label: i.voucher_number || i.invoice }))}
+                    onClose={() => setLogging(false)}
+                    onSaved={all => { setHistory(all); setLogging(false); }} />
             )}
         </View>
     );

@@ -8,6 +8,17 @@
 
 import { smartopsAs } from '@/services/teamApi';
 
+export interface FollowUpState {
+    last_contact_at: string | null;
+    days_since_contact: number | null;
+    last_outcome: string | null;
+    contacts: number;
+    /** The newest promise to pay; `broken` once its date has passed and they still owe. */
+    promise: { date: string; amount: number | null; broken: boolean } | null;
+    disputed: boolean;
+    dispute_note: string;
+}
+
 export interface Ageing {
     customer: string;
     customer_name: string;
@@ -24,6 +35,8 @@ export interface Ageing {
     /** Overdue minus that money: what the customer really still owes. */
     net_overdue: number;
     oldest_days_overdue: number;
+    /** What has been done about it; null when nobody has chased this customer. */
+    follow_up?: FollowUpState | null;
 }
 
 export interface Credit {
@@ -52,6 +65,45 @@ export interface Chaser {
     invoices: ChaserInvoice[];
 }
 
+export type Outcome = 'chased' | 'promised' | 'disputed' | 'resolved' | 'no_answer' | 'paid_claimed' | 'note';
+export type Channel = '' | 'whatsapp' | 'call' | 'email' | 'visit' | 'other';
+
+export interface FollowUp {
+    id: string;
+    outcome: Outcome;
+    channel: Channel;
+    invoices: string[];
+    promised_date: string | null;
+    promised_amount: number | null;
+    note: string;
+    by_name: string;
+    created_at: string;
+}
+
+export interface FollowUps {
+    customer: string;
+    customer_name: string;
+    state: FollowUpState | null;
+    follow_ups: FollowUp[];
+}
+
+export interface FollowUpIn {
+    outcome: Outcome;
+    channel?: Channel;
+    note?: string;
+    promised_date?: string | null;
+    promised_amount?: number | null;
+    invoices?: string[];
+}
+
+export const OUTCOME_LABELS: Record<Outcome, string> = {
+    chased: 'Chased', promised: 'Promised to pay', disputed: 'Disputes a bill', resolved: 'Dispute settled',
+    no_answer: 'No answer', paid_claimed: 'Says it is paid', note: 'Note',
+};
+export const CHANNEL_LABELS: Record<Exclude<Channel, ''>, string> = {
+    whatsapp: 'WhatsApp', call: 'Call', email: 'Email', visit: 'Visit', other: 'Other',
+};
+
 export type CreditResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
 // The last list, so a customer's page opens at once with its figures.
@@ -69,6 +121,19 @@ export async function loadCredit(fresh = false): Promise<CreditResult<Credit>> {
 
 export async function loadChaser(customer: string): Promise<CreditResult<Chaser>> {
     const r = await smartopsAs.get<Chaser>(`/bff/v1/payments/credit/${encodeURIComponent(customer)}/chaser`);
+    return r.ok ? { ok: true, data: r.data } : { ok: false, error: r.error };
+}
+
+/** What happened with this customer so far, newest first. */
+export async function loadFollowUps(customer: string): Promise<CreditResult<FollowUps>> {
+    const r = await smartopsAs.get<FollowUps>(`/bff/v1/payments/credit/${encodeURIComponent(customer)}/follow-ups`);
+    return r.ok ? { ok: true, data: r.data } : { ok: false, error: r.error };
+}
+
+/** Record one contact (the reminder itself is sent outside SmartOps, so this is the only trace).
+ *  Never changes what ERPNext says is owed. Returns the updated history. */
+export async function addFollowUp(customer: string, body: FollowUpIn): Promise<CreditResult<FollowUps>> {
+    const r = await smartopsAs.post<FollowUps>(`/bff/v1/payments/credit/${encodeURIComponent(customer)}/follow-ups`, body);
     return r.ok ? { ok: true, data: r.data } : { ok: false, error: r.error };
 }
 
