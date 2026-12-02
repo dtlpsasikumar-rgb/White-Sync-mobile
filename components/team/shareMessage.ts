@@ -9,7 +9,7 @@
 import * as Clipboard from 'expo-clipboard';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { Alert, Share } from 'react-native';
+import { Alert, NativeModules, Share, TurboModuleRegistry } from 'react-native';
 
 import { Attachment, Person, team } from '@/services/teamApi';
 import { filedLine } from './Bubbles';
@@ -52,9 +52,13 @@ async function shareFile(a: Attachment): Promise<void> {
 }
 
 /** react-native-share, when this build has it: the only way to hand the share sheet a file AND
- * its words at once (WhatsApp shows the words as the caption). Absent in Expo Go. */
+ * its words at once (WhatsApp shows the words as the caption). Absent in Expo Go and in a build
+ * made before it was added. Its JS throws as soon as it is loaded without the native part, so
+ * the native part is looked for first and the library is never loaded without it. */
 function nativeShare(): { open: (o: Record<string, unknown>) => Promise<unknown> } | null {
     try {
+        const there = (NativeModules as Record<string, unknown>).RNShare != null || TurboModuleRegistry.get('RNShare') != null;
+        if (!there) return null;
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         return require('react-native-share').default ?? null;
     } catch {
