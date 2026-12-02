@@ -9,13 +9,14 @@ import { WebView } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { isOrderStatus, OrderSteps } from '@/components/orders/OrderSteps';
-import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
+import { Colors, Radius, Shadow } from '@/constants/theme';
 import { apiGet } from '@/utils/api';
 import { API_BASE_URL, apiUrl } from '@/constants/config';
 import { pdfViewerHtml, saveStatementToDownloads } from '@/services/customerStatements';
 import { getOrderFiles, type OrderFile } from '@/services/orderFiles';
 import { attachmentReads, stillReading, type FileRead } from '@/services/attachmentsApi';
 import { FileReadView } from '@/components/FileReadView';
+import { FromFileLines } from '@/components/orders/FromFileLines';
 
 const IMAGE_HOST = API_BASE_URL;
 
@@ -25,6 +26,9 @@ type OrderDoc = {
     name: string;
     customer: string;
     customer_name?: string;
+    /** A customer not in ERP yet: the name the sales person typed (the order uses a placeholder customer). */
+    custom_new_customer?: string;
+    custom_notes?: string;
     status?: string;
     workflow_state?: string;
     docstatus?: number;
@@ -214,8 +218,20 @@ export default function SalesOrderDetailScreen() {
                         </View>
                         <Text style={[styles.muted, { color: colors.textSecondary }]}>{dmy(order.transaction_date)}</Text>
                     </View>
-                    <Text style={[styles.customer, { color: colors.text }]}>{order.customer_name || order.customer}</Text>
-                    <Text style={[styles.muted, { color: colors.textSecondary }]}>{order.customer}</Text>
+                    {order.custom_new_customer ? (
+                        <>
+                            <Text style={[styles.customer, { color: colors.text }]}>{order.custom_new_customer}</Text>
+                            <Text style={[styles.muted, { color: colors.textSecondary }]}>New customer, not in ERP yet</Text>
+                        </>
+                    ) : (
+                        <>
+                            <Text style={[styles.customer, { color: colors.text }]}>{order.customer_name || order.customer}</Text>
+                            <Text style={[styles.muted, { color: colors.textSecondary }]}>{order.customer}</Text>
+                        </>
+                    )}
+                    {order.custom_notes ? (
+                        <Text style={[styles.muted, { color: colors.text, marginTop: 6 }]}>Notes: {order.custom_notes}</Text>
+                    ) : null}
                 </View>
 
                 {/* Where it stands (opened from My Orders) */}
@@ -246,53 +262,7 @@ export default function SalesOrderDetailScreen() {
                         </View>
                     ))}
 
-                    {/* Lines SmartOps read from the PO file that are not an item on this order yet, under the
-                        PO's own wording, so every line of the file is visible beside the order's items. */}
-                    {(() => {
-                        const have = new Set(order.items.map(it => it.item_code));
-                        const seen = new Set<string>();
-                        const missing = (reads ?? [])
-                            .flatMap(r => (r.state === 'read' ? r.lines : []))
-                            .filter(ln => !(ln.item_code && have.has(ln.item_code)))
-                            .filter(ln => {
-                                const key = (ln.description || '').trim().toLowerCase();
-                                if (!key || seen.has(key)) return false;
-                                seen.add(key);
-                                return true;
-                            });
-                        if (!missing.length) return null;
-                        const warn = toneFor(theme, '#D99A14');
-                        return (
-                            <View style={[styles.fromFile, { borderColor: warn + '66', backgroundColor: warn + '12' }]}>
-                                <View style={styles.fromFileHead}>
-                                    <Ionicons name="document-text-outline" size={14} color={warn} />
-                                    <Text style={[styles.fromFileTitle, { color: warn }]}>
-                                        From the PO file, not an item on this order yet ({missing.length})
-                                    </Text>
-                                </View>
-                                {missing.map((ln, i) => (
-                                    <View key={`${ln.description}-${i}`} style={[styles.itemRow, { borderTopColor: colors.border, paddingTop: 10 }]}>
-                                        <View style={{ flex: 1 }}>
-                                            <Text style={[styles.itemName, { color: colors.text }]}>{ln.description}</Text>
-                                            <Text style={[styles.muted, { color: colors.textSecondary }]}>
-                                                {ln.item_code ? `Matched ${ln.item_code}, not added yet`
-                                                    : ln.match === 'ambiguous' ? 'Several items could fit: pick the right one'
-                                                        : 'No catalogue item found: add one for it'}
-                                            </Text>
-                                            {ln.qty !== null && (
-                                                <Text style={[styles.muted, { color: colors.textSecondary, marginTop: 4 }]}>
-                                                    {ln.qty} {ln.uom || 'Nos'}{ln.rate ? ` × ${money(ln.rate)}` : ''}
-                                                </Text>
-                                            )}
-                                        </View>
-                                        {!!ln.rate && ln.qty !== null && (
-                                            <Text style={[styles.itemAmount, { color: colors.textSecondary }]}>{money(ln.rate * ln.qty)}</Text>
-                                        )}
-                                    </View>
-                                ))}
-                            </View>
-                        );
-                    })()}
+                    <FromFileLines orderItems={order.items.map(it => it.item_code)} reads={reads} theme={theme} />
                 </View>
 
                 {/* Totals and taxes */}
@@ -403,9 +373,6 @@ const styles = StyleSheet.create({
     sectionTitle: { fontSize: 15, fontWeight: '900' },
     itemRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 12, borderTopWidth: 1 },
     itemName: { fontSize: 14, fontWeight: '800' },
-    fromFile: { marginTop: 14, borderWidth: 1, borderStyle: 'dashed', borderRadius: Radius.md, padding: 12 },
-    fromFileHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
-    fromFileTitle: { fontSize: 12, fontWeight: '800', flex: 1 },
     itemAmount: { fontSize: 14, fontWeight: '900' },
     totalLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 2 },
     totalValue: { fontSize: 14, fontWeight: '800' },

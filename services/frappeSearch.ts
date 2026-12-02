@@ -12,6 +12,7 @@
 
 import * as SecureStore from 'expo-secure-store';
 import { apiUrl } from '@/constants/config';
+import { NEW_CUSTOMER_PLACEHOLDER } from '@/services/quotationRequest';
 import { apiGet } from '@/utils/api';
 
 export interface Customer {
@@ -75,7 +76,8 @@ export async function searchCustomers(query: string): Promise<SearchResult<Custo
 
     try {
         const fields = ['name', 'customer_name', 'customer_group', 'territory', 'customer_primary_address', 'customer_primary_contact'];
-        const filters = JSON.stringify([['disabled', '=', 0]]);
+        // The placeholder customer (for names typed as "New customer") is never offered as a customer.
+        const filters = JSON.stringify([['disabled', '=', 0], ['name', '!=', NEW_CUSTOMER_PLACEHOLDER]]);
         const orFilters = JSON.stringify([
             ['customer_name', 'like', `%${escapeLike(trimmed)}%`],
             ['name', 'like', `%${escapeLike(trimmed)}%`],

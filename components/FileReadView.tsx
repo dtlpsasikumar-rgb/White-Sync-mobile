@@ -65,7 +65,8 @@ export function FileReadView({ read, theme, refLabel = 'PO no', partyLabel = 'Cu
         if (ln.item_code) {
             return { icon: 'alert-circle', tone: warn, text: `Matched ${ln.item_code}, but it is not on the order yet` };
         }
-        return { icon: 'help-circle', tone: bad, text: ln.note || 'No item chosen. Add it to the order by hand.' };
+        // Several items could fit (a person picks) is less severe than no item at all.
+        return { icon: 'help-circle', tone: ln.match === 'ambiguous' ? warn : bad, text: ln.note || 'No item chosen. Add it to the order by hand.' };
     };
 
     return (
