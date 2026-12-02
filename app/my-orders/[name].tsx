@@ -4,7 +4,7 @@
  * "Add LR" (opens Team Chat's attach sheet with this invoice already picked).
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,11 +20,14 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Shadow, StatusColors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { FileRead, InvoiceDetail, LrEntry, OrderRow, team } from '@/services/teamApi';
+import { onSessionEnd } from '@/utils/sessionCache';
 
 type Reading = { busy: boolean; data?: FileRead; error?: string };
 /** What was read, per LR file, for as long as the app is open: the screen is entered often and
  * an image is read once. */
 const seen: Record<string, Reading> = {};
+// Another person signing in on this phone must not be shown what was read for the last one.
+onSessionEnd(() => { Object.keys(seen).forEach(k => { delete seen[k]; }); });
 const squash = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** The LR's boxes the image can fill: only the empty ones. */
@@ -104,6 +107,9 @@ export default function InvoiceScreen() {
 
     const row = data?.row;
     const { width: screenWidth } = useWindowDimensions();
+    // One stable object per LR file: the image reloads when its object changes, not on every render.
+    const files = useMemo(() => Object.fromEntries((data?.lrs ?? []).filter(l => l.document_id).map(l => [
+        l.document_id as string, { document_id: l.document_id as string, filename: l.filename, mime: l.mime, file_url: l.file_url }])), [data?.lrs]);
 
     // ── Reading the LR images already filed on this invoice ──
     const [reads, setReads] = useState<Record<string, Reading>>(seen);
@@ -203,7 +209,7 @@ export default function InvoiceScreen() {
                     </Text>
                     {data!.lrs.map((l, i) => {
                         const others = l.invoices.filter(x => x !== row.name).length;
-                        const att = l.document_id ? { document_id: l.document_id, filename: l.filename, mime: l.mime, file_url: l.file_url } : null;
+                        const att = l.document_id ? files[l.document_id] : null;
                         const read = l.document_id ? reads[l.document_id] : undefined;
                         return (
                             <View key={`${l.job_id}-${i}`}
