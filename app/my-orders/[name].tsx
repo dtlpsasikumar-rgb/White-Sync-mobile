@@ -4,8 +4,8 @@
  * "Add LR" (opens Team Chat's attach sheet with this invoice already picked).
  */
 
-import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -14,11 +14,38 @@ import { tellTeamDispatched, tellTeamUndone } from '@/components/orders/dispatch
 import { dmy, inr } from '@/components/orders/format';
 import { orderLabel } from '@/components/orders/labels';
 import { OrderSteps } from '@/components/orders/OrderSteps';
+import { TeamImage } from '@/components/team/TeamImage';
 import { orderTone } from '@/components/orders/tones';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Shadow, StatusColors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { InvoiceDetail, OrderRow, team } from '@/services/teamApi';
+import { FileRead, InvoiceDetail, LrEntry, OrderRow, team } from '@/services/teamApi';
+
+type Reading = { busy: boolean; data?: FileRead; error?: string };
+/** What was read, per LR file, for as long as the app is open: the screen is entered often and
+ * an image is read once. */
+const seen: Record<string, Reading> = {};
+const squash = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** The LR's boxes the image can fill: only the empty ones. */
+function fillable(l: LrEntry, d: FileRead): Record<string, string> {
+    const out: Record<string, string> = {};
+    if (!l.lr_no && d.fields.lr_no) out.lr_no = d.fields.lr_no;
+    if (!l.transporter && d.fields.transporter) out.transporter = d.fields.transporter;
+    if (!l.lr_date && d.fields.lr_date) out.lr_date = d.fields.lr_date;
+    return out;
+}
+
+/** Where the image and what is filed disagree (both have a value, and they are not the same). */
+function differences(l: LrEntry, d: FileRead): string[] {
+    const out: string[] = [];
+    if (l.lr_no && d.fields.lr_no && squash(l.lr_no) !== squash(d.fields.lr_no)) out.push(`LR no ${d.fields.lr_no}`);
+    if (l.transporter && d.fields.transporter && squash(l.transporter) !== squash(d.fields.transporter)) out.push(`transporter ${d.fields.transporter}`);
+    if (l.lr_date && d.fields.lr_date && l.lr_date !== d.fields.lr_date) out.push(`date ${dmy(d.fields.lr_date)}`);
+    return out;
+}
+
+const incomplete = (l: LrEntry) => !l.lr_no || !l.transporter || !l.lr_date;
 
 export default function InvoiceScreen() {
     const { name } = useLocalSearchParams<{ name: string }>();
@@ -76,6 +103,39 @@ export default function InvoiceScreen() {
     };
 
     const row = data?.row;
+    const { width: screenWidth } = useWindowDimensions();
+
+    // ── Reading the LR images already filed on this invoice ──
+    const [reads, setReads] = useState<Record<string, Reading>>(seen);
+    const readImage = useCallback(async (l: LrEntry) => {
+        const id = l.document_id;
+        if (!id) return;
+        setReads(r => ({ ...r, [id]: { busy: true } }));
+        const res = await team.readLrImage(String(name), id);
+        const next: Reading = res.ok ? { busy: false, data: res.data }
+            // An older SmartOps has no such route (404): say nothing, the image still shows.
+            : { busy: false, error: res.status === 404 ? undefined : res.error };
+        if (res.ok || res.status !== 404) seen[id] = next;
+        setReads(r => ({ ...r, [id]: next }));
+    }, [name]);
+
+    // An LR filed without its number, transporter or date: read its image at once.
+    useEffect(() => {
+        (data?.lrs ?? []).filter(l => l.document_id && incomplete(l) && !reads[l.document_id!]).slice(0, 3)
+            .forEach(l => { readImage(l); });
+        // Each image is read once; `reads` changing must not start another.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [data?.lrs, readImage]);
+
+    /** File the LR again with the empty boxes filled in from its image. Nothing else changes. */
+    const fillIn = async (l: LrEntry, add: Record<string, string>) => {
+        const r = await team.fileAttachment(l.job_id, l.reply_id, {
+            doc_type: 'dispatch_lr',
+            details: { invoices: l.invoices.join(', '), transporter: l.transporter, lr_no: l.lr_no, lr_date: l.lr_date || '', ...add },
+        });
+        if (!r.ok) { Alert.alert('LR', r.error); return; }
+        load();
+    };
 
     const tone = row ? orderTone(row.status, theme) : null;
     const DONE = StatusColors.approved;
@@ -143,25 +203,37 @@ export default function InvoiceScreen() {
                     </Text>
                     {data!.lrs.map((l, i) => {
                         const others = l.invoices.filter(x => x !== row.name).length;
+                        const att = l.document_id ? { document_id: l.document_id, filename: l.filename, mime: l.mime, file_url: l.file_url } : null;
+                        const read = l.document_id ? reads[l.document_id] : undefined;
                         return (
-                            <TouchableOpacity key={`${l.job_id}-${i}`} activeOpacity={0.85}
-                                onPress={() => router.push({ pathname: '/team/[id]', params: { id: l.job_id } })}
+                            <View key={`${l.job_id}-${i}`}
                                 style={[styles.lr, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
                                 <View style={[styles.lrEdge, { backgroundColor: DONE }]} />
-                                <View style={[styles.lrIcon, { backgroundColor: `${DONE}24` }]}>
-                                    <Ionicons name={l.mime?.includes('pdf') ? 'document-text' : 'image'} size={20} color={DONE} />
-                                </View>
-                                <View style={{ flex: 1, gap: 2 }}>
-                                    <Text style={[styles.lrNo, { color: colors.text }]}>LR {l.lr_no || '(no number)'}</Text>
-                                    <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-                                        {[l.transporter, dmy(l.lr_date), others ? `also ${others} other invoice${others > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')}
-                                    </Text>
-                                    <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-                                        {[l.filename, l.filed_by ? `by ${l.filed_by}` : '', dmy(l.filed_at)].filter(Boolean).join(' · ')}
-                                    </Text>
-                                </View>
-                                <Ionicons name="chatbubbles-outline" size={18} color={colors.primary} style={{ marginRight: 12 }} />
-                            </TouchableOpacity>
+                                <TouchableOpacity activeOpacity={0.85}
+                                    onPress={() => router.push({ pathname: '/team/[id]', params: { id: l.job_id } })}
+                                    style={styles.lrHead}>
+                                    <View style={[styles.lrIcon, { backgroundColor: `${DONE}24` }]}>
+                                        <Ionicons name={l.mime?.includes('pdf') ? 'document-text' : 'image'} size={20} color={DONE} />
+                                    </View>
+                                    <View style={{ flex: 1, gap: 2 }}>
+                                        <Text style={[styles.lrNo, { color: colors.text }]}>LR {l.lr_no || '(no number)'}</Text>
+                                        <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
+                                            {[l.transporter, dmy(l.lr_date), others ? `also ${others} other invoice${others > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')}
+                                        </Text>
+                                        <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
+                                            {[l.filename, l.filed_by ? `by ${l.filed_by}` : '', dmy(l.filed_at)].filter(Boolean).join(' · ')}
+                                        </Text>
+                                    </View>
+                                    <Ionicons name="chatbubbles-outline" size={18} color={colors.primary} style={{ marginRight: 12 }} />
+                                </TouchableOpacity>
+                                {att && (
+                                    <View style={styles.lrBody}>
+                                        <TeamImage a={att} colors={colors} width={Math.min(screenWidth - 32 - 28, 420)} />
+                                        <LrReading l={l} read={read} colors={colors}
+                                            onRead={() => readImage(l)} onFill={add => fillIn(l, add)} />
+                                    </View>
+                                )}
+                            </View>
                         );
                     })}
                 </ScrollView>
@@ -170,6 +242,55 @@ export default function InvoiceScreen() {
                 <ConfirmDispatch visible={asking} row={row} busy={busy}
                     onCancel={() => setAsking(false)} onConfirm={dispatch} />
             )}
+        </View>
+    );
+}
+
+/** What the LR's image says, beside what is filed: reading it, what it would fill in, and where it differs. */
+function LrReading({ l, read, colors, onRead, onFill }: {
+    l: LrEntry; read?: Reading; colors: typeof Colors.light; onRead: () => void; onFill: (add: Record<string, string>) => void;
+}) {
+    if (read?.busy) {
+        return (
+            <View style={styles.reading}>
+                <ActivityIndicator color={colors.primary} />
+                <Text style={[styles.meta, { color: colors.textSecondary }]}>Reading the image…</Text>
+            </View>
+        );
+    }
+    if (!read || read.error || !read.data) {
+        return (
+            <View style={styles.reading}>
+                {!!read?.error && <Text style={[styles.meta, { color: colors.warning, flex: 1 }]}>{read.error}</Text>}
+                <TouchableOpacity onPress={onRead} hitSlop={8}>
+                    <Text style={[styles.readLink, { color: colors.primary }]}>{read?.error ? 'Try again' : 'Read the image'}</Text>
+                </TouchableOpacity>
+            </View>
+        );
+    }
+    const d = read.data;
+    const add = fillable(l, d);
+    const diff = differences(l, d);
+    const said = [d.fields.lr_no && `LR ${d.fields.lr_no}`, d.fields.transporter, d.fields.lr_date && dmy(d.fields.lr_date)].filter(Boolean).join(' · ');
+    return (
+        <View style={{ gap: 6 }}>
+            <Text style={[styles.meta, { color: colors.textSecondary }]}>
+                {said ? `The image says: ${said}` : 'Nothing could be read from this image.'}
+            </Text>
+            {Object.keys(add).length > 0 && (
+                <TouchableOpacity onPress={() => onFill(add)} style={[styles.fill, { backgroundColor: colors.primary }]}>
+                    <Ionicons name="sparkles-outline" size={16} color="#FFF" />
+                    <Text style={styles.fillText}>Fill in {Object.keys(add).map(k => k === 'lr_no' ? 'LR no' : k === 'lr_date' ? 'date' : 'transporter').join(', ')}</Text>
+                </TouchableOpacity>
+            )}
+            {diff.length > 0 && (
+                <Text style={[styles.meta, { color: colors.warning }]}>The image differs from what is filed: {diff.join(', ')}. Check it.</Text>
+            )}
+            {!!d.note && <Text style={[styles.meta, { color: colors.textSecondary }]}>{d.note}</Text>}
+            {!Object.keys(add).length && !diff.length && !!said && (
+                <Text style={[styles.meta, { color: colors.success }]}>Matches what is filed.</Text>
+            )}
+            <TouchableOpacity onPress={onRead} hitSlop={8}><Text style={[styles.readLink, { color: colors.primary }]}>Read again</Text></TouchableOpacity>
         </View>
     );
 }
@@ -205,7 +326,13 @@ const styles = StyleSheet.create({
     outline: { borderWidth: 1 },
     actionText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
     section: { fontSize: 14, fontWeight: '800', marginTop: 4 },
-    lr: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, overflow: 'hidden', paddingVertical: 12 },
+    lr: { borderWidth: 1, borderRadius: 18, overflow: 'hidden', paddingVertical: 12, gap: 10 },
+    lrHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    lrBody: { paddingHorizontal: 14, paddingLeft: 18, gap: 8 },
+    reading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    readLink: { fontSize: 13, fontWeight: '800' },
+    fill: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
+    fillText: { color: '#FFF', fontSize: 13, fontWeight: '800' },
     lrEdge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
     lrIcon: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginLeft: 16 },
     lrNo: { fontSize: 14.5, fontWeight: '800' },

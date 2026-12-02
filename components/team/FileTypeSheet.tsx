@@ -43,10 +43,7 @@ function suggestions(read: FileRead, type: DocType, have: Record<string, string>
     for (const f of type.fields) {
         if ((have[f.key] || '').trim()) continue;
         if (f.type === 'invoices') {
-            if (!read.invoices.length) continue;
-            // As ERPNext names them (what the form keeps), with Tally's numbers to show.
-            next[f.key] = read.invoices.map(i => i.name).join(', ');
-            next.invoice_numbers = read.invoices.map(i => i.number || i.name).join(', ');
+            continue;   // never from the photo: the person picks the invoices
         } else if (f.type === 'customer' || f.type === 'supplier') {
             if (f.type !== 'customer' || read.customers.length !== 1) continue;
             next[f.key] = read.customers[0].name;
@@ -114,14 +111,7 @@ export function FileTypeSheet({ types, initial, fileName, saving, onSave, onClos
             const { next, filled: names } = suggestions(r.data, type, valuesRef.current);
             if (Object.keys(next).length) setValues(v => ({ ...next, ...Object.fromEntries(Object.entries(v).filter(([, x]) => (x || '').trim())) }));
             setFilled(names);
-            // Started from an order's invoice (My Orders "Add LR"): never swap it for the photo's, but
-            // say so when the LR names other invoices, so the wrong LR is not attached to this order.
-            const started = (valuesRef.current.invoices || '').split(',').map(s => s.trim()).filter(Boolean);
-            const named = r.data.invoices.map(i => i.name);
-            const clash = started.length > 0 && named.length > 0 && !named.some(n => started.includes(n))
-                ? ` This LR names ${r.data.invoices.map(i => i.number || i.name).join(', ')}, not the invoice you started from. Check it is the right LR.`
-                : '';
-            setReadNote(`${r.data.note}${clash}`.trim());
+            setReadNote(r.data.note);
             const wantsCustomer = type.fields.some(f => f.type === 'customer' && !(valuesRef.current[f.key] || '').trim());
             setOthers(wantsCustomer && r.data.customers.length > 1 ? r.data.customers : []);
             setReading('idle');

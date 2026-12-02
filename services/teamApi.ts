@@ -147,6 +147,10 @@ export interface LrEntry {
     mime?: string | null;
     file_url: string;
     job_id: string;
+    /** Set when the LR was filed on a reply; with job_id it says which message holds the file. */
+    reply_id?: string | null;
+    /** Absent from an older SmartOps. */
+    document_id?: string;
     filed_by?: string | null;
     filed_at: string;
 }
@@ -265,13 +269,11 @@ export interface QuoteLineIn { item_code: string; qty: number; rate?: number | n
 export interface PickedFile { uri: string; name?: string | null; mimeType?: string | null }
 
 /** What SmartOps read off a photo, before anything is posted. Suggestions for the form's empty
- * boxes -- never saved, and the person checks them. `fields` uses the form's own keys. */
+ * boxes -- never saved, and the person checks them. `fields` uses the form's own keys. An LR gives
+ * its transporter, LR no and LR date only: the invoice is always the person's choice. */
 export interface FileRead {
     doc_type: string;
     fields: Record<string, string>;
-    /** LR: the real invoices (ERPNext's) the numbers on the paper match. */
-    invoices: { name: string; number: string; customer: string; customer_name: string; status: string; sales_invoice: string }[];
-    unmatched: string[];
     /** Challan / PO: the ERPNext customers the printed name could be. */
     customers: { id: string; name: string }[];
     lines: { text: string; qty: number | null }[];
@@ -450,6 +452,9 @@ export const team = {
         f.append('file', { uri: file.uri, name, type: file.mimeType || 'image/jpeg' } as any);
         return call<FileRead>(h => apiPostForm(smartopsUrl('/bff/v1/team/files/read'), f, h));
     },
+    /** Read the image of an LR already filed on this invoice. Changes nothing. */
+    readLrImage: (invoice: string, documentId: string) =>
+        post<FileRead>(`/bff/v1/my-orders/invoices/${encodeURIComponent(invoice)}/lrs/${encodeURIComponent(documentId)}/read`),
     /** Every file in the chat, newest first: by type ("unfiled" for the ones nobody filed) and any word. */
     files: (p: { type?: string | null; q?: string; before?: string | null } = {}) => {
         const qs = [
