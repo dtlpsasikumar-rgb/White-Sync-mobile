@@ -6,6 +6,7 @@
  * Nothing leaves the phone except what the person picks in the system sheet.
  */
 
+import * as Clipboard from 'expo-clipboard';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { Alert, Share } from 'react-native';
@@ -51,18 +52,37 @@ async function run(fn: () => Promise<unknown>): Promise<void> {
     }
 }
 
-/** Hold a message: Share it (words, or its photo/PDF) and, for my own, Delete it. */
-export function messageMenu(m: Shareable, onDelete?: () => void): void {
+/**
+ * Share a message: its photo or PDF and its words together.
+ *
+ * The phone's share sheet takes a file OR text from this app, not both (that needs a native
+ * share module and a new build). So with a file and words the words are copied first, the
+ * file's share sheet opens, and the person pastes them as the caption in the app they pick.
+ */
+async function share(m: Shareable): Promise<void> {
     const text = messageText(m);
+    const a = m.attachment;
+    if (!a) {
+        await Share.share({ message: text });
+        return;
+    }
+    if (!m.body.trim() && !filedLine(a)) {
+        await shareFile(a);
+        return;
+    }
+    await Clipboard.setStringAsync(text);
+    Alert.alert('Text copied', 'The words of this message are copied. Paste them as the caption in the app you pick.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Choose app', onPress: () => run(() => shareFile(a)) },
+    ]);
+}
+
+/** Hold a message: Share it (file and words together) and, for my own, Delete it. */
+export function messageMenu(m: Shareable, onDelete?: () => void): void {
     const buttons: { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }[] = [];
-    if (m.body.trim() || m.attachment) {
-        buttons.push({ text: 'Share text', onPress: () => run(() => Share.share({ message: text })) });
-    }
-    if (m.attachment) {
-        buttons.push({ text: m.attachment.mime?.includes('pdf') ? 'Share PDF' : 'Share photo', onPress: () => run(() => shareFile(m.attachment!)) });
-    }
+    if (m.body.trim() || m.attachment) buttons.push({ text: 'Share', onPress: () => run(() => share(m)) });
     if (onDelete) buttons.push({ text: 'Delete', style: 'destructive', onPress: onDelete });
     if (!buttons.length) return;
-    buttons.push({ text: 'Cancel', style: 'cancel' });
+    buttons.push({ text: 'Cancel', style: 'cancel' });   // three buttons at most: all Android shows
     Alert.alert('Message', undefined, buttons);
 }
