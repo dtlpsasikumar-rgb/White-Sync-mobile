@@ -26,19 +26,26 @@ function useBubbleWidth() {
     return Math.min(width * 0.78, width >= 600 ? 480 : 340);
 }
 
-function Shell({ mine, showAuthor, authorName, theme, colors, children, onPress, onLongPress, highlight, smartops }: {
+function Shell({ mine, showAuthor, authorName, theme, colors, children, onPress, onLongPress, highlight, smartops, selected }: {
     mine: boolean; showAuthor: boolean; authorName?: string | null; theme: 'light' | 'dark';
     colors: ThemeColors; children: React.ReactNode; onPress?: () => void; onLongPress?: () => void;
     highlight?: string; smartops?: boolean;
+    /** Chosen for sharing: a ring and a check mark. */
+    selected?: boolean;
 }) {
     const maxWidth = useBubbleWidth();
     const body = (
         <View style={[styles.bubble, {
             maxWidth,
             backgroundColor: mine ? MINE_BG[theme] : smartops ? SMARTOPS_BG[theme] : colors.surface,
-            borderColor: highlight ?? (mine ? 'transparent' : smartops ? SMARTOPS_EDGE[theme] : 'transparent'),
-            borderWidth: highlight ? 1.5 : smartops ? 1 : 0,
+            borderColor: selected ? colors.primary : highlight ?? (mine ? 'transparent' : smartops ? SMARTOPS_EDGE[theme] : 'transparent'),
+            borderWidth: selected ? 2.5 : highlight ? 1.5 : smartops ? 1 : 0,
         }, mine ? styles.mine : styles.theirs, showAuthor && (mine ? styles.mineFirst : styles.theirsFirst)]}>
+            {selected && (
+                <View style={[styles.tick, { backgroundColor: colors.primary }]}>
+                    <Ionicons name="checkmark" size={14} color="#FFF" />
+                </View>
+            )}
             {!mine && showAuthor && (
                 <Text style={[styles.author, { color: smartops ? SMARTOPS_GREEN : personColor(authorName) }]} numberOfLines={1}>{displayName(authorName)}</Text>
             )}
@@ -125,9 +132,10 @@ export function JobTag({ job, colors, meId, onKind, onAssignee }: {
 }
 
 /** A post in the group chat. Tapping it opens the job's thread; holding it offers Delete. */
-export function JobBubble({ job, mine, showAuthor, meId, theme, colors, onPress, onLongPress, onDelete }: {
+export function JobBubble({ job, mine, showAuthor, meId, theme, colors, onPress, onLongPress, onDelete, selected }: {
     job: Job; mine: boolean; showAuthor: boolean; meId?: string; theme: 'light' | 'dark';
     colors: ThemeColors; onPress: () => void; onLongPress?: () => void; onDelete?: () => void;
+    selected?: boolean;
 }) {
     const width = useBubbleWidth() - 27;
     const forMe = !!meId && job.assignee?.id === meId && job.status === 'open';
@@ -149,7 +157,7 @@ export function JobBubble({ job, mine, showAuthor, meId, theme, colors, onPress,
     return (
         <Shell mine={mine} showAuthor={showAuthor} authorName={job.author.name} theme={theme} colors={colors}
             onPress={onPress} onLongPress={onLongPress} highlight={forMe ? colors.primary : undefined}
-            smartops={job.by_smartops}>
+            smartops={job.by_smartops} selected={selected}>
             {!!job.attachment && (
                 <View style={{ gap: 4 }}>
                     <TeamImage a={job.attachment} colors={colors} width={width} />
@@ -185,7 +193,7 @@ export function JobBubble({ job, mine, showAuthor, meId, theme, colors, onPress,
 }
 
 /** One message in a job's thread. A reply with no author is SmartOps itself. */
-export function ReplyBubble({ reply, mine, showAuthor, theme, colors, onRetryRead, retrying, onLongPress, onDelete }: {
+export function ReplyBubble({ reply, mine, showAuthor, theme, colors, onRetryRead, retrying, onLongPress, onDelete, onPress, selected }: {
     reply: Reply; mine: boolean; showAuthor: boolean; theme: 'light' | 'dark'; colors: ThemeColors;
     /** Offered under a photo/PDF whose read failed. */
     onRetryRead?: (documentId: string) => void; retrying?: boolean;
@@ -193,6 +201,9 @@ export function ReplyBubble({ reply, mine, showAuthor, theme, colors, onRetryRea
     onLongPress?: () => void;
     /** The trash button on my own message. */
     onDelete?: () => void;
+    /** Tap: adds or removes the message while messages are being chosen for sharing. */
+    onPress?: () => void;
+    selected?: boolean;
 }) {
     const width = useBubbleWidth() - 27;
     if (!reply.author) return <SystemNote text={reply.body} colors={colors} />;
@@ -206,7 +217,7 @@ export function ReplyBubble({ reply, mine, showAuthor, theme, colors, onRetryRea
     }
     return (
         <Shell mine={mine} showAuthor={showAuthor} authorName={reply.author.name} theme={theme} colors={colors}
-            onLongPress={onLongPress}>
+            onPress={onPress} onLongPress={onLongPress} selected={selected}>
             {!!reply.attachment && <TeamImage a={reply.attachment} colors={colors} width={width} />}
             {!!reply.attachment && <FiledAs a={reply.attachment} colors={colors} />}
             {!!reply.attachment && <ReadState a={reply.attachment} colors={colors} onRetry={onRetryRead} retrying={retrying} />}
@@ -311,6 +322,7 @@ const styles = StyleSheet.create({
     },
     tagText: { fontSize: 12, fontWeight: '800' },
     state: { fontSize: 12, fontWeight: '800' },
+    tick: { position: 'absolute', top: -8, right: -8, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
     footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 2 },
     replies: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     repliesText: { fontSize: 12.5, fontWeight: '800' },

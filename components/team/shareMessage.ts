@@ -1,7 +1,8 @@
 /**
- * Sharing a Team Chat message with other apps (WhatsApp, mail, ...): hold a message and pick
- * Share. The words go through the system share sheet; the photo or PDF is fetched with this
- * person's own sign-in into the phone's cache and handed to the share sheet as a file.
+ * Sharing Team Chat messages with other apps (WhatsApp, mail, ...): hold a message to start
+ * choosing, tap more messages to add them, then Share. Any mix of words and photos / PDFs goes
+ * out in ONE share; each file is fetched with this person's own sign-in into the phone's cache
+ * and handed to the share sheet.
  *
  * Nothing leaves the phone except what the person picks in the system sheet.
  */
@@ -16,11 +17,15 @@ import { filedLine } from './Bubbles';
 import { displayName } from './chatUi';
 
 export interface Shareable {
+    id?: string;
     body: string;
     author?: Person | null;
     attachment?: Attachment | null;
     deleted?: boolean;
 }
+
+/** The most files one share carries: more than this is a mistake, and slow. */
+const MAX_FILES = 10;
 
 /** The message as plain words: who, what they said, and how its file was filed. */
 export function messageText(m: Shareable): string {
@@ -29,30 +34,17 @@ export function messageText(m: Shareable): string {
     return [`${who}:`, m.body, filed].filter(Boolean).join('\n').trim();
 }
 
-/** The attachment fetched with this person's sign-in into the phone's cache. */
-async function fetchFile(a: Attachment): Promise<{ uri: string; name: string } | null> {
+/** A file fetched with this person's sign-in into the phone's cache. */
+async function fetchFile(a: Attachment): Promise<{ uri: string; name: string; mime: string } | null> {
     const src = await team.fileSource(a);
     const name = (a.filename || `${a.document_id}.jpg`).replace(/[^\w.\- ]+/g, '_');
-    const got = await FileSystem.downloadAsync(src.uri, `${FileSystem.cacheDirectory}${name}`, { headers: src.headers });
-    if (got.status !== 200) {
-        Alert.alert('Share', 'Could not get the file to share. Try again.');
-        return null;
-    }
-    return { uri: got.uri, name };
+    const got = await FileSystem.downloadAsync(src.uri, `${FileSystem.cacheDirectory}${a.document_id.slice(0, 8)}-${name}`, { headers: src.headers });
+    if (got.status !== 200) return null;
+    return { uri: got.uri, name, mime: a.mime || 'image/jpeg' };
 }
 
-/** The file alone, through the system share sheet. */
-async function shareFile(a: Attachment): Promise<void> {
-    if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert('Share', 'Sharing a file is not available on this phone.');
-        return;
-    }
-    const f = await fetchFile(a);
-    if (f) await Sharing.shareAsync(f.uri, { mimeType: a.mime || undefined, dialogTitle: f.name });
-}
-
-/** react-native-share, when this build has it: the only way to hand the share sheet a file AND
- * its words at once (WhatsApp shows the words as the caption). Absent in Expo Go and in a build
+/** react-native-share, when this build has it: the only way to hand the share sheet files AND
+ * words at once (WhatsApp shows the words as the caption). Absent in Expo Go and in a build
  * made before it was added. Its JS throws as soon as it is loaded without the native part, so
  * the native part is looked for first and the library is never loaded without it. */
 function nativeShare(): { open: (o: Record<string, unknown>) => Promise<unknown> } | null {
@@ -66,56 +58,69 @@ function nativeShare(): { open: (o: Record<string, unknown>) => Promise<unknown>
     }
 }
 
-async function run(fn: () => Promise<unknown>): Promise<void> {
+/**
+ * Share these messages, oldest first: their words together, and every photo / PDF.
+ *
+ * With react-native-share in the build that is one step, however many messages and files.
+ * Without it (Expo Go, an older build) the share sheet takes a file OR text, so the words are
+ * copied first and ONE file (the first) is shared for them to be pasted onto as the caption;
+ * several files at once need the new build.
+ */
+export async function shareMessages(list: Shareable[]): Promise<void> {
     try {
-        await fn();
+        const ms = list.filter(m => !m.deleted && (m.body.trim() || m.attachment));
+        if (!ms.length) return;
+        const text = ms.map(messageText).join('\n\n');
+        const attachments = ms.map(m => m.attachment).filter((a): a is Attachment => !!a).slice(0, MAX_FILES);
+        if (!attachments.length) {
+            await Share.share({ message: text });
+            return;
+        }
+        // Only the filed line and who said it, with no words of its own: nothing to paste.
+        const hasWords = ms.some(m => m.body.trim() || (m.attachment && filedLine(m.attachment)));
+
+        const files = (await Promise.all(attachments.map(fetchFile))).filter((f): f is NonNullable<typeof f> => !!f);
+        if (!files.length) {
+            Alert.alert('Share', 'Could not get the files to share. Try again.');
+            return;
+        }
+        if (files.length < attachments.length) {
+            Alert.alert('Share', `${attachments.length - files.length} file(s) could not be fetched and are left out.`);
+        }
+
+        const native = nativeShare();
+        if (native) {
+            const mimes = new Set(files.map(f => f.mime.split('/')[0]));
+            try {
+                await native.open({
+                    urls: files.map(f => f.uri),
+                    type: mimes.size === 1 && mimes.has('image') ? 'image/*' : '*/*',
+                    message: hasWords ? text : undefined,
+                    failOnCancel: false,
+                });
+                return;
+            } catch {
+                // The module is not in this build after all: carry on with copy and paste.
+            }
+        }
+
+        if (!(await Sharing.isAvailableAsync())) {
+            Alert.alert('Share', 'Sharing a file is not available on this phone.');
+            return;
+        }
+        const first = files[0];
+        const send = () => Sharing.shareAsync(first.uri, { mimeType: first.mime, dialogTitle: first.name }).catch(() => undefined);
+        if (hasWords) await Clipboard.setStringAsync(text);
+        const note = [
+            hasWords ? 'The words are copied: paste them as the caption in the app you pick.' : '',
+            files.length > 1 ? `Only the first of ${files.length} files can go this way; sharing them all at once needs the new app build.` : '',
+        ].filter(Boolean).join(' ');
+        if (!note) { await send(); return; }
+        Alert.alert(hasWords ? 'Text copied' : 'Share', note, [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Choose app', onPress: () => { send(); } },
+        ]);
     } catch (e: any) {
         Alert.alert('Share', `Could not share: ${e?.message || e}`);
     }
-}
-
-/**
- * Share a message: its photo or PDF and its words together, in one share.
- *
- * With react-native-share in the build that is one step. Without it (Expo Go, an older build)
- * the share sheet takes a file OR text, so the words are copied first, the file's share sheet
- * opens, and the person pastes them as the caption.
- */
-async function share(m: Shareable): Promise<void> {
-    const text = messageText(m);
-    const a = m.attachment;
-    if (!a) {
-        await Share.share({ message: text });
-        return;
-    }
-    if (!m.body.trim() && !filedLine(a)) {
-        await shareFile(a);
-        return;
-    }
-    const native = nativeShare();
-    if (native) {
-        const f = await fetchFile(a);
-        if (!f) return;
-        try {
-            await native.open({ url: f.uri, type: a.mime || 'image/jpeg', message: text, title: f.name, failOnCancel: false });
-            return;
-        } catch {
-            // The module is not in this build after all: carry on with copy and paste.
-        }
-    }
-    await Clipboard.setStringAsync(text);
-    Alert.alert('Text copied', 'The words of this message are copied. Paste them as the caption in the app you pick.', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Choose app', onPress: () => run(() => shareFile(a)) },
-    ]);
-}
-
-/** Hold a message: Share it (file and words together) and, for my own, Delete it. */
-export function messageMenu(m: Shareable, onDelete?: () => void): void {
-    const buttons: { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }[] = [];
-    if (m.body.trim() || m.attachment) buttons.push({ text: 'Share', onPress: () => run(() => share(m)) });
-    if (onDelete) buttons.push({ text: 'Delete', style: 'destructive', onPress: onDelete });
-    if (!buttons.length) return;
-    buttons.push({ text: 'Cancel', style: 'cancel' });   // three buttons at most: all Android shows
-    Alert.alert('Message', undefined, buttons);
 }

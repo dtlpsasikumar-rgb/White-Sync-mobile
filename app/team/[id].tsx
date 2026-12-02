@@ -25,7 +25,8 @@ import { DayDivider, JobTag, ReplyBubble } from '@/components/team/Bubbles';
 import { dayLabel, displayName, kindTint, sameDay } from '@/components/team/chatUi';
 import { Composer, ComposerChip } from '@/components/team/Composer';
 import { PickerSheet } from '@/components/team/PickerSheet';
-import { messageMenu } from '@/components/team/shareMessage';
+import { SelectionBar } from '@/components/team/SelectionBar';
+import { shareMessages } from '@/components/team/shareMessage';
 import { Sheet } from '@/components/team/Sheet';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius } from '@/constants/theme';
@@ -65,6 +66,7 @@ export default function JobScreen() {
     const [picker, setPicker] = useState<'kind' | 'assignee' | null>(null);
     const [step, setStep] = useState(false);
     const [rereading, setRereading] = useState<string | null>(null);
+    const [chosen, setChosen] = useState<string[]>([]);
     const scrollRef = useRef<ScrollViewInstance>(null);
 
     // Bumped on login and logout: answers still on their way from the old session are dropped.
@@ -182,6 +184,13 @@ export default function JobScreen() {
     };
     const messages = [post, ...detail.thread];
 
+    // Messages chosen for sharing: hold one to start, tap to add or remove, then Share.
+    const toggle = (mid: string) => setChosen(c => (c.includes(mid) ? c.filter(x => x !== mid) : [...c, mid]));
+    const shareChosen = async () => {
+        await shareMessages(messages.filter(m => chosen.includes(m.id) && !m.deleted)); // oldest first, as they read
+        setChosen([]);
+    };
+
     return (
         <View style={{ flex: 1, backgroundColor: colors.background }}>
             <ScreenHeader
@@ -192,6 +201,10 @@ export default function JobScreen() {
                 rightIcon="ellipsis-vertical"
                 onRightPress={menu}
             />
+
+            {chosen.length > 0 && (
+                <SelectionBar count={chosen.length} colors={colors} onShare={shareChosen} onClear={() => setChosen([])} />
+            )}
 
             {/* What the job is, whom it is for, and its ERPNext step */}
             <View style={[styles.bar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
@@ -225,9 +238,10 @@ export default function JobScreen() {
                                 <ReplyBubble reply={m} mine={!!me && m.author?.id === me} showAuthor={!grouped}
                                     theme={theme} colors={colors} onRetryRead={readAgain}
                                     retrying={!!m.attachment && rereading === m.attachment.document_id}
-                                    onDelete={() => askDelete(m)}
-                                    onLongPress={m.deleted || !m.author ? undefined
-                                        : () => messageMenu(m, !!me && m.author?.id === me ? () => askDelete(m) : undefined)} />
+                                    selected={chosen.includes(m.id)}
+                                    onPress={chosen.length && !m.deleted && m.author ? () => toggle(m.id) : undefined}
+                                    onDelete={chosen.length ? undefined : () => askDelete(m)}
+                                    onLongPress={m.deleted || !m.author ? undefined : () => toggle(m.id)} />
                             </React.Fragment>
                         );
                     })}
