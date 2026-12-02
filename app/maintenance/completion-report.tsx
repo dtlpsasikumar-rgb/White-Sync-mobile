@@ -84,7 +84,12 @@ export default function CompletionReportScreen() {
             const fromEntries = entries.map(e => e.customer_id).filter((x): x is string => !!x);
             // Never wipe the ERP customers the visit already had.
             const customerIds = fromEntries.length ? Array.from(new Set(fromEntries)) : (visit.customer_ids ?? []);
-            const synced = await tellTeam(await syncVisitToErp({ ...visit, customer_planned: customers, customer_ids: customerIds, completion: entries, dirty: true, saved_at: new Date().toISOString() }));
+            // Every customer in the report that is not an ERP customer is a new customer of this visit.
+            const newCustomers = Array.from(new Set([
+                ...(visit.new_customer ?? '').split(',').map(x => x.trim()).filter(Boolean),
+                ...entries.filter(e => !e.customer_id).map(e => e.customer),
+            ])).filter(n => customers.includes(n));
+            const synced = await tellTeam(await syncVisitToErp({ ...visit, customer_planned: customers, customer_ids: customerIds, new_customer: newCustomers.join(', ') || undefined, completion: entries, dirty: true, saved_at: new Date().toISOString() }));
             await saveVisit(synced);
             setVisit(synced);
             setEditing(false);
