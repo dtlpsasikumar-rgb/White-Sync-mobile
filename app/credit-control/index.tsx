@@ -10,7 +10,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated from 'react-native-reanimated';
 
-import { inr } from '@/components/orders/format';
+import { dmy, inr } from '@/components/orders/format';
 import { BandStats } from '@/components/ui/Midnight';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
@@ -195,6 +195,7 @@ function Row({ a, colors, theme, onPress }: { a: Ageing; colors: typeof Colors.l
                         )}
                     </View>
                 </View>
+                <FollowUpLine a={a} colors={colors} theme={theme} />
                 {/* How the unpaid money splits by lateness */}
                 <View style={styles.bar}>
                     {BUCKETS.map(b => {
@@ -204,6 +205,33 @@ function Row({ a, colors, theme, onPress }: { a: Ageing; colors: typeof Colors.l
                 </View>
             </View>
         </TouchableOpacity>
+    );
+}
+
+/** What has been done about this customer: chased, a promise (or a broken one), a dispute. */
+function FollowUpLine({ a, colors, theme }: { a: Ageing; colors: typeof Colors.light; theme: 'light' | 'dark' }) {
+    const f = a.follow_up;
+    if (!f) {
+        return a.net_overdue > 1
+            ? <Text style={[styles.meta, { color: colors.textSecondary, marginTop: 0 }]}>Not chased yet</Text>
+            : null;
+    }
+    const parts: { text: string; hex: string }[] = [];
+    if (f.disputed) parts.push({ text: 'Disputed', hex: '#D99A14' });
+    if (f.promise) {
+        parts.push(f.promise.broken
+            ? { text: `Promise broken (${dmy(f.promise.date)})`, hex: '#C8423B' }
+            : { text: `Promised by ${dmy(f.promise.date)}`, hex: '#2F7D5B' });
+    }
+    if (f.days_since_contact !== null) {
+        parts.push({ text: f.days_since_contact === 0 ? 'Chased today' : `Chased ${f.days_since_contact}d ago`, hex: '#8C8173' });
+    }
+    return (
+        <Text style={[styles.meta, { marginTop: 0 }]} numberOfLines={1}>
+            {parts.map((p, i) => (
+                <Text key={p.text} style={{ color: toneFor(theme, p.hex), fontWeight: '800' }}>{i ? '  ·  ' : ''}{p.text}</Text>
+            ))}
+        </Text>
     );
 }
 
