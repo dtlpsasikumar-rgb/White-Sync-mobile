@@ -25,6 +25,7 @@ import { DayDivider, JobTag, ReplyBubble } from '@/components/team/Bubbles';
 import { dayLabel, displayName, kindTint, sameDay } from '@/components/team/chatUi';
 import { Composer, ComposerChip } from '@/components/team/Composer';
 import { PickerSheet } from '@/components/team/PickerSheet';
+import { messageMenu } from '@/components/team/shareMessage';
 import { Sheet } from '@/components/team/Sheet';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius } from '@/constants/theme';
@@ -224,7 +225,8 @@ export default function JobScreen() {
                                 <ReplyBubble reply={m} mine={!!me && m.author?.id === me} showAuthor={!grouped}
                                     theme={theme} colors={colors} onRetryRead={readAgain}
                                     retrying={!!m.attachment && rereading === m.attachment.document_id}
-                                    onLongPress={!!me && m.author?.id === me && !m.deleted ? () => askDelete(m) : undefined} />
+                                    onLongPress={m.deleted || !m.author ? undefined
+                                        : () => messageMenu(m, !!me && m.author?.id === me ? () => askDelete(m) : undefined)} />
                             </React.Fragment>
                         );
                     })}

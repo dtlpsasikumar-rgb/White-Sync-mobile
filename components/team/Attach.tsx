@@ -15,7 +15,8 @@ export async function takePhoto(): Promise<PickedFile | null> {
         Alert.alert('Camera', 'Allow the camera in Settings to take a photo of the PO.');
         return null;
     }
-    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 });
+    // allowsEditing opens the system crop screen: a straight, tight crop of the paper reads better.
+    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: true });
     return r.canceled ? null : { uri: r.assets[0].uri, name: r.assets[0].fileName, mimeType: r.assets[0].mimeType };
 }
 
@@ -25,7 +26,7 @@ export async function choosePhoto(): Promise<PickedFile | null> {
         Alert.alert('Photos', 'Allow photo access in Settings to attach a picture.');
         return null;
     }
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: true });
     return r.canceled ? null : { uri: r.assets[0].uri, name: r.assets[0].fileName, mimeType: r.assets[0].mimeType };
 }
 

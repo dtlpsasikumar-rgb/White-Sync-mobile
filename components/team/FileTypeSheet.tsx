@@ -11,7 +11,7 @@
  * `initial` each time, with nothing left over from the last file.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Platform, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,7 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { SalesInvoiceHit, searchCustomers, searchSalesInvoices, searchSuppliers } from '@/services/frappeSearch';
-import { DocField, DocType, Filing, PickedFile } from '@/services/teamApi';
+import { DocField, DocType, FileRead, Filing, PickedFile, team } from '@/services/teamApi';
 import { choosePhoto, chooseFile, takePhoto } from './Attach';
 import { isImageAttachment } from './chatUi';
 import { Sheet } from './Sheet';
@@ -30,6 +30,34 @@ type Match = { id: string; name: string };
 const isoOf = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dmy = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('-') : iso);
+
+/** The kinds SmartOps can read a photo of; any other kind is filled in by hand. */
+const READABLE = ['dispatch_lr', 'delivery_challan', 'customer_po'];
+const isPdf = (f: PickedFile) => /pdf/i.test(f.mimeType || '') || /\.pdf$/i.test(f.name || '');
+
+/** What the photo says, for the boxes still empty. Never overwrites what the person typed, and
+ * returns what it filled (by the form's own labels) so the sheet can say so. */
+function suggestions(read: FileRead, type: DocType, have: Record<string, string>) {
+    const next: Record<string, string> = {};
+    const filled: string[] = [];
+    for (const f of type.fields) {
+        if ((have[f.key] || '').trim()) continue;
+        if (f.type === 'invoices') {
+            if (!read.invoices.length) continue;
+            // As ERPNext names them (what the form keeps), with Tally's numbers to show.
+            next[f.key] = read.invoices.map(i => i.name).join(', ');
+            next.invoice_numbers = read.invoices.map(i => i.number || i.name).join(', ');
+        } else if (f.type === 'customer' || f.type === 'supplier') {
+            if (f.type !== 'customer' || read.customers.length !== 1) continue;
+            next[f.key] = read.customers[0].name;
+            next[`${f.key}_id`] = read.customers[0].id;
+        } else if (read.fields[f.key]) {
+            next[f.key] = read.fields[f.key];
+        } else continue;
+        filled.push(f.label);
+    }
+    return { next, filled };
+}
 
 export function FileTypeSheet({ types, initial, fileName, saving, onSave, onClose, withFile, file, onFile, preview }: {
     types: DocType[];
@@ -52,6 +80,57 @@ export function FileTypeSheet({ types, initial, fileName, saving, onSave, onClos
     const type = types.find(t => t.key === typeKey) ?? null;
 
     const set = (key: string, value: string) => setValues(v => ({ ...v, [key]: value }));
+
+    // ── Reading the photo: it suggests, the person decides. Nothing is saved by reading. ──
+    const [reading, setReading] = useState<'idle' | 'busy' | 'failed'>('idle');
+    const [readNote, setReadNote] = useState('');
+    const [filled, setFilled] = useState<string[]>([]);
+    const [others, setOthers] = useState<Match[]>([]);   // more than one customer could be the one on the paper
+    const [tick, setTick] = useState(0);                 // bumps to read again
+    const [shown, setShown] = useState(0);               // bumps to remount the pickers, which start from a value
+    const readKey = useRef('');
+    const valuesRef = useRef(values);
+    useEffect(() => { valuesRef.current = values; });
+
+    useEffect(() => {
+        if (!file?.uri) readKey.current = '';             // the file was taken off: a new one is read afresh
+        if (!withFile || !file?.uri || !type || !READABLE.includes(type.key)) return;
+        if (!isImageAttachment(file.mimeType, file.name) && !isPdf(file)) return;
+        const key = `${file.uri}|${type.key}|${tick}`;
+        if (readKey.current === key) return;
+        readKey.current = key;
+        let live = true;
+        let done = false;
+        (async () => {
+            setReading('busy'); setReadNote(''); setFilled([]); setOthers([]);
+            const r = await team.readFile(file, type.key);
+            if (!live) return;
+            done = true;
+            if (!r.ok) {
+                // An older SmartOps has no reading (404): leave the boxes for the person, quietly.
+                if (r.status === 404) { setReading('idle'); return; }
+                setReading('failed'); setReadNote(r.error); return;
+            }
+            const { next, filled: names } = suggestions(r.data, type, valuesRef.current);
+            if (Object.keys(next).length) setValues(v => ({ ...next, ...Object.fromEntries(Object.entries(v).filter(([, x]) => (x || '').trim())) }));
+            setFilled(names);
+            // Started from an order's invoice (My Orders "Add LR"): never swap it for the photo's, but
+            // say so when the LR names other invoices, so the wrong LR is not attached to this order.
+            const started = (valuesRef.current.invoices || '').split(',').map(s => s.trim()).filter(Boolean);
+            const named = r.data.invoices.map(i => i.name);
+            const clash = started.length > 0 && named.length > 0 && !named.some(n => started.includes(n))
+                ? ` This LR names ${r.data.invoices.map(i => i.number || i.name).join(', ')}, not the invoice you started from. Check it is the right LR.`
+                : '';
+            setReadNote(`${r.data.note}${clash}`.trim());
+            const wantsCustomer = type.fields.some(f => f.type === 'customer' && !(valuesRef.current[f.key] || '').trim());
+            setOthers(wantsCustomer && r.data.customers.length > 1 ? r.data.customers : []);
+            setReading('idle');
+            if (names.length) setShown(n => n + 1);   // remount the pickers so they show what was filled
+        })();
+        return () => { live = false; if (!done) readKey.current = ''; };
+        // Reads again only when the file, the kind or a retry changes: not on every keystroke.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [withFile, file?.uri, file?.mimeType, file?.name, type?.key, tick]);
 
     const save = () => {
         if (!type) return;
@@ -105,7 +184,7 @@ export function FileTypeSheet({ types, initial, fileName, saving, onSave, onClos
             </View>
 
             {type?.fields.map(f => (
-                <FieldInput key={`${type.key}-${f.key}`} field={f} values={values} set={set} colors={colors} />
+                <FieldInput key={`${type.key}-${f.key}-${shown}`} field={f} values={values} set={set} colors={colors} />
             ))}
 
             {withFile && (
@@ -132,6 +211,11 @@ export function FileTypeSheet({ types, initial, fileName, saving, onSave, onClos
                             ))}
                         </View>
                     )}
+                    {file && type && READABLE.includes(type.key) && (
+                        <ReadBanner reading={reading} filled={filled} note={readNote} others={others} colors={colors}
+                            onPick={m => { const f = type.fields.find(x => x.type === 'customer'); if (f) { set(f.key, m.name); set(`${f.key}_id`, m.id); setOthers([]); setShown(n => n + 1); } }}
+                            onRetry={() => { setReading('idle'); setTick(t => t + 1); }} />
+                    )}
                 </View>
             )}
 
@@ -147,6 +231,59 @@ export function FileTypeSheet({ types, initial, fileName, saving, onSave, onClos
                     </Text>}
             </TouchableOpacity>
         </Sheet>
+    );
+}
+
+/** What reading the photo did: working, what it filled in (to be checked), or why it could not. */
+function ReadBanner({ reading, filled, note, others, colors, onPick, onRetry }: {
+    reading: 'idle' | 'busy' | 'failed'; filled: string[]; note: string; others: Match[];
+    colors: typeof Colors.light; onPick: (m: Match) => void; onRetry: () => void;
+}) {
+    if (reading === 'busy') {
+        return (
+            <View style={[styles.read, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+                <ActivityIndicator color={colors.primary} />
+                <Text style={[styles.noteText, { color: colors.text }]}>Reading the photo…</Text>
+            </View>
+        );
+    }
+    if (reading === 'failed') {
+        return (
+            <View style={[styles.read, { borderColor: colors.warning, backgroundColor: `${colors.warning}14` }]}>
+                <Ionicons name="alert-circle-outline" size={18} color={colors.warning} />
+                <Text style={[styles.noteText, { color: colors.text }]}>{note || 'Could not read the photo.'}</Text>
+                <TouchableOpacity onPress={onRetry} hitSlop={8}>
+                    <Text style={[styles.retry, { color: colors.primary }]}>Try again</Text>
+                </TouchableOpacity>
+            </View>
+        );
+    }
+    if (!filled.length && !note && !others.length) return null;
+    return (
+        <View style={{ gap: 8 }}>
+            <View style={[styles.read, filled.length
+                ? { borderColor: colors.primary, backgroundColor: colors.primarySoft }
+                : { borderColor: colors.warning, backgroundColor: `${colors.warning}14` }]}>
+                <Ionicons name={filled.length ? 'sparkles-outline' : 'alert-circle-outline'} size={18}
+                    color={filled.length ? colors.primary : colors.warning} />
+                <Text style={[styles.noteText, { color: colors.text }]}>
+                    {filled.length ? `Read from the photo: ${filled.join(', ')}. Check them before attaching. ` : ''}{note}
+                </Text>
+            </View>
+            {others.length > 0 && (
+                <View style={{ gap: 6 }}>
+                    <Text style={[styles.hint, { color: colors.textSecondary }]}>Which customer is on the paper?</Text>
+                    <View style={styles.types}>
+                        {others.map(m => (
+                            <TouchableOpacity key={m.id} onPress={() => onPick(m)} activeOpacity={0.8}
+                                style={[styles.type, { borderColor: colors.primary, backgroundColor: colors.surface }]}>
+                                <Text style={[styles.typeText, { color: colors.primaryVariant }]} numberOfLines={1}>{m.name}</Text>
+                            </TouchableOpacity>
+                        ))}
+                    </View>
+                </View>
+            )}
+        </View>
     );
 }
 
@@ -392,6 +529,8 @@ const styles = StyleSheet.create({
     hint: { fontSize: 12, fontWeight: '600' },
     note: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, padding: 10 },
     noteText: { flex: 1, fontSize: 12.5, fontWeight: '600' },
+    read: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, padding: 10, marginTop: 8 },
+    retry: { fontSize: 12.5, fontWeight: '800' },
     sources: { flexDirection: 'row', gap: 10 },
     source: { flex: 1, height: 72, alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 16 },
     sourceText: { fontSize: 12, fontWeight: '800' },

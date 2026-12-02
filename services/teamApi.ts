@@ -264,6 +264,20 @@ export interface QuoteLineIn { item_code: string; qty: number; rate?: number | n
 /** A picked photo or PDF, as expo-image-picker / expo-document-picker describe it. */
 export interface PickedFile { uri: string; name?: string | null; mimeType?: string | null }
 
+/** What SmartOps read off a photo, before anything is posted. Suggestions for the form's empty
+ * boxes -- never saved, and the person checks them. `fields` uses the form's own keys. */
+export interface FileRead {
+    doc_type: string;
+    fields: Record<string, string>;
+    /** LR: the real invoices (ERPNext's) the numbers on the paper match. */
+    invoices: { name: string; number: string; customer: string; customer_name: string; status: string; sales_invoice: string }[];
+    unmatched: string[];
+    /** Challan / PO: the ERPNext customers the printed name could be. */
+    customers: { id: string; name: string }[];
+    lines: { text: string; qty: number | null }[];
+    note: string;
+}
+
 export type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
 
 // ─────────────────────────── signing in ───────────────────────────
@@ -426,6 +440,15 @@ export const team = {
         } catch {
             return [];   // no sign-in, no network: the sheet falls back to its preview list
         }
+    },
+    /** Read a photo or PDF BEFORE posting it, to suggest the form's details. Nothing is saved.
+     * An older SmartOps answers 404 (no reading yet): the caller just leaves the boxes empty. */
+    readFile: (file: PickedFile, docType: string) => {
+        const f = new FormData();
+        f.append('doc_type', docType);
+        const name = file.name || file.uri.split('/').pop() || 'photo.jpg';
+        f.append('file', { uri: file.uri, name, type: file.mimeType || 'image/jpeg' } as any);
+        return call<FileRead>(h => apiPostForm(smartopsUrl('/bff/v1/team/files/read'), f, h));
     },
     /** Every file in the chat, newest first: by type ("unfiled" for the ones nobody filed) and any word. */
     files: (p: { type?: string | null; q?: string; before?: string | null } = {}) => {
