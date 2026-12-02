@@ -34,6 +34,9 @@ export default function CustomerVisitScreen() {
     const [plannedIds, setPlannedIds] = useState<Record<string, string>>({});
     const [plannedQuery, setPlannedQuery] = useState('');
     const [plannedResults, setPlannedResults] = useState<Customer[]>([]);
+    // A customer that is not in ERP yet: typed here. And free notes about the plan.
+    const [newCustomer, setNewCustomer] = useState('');
+    const [notes, setNotes] = useState('');
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
@@ -66,13 +69,19 @@ export default function CustomerVisitScreen() {
         }
         setSaving(true);
         try {
+            // The typed new customer is planned too; so is any planned name that is not an ERP customer.
+            const typed = newCustomer.trim();
+            const planned = typed && !plannedCustomers.includes(typed) ? [...plannedCustomers, typed] : plannedCustomers;
+            const notInErp = Array.from(new Set([...(typed ? [typed] : []), ...plannedCustomers.filter(n => !plannedIds[n])]));
             const visit = {
                 id: `${Date.now()}`,
                 executive,
                 date_of_visit: dateOfVisit,
                 along_with: alongWith,
-                customer_planned: plannedCustomers,
-                customer_ids: plannedCustomers.map(n => plannedIds[n]).filter(Boolean),
+                customer_planned: planned,
+                customer_ids: planned.map(n => plannedIds[n]).filter(Boolean),
+                new_customer: notInErp.join(', ') || undefined,
+                notes: notes.trim() || undefined,
                 dirty: true,
                 saved_at: new Date().toISOString(),
             };
@@ -187,6 +196,35 @@ export default function CustomerVisitScreen() {
                         )}
                     </View>
                 </SectionCard>
+
+                <SectionCard icon="person-add" title="New customer" subtitle="A customer that is not in ERP yet">
+                    <TextInput
+                        style={[styles.input, { color: colors.text, backgroundColor: colors.background, borderColor: colors.border }]}
+                        placeholder="New customer's name"
+                        placeholderTextColor={colors.placeholder}
+                        value={newCustomer}
+                        onChangeText={setNewCustomer}
+                        maxLength={140}
+                    />
+                    {newCustomer.trim().length >= 2 ? (
+                        <Text style={[styles.hint, { color: colors.textSecondary }]}>
+                            Saved under “New customer”; the office creates the customer in ERP.
+                        </Text>
+                    ) : null}
+                </SectionCard>
+
+                <SectionCard icon="create" title="Notes" subtitle="Anything about this plan">
+                    <TextInput
+                        style={[styles.input, styles.notes, { color: colors.text, backgroundColor: colors.background, borderColor: colors.border }]}
+                        placeholder="Notes"
+                        placeholderTextColor={colors.placeholder}
+                        value={notes}
+                        onChangeText={setNotes}
+                        multiline
+                        textAlignVertical="top"
+                        maxLength={1000}
+                    />
+                </SectionCard>
             </ScrollView>
 
             <View style={[styles.actBar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
@@ -207,6 +245,8 @@ const styles = StyleSheet.create({
     container: { flex: 1 },
     pad: { padding: 16, gap: 14, paddingBottom: 32 },
     label: { fontSize: 12, fontWeight: '700' },
+    hint: { fontSize: 12, fontWeight: '600', marginTop: 6 },
+    notes: { minHeight: 90 },
     valueText: { fontSize: 15, fontWeight: '700' },
     input: { borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, borderWidth: 1 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

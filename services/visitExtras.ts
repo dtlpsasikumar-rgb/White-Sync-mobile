@@ -8,6 +8,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as SecureStore from 'expo-secure-store';
 import { apiUrl } from '@/constants/config';
 import { apiPost, apiPut } from '@/utils/api';
+import { NEW_CUSTOMER_PLACEHOLDER } from '@/services/quotationRequest';
 import { team } from '@/services/teamApi';
 
 export type CompletionEntry = { customer: string; customer_id?: string; visited: 'yes' | 'no' | ''; types: string[] };
@@ -20,6 +21,11 @@ export type CustomerVisit = {
     customer_planned: string[];
     /** ERP Customer ids for the planned customers that exist in ERP (in the same order as customer_planned). */
     customer_ids?: string[];
+    /** Customers not in ERP yet (typed in the app), comma separated. With no ERP customer the visit goes to
+     *  ERP under the placeholder customer, with these names in its New Customer field. */
+    new_customer?: string;
+    /** Free notes about the plan. Kept with the visit and sent to ERP; not posted to Team Chat. */
+    notes?: string;
     completion?: CompletionEntry[];
     erp_name?: string;
     dirty?: boolean;
@@ -88,7 +94,8 @@ const reportText = (entries: CompletionEntry[]) =>
 
 function erpPayload(v: CustomerVisit) {
     return {
-        customer: (v.customer_ids || [])[0],
+        // A visit to customers not in ERP yet is saved against the placeholder customer.
+        customer: (v.customer_ids || [])[0] || ((v.new_customer || '').trim() ? NEW_CUSTOMER_PLACEHOLDER : undefined),
         mntc_date: v.date_of_visit,
         maintenance_type: 'Unscheduled',
         company: 'White & Co.',
@@ -97,6 +104,8 @@ function erpPayload(v: CustomerVisit) {
         purposes: [{ item_code: '', item_name: '', description: 'Customer visit', work_done: '', service_person: '' }],
         along_with: v.along_with.join(', '),
         customer_planned: v.customer_planned.join(', '),
+        custom_new_customer: (v.new_customer || '').trim(),
+        custom_notes: (v.notes || '').trim(),
         completion_report: v.completion ? reportText(v.completion) : '',
     };
 }
@@ -154,8 +163,8 @@ export async function syncVisitToErp(v: CustomerVisit): Promise<CustomerVisit> {
 const inFlight = new Set<string>();
 
 async function sendVisit(v: CustomerVisit): Promise<CustomerVisit> {
-    if (!(v.customer_ids || []).length) {
-        return { ...v, dirty: true, sync_error: 'Pick at least one existing customer to send this visit to ERP.' };
+    if (!(v.customer_ids || []).length && !(v.new_customer || '').trim()) {
+        return { ...v, dirty: true, sync_error: 'Pick a customer, or type the new customer\'s name, to send this visit to ERP.' };
     }
     const cookies = await SecureStore.getItemAsync('session_cookies');
     try {

@@ -243,6 +243,12 @@ export default function MaintenanceScreen() {
                                         {v.customer_planned.length ? v.customer_planned.join(', ') : 'No customers listed'}
                                     </Text>
                                     <Text style={[styles.visitSub, { color: colors.textSecondary }]} numberOfLines={1}>{who}</Text>
+                                    {!!v.new_customer && (
+                                        <Text style={[styles.visitSub, { color: colors.warning }]} numberOfLines={1}>New customer: {v.new_customer}</Text>
+                                    )}
+                                    {!!v.notes && (
+                                        <Text style={[styles.visitSub, { color: colors.textSecondary }]} numberOfLines={2}>Notes: {v.notes}</Text>
+                                    )}
                                 </View>
                                 <StatusPill text={synced ? 'Synced' : 'Not synced'} color={edge} />
                             </View>
