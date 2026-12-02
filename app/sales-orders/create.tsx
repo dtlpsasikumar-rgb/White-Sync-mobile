@@ -16,6 +16,8 @@ import { searchItemsByBrand, RequestItem, NEW_CUSTOMER_PLACEHOLDER } from '@/ser
 import { Customer, searchCustomers } from '@/services/frappeSearch';
 import { getOrderFiles, type OrderFile } from '@/services/orderFiles';
 import { readAttachment } from '@/services/attachmentsApi';
+import { team } from '@/services/teamApi';
+import { takePhoto } from '@/components/team/Attach';
 
 type Attachment = { uri: string; name: string; type: string };
 type Line = { key: number; item: RequestItem | null; query: string; results: RequestItem[]; qty: string };
@@ -160,6 +162,58 @@ export default function CreateSalesOrderScreen() {
 
     const removeAttachment = (index: number) => {
         setAttachments(prev => prev.filter((_, i) => i !== index));
+    };
+
+    // ---- reading the PO photo: suggests, never saves; only empty boxes are filled
+    const [reading, setReading] = useState(false);
+    const [readNote, setReadNote] = useState('');
+
+    const readPo = async (f: Attachment) => {
+        setReading(true);
+        setReadNote('');
+        try {
+            const r = await team.readFile({ uri: f.uri, name: f.name, mimeType: f.type }, 'customer_po');
+            if (!r.ok) { setReadNote(r.status === 404 ? 'Reading the PO is not available yet.' : r.error); return; }
+            const d = r.data;
+            const done: string[] = [];
+            let more = '';
+            if (!customer && !newCustomer.trim() && d.customers.length) {
+                if (d.customers.length === 1) {
+                    setCustomer({ name: d.customers[0].id, customer_name: d.customers[0].name } as Customer);
+                    setCustomerQuery(d.customers[0].name);
+                    done.push('Customer');
+                } else {
+                    setCustomerQuery(d.customers[0].name); // lists the close matches to pick from
+                    more = ' Several customers match the PO: pick the right one.';
+                }
+            }
+            if (!poNo.trim() && d.fields.po_no) { setPoNo(d.fields.po_no); done.push('PO number'); }
+            if (d.fields.po_date && orderDate === todayIso()) { setOrderDate(d.fields.po_date); done.push('Date'); }
+            const blank = lines.every(l => !l.item && !l.query.trim() && !l.qty.trim());
+            if (blank && d.lines.length) {
+                setLines(d.lines.map((x, i) => ({ key: i + 1, item: null, query: x.text, results: [], qty: x.qty ? String(x.qty) : '' })));
+                setNextKey(d.lines.length + 1);
+                done.push(`${d.lines.length} item line${d.lines.length === 1 ? '' : 's'}`);
+                more += ' Choose the brand, then pick the matching item on each line.';
+            }
+            const said = done.length ? `Read from the PO: ${done.join(', ')}. Check them before saving.` : 'Nothing could be read from this PO.';
+            setReadNote(`${said}${more} ${d.note}`.trim());
+        } finally {
+            setReading(false);
+        }
+    };
+
+    /** Camera with crop, attach the photo, and read it. */
+    const scanPo = async () => {
+        try {
+            const p = await takePhoto();
+            if (!p) return;
+            const file = { uri: p.uri, name: p.name || p.uri.split('/').pop() || 'po.jpg', type: p.mimeType || 'image/jpeg' };
+            addFiles([file]);
+            await readPo(file);
+        } catch (e: any) {
+            Alert.alert('Scan PO', `Could not scan: ${e?.message || e}`);
+        }
     };
 
     // ---- item lines
@@ -320,11 +374,23 @@ export default function CreateSalesOrderScreen() {
                                     <Ionicons name={f.type.includes('pdf') ? 'document-text-outline' : 'image-outline'} size={16} color="#FFF" />
                                 </View>
                                 <Text style={[styles.fileName, { color: colors.text }]} numberOfLines={1}>{f.name}</Text>
+                                {!reading && (
+                                    <TouchableOpacity onPress={() => readPo(f)} hitSlop={8}>
+                                        <Text style={[styles.addText, { color: colors.primary }]}>Read</Text>
+                                    </TouchableOpacity>
+                                )}
                                 <TouchableOpacity onPress={() => removeAttachment(i)} hitSlop={8}>
                                     <Ionicons name="close-circle" size={20} color={colors.danger} />
                                 </TouchableOpacity>
                             </View>
                         ))}
+                        <TouchableOpacity style={[styles.addBox, { borderColor: colors.primary, backgroundColor: colors.primarySoft }]} onPress={scanPo} disabled={reading}>
+                            {reading
+                                ? <ActivityIndicator color={colors.primary} />
+                                : <Ionicons name="scan-outline" size={18} color={colors.primary} />}
+                            <Text style={[styles.addText, { color: colors.primary }]}>{reading ? 'Reading the PO…' : 'Scan PO: take a photo and fill the form'}</Text>
+                        </TouchableOpacity>
+                        {readNote ? <Text style={[styles.hint, { color: colors.textSecondary }]}>{readNote}</Text> : null}
                         <View style={styles.row}>
                             <TouchableOpacity style={[styles.addBox, { borderColor: colors.primary }]} onPress={pickImages}>
                                 <Ionicons name="image-outline" size={18} color={colors.primary} />

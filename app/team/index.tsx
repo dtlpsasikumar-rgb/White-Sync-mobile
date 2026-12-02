@@ -21,6 +21,7 @@ import { DayDivider, JobBubble } from '@/components/team/Bubbles';
 import { dayLabel, displayName, sameDay } from '@/components/team/chatUi';
 import { Composer, ComposerChip } from '@/components/team/Composer';
 import { JobRow } from '@/components/team/JobRow';
+import { messageMenu } from '@/components/team/shareMessage';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -258,7 +259,9 @@ export default function TeamScreen() {
                                 ? <DayDivider label={item.label} colors={colors} />
                                 : <JobBubble job={item.job} mine={item.job.author.id === me} showAuthor={item.showAuthor}
                                     meId={me} theme={theme} colors={colors} onPress={() => open(item.job.id)}
-                                    onLongPress={item.job.author.id === me && !item.job.deleted ? () => askDelete(item.job) : undefined} />}
+                                    onDelete={() => askDelete(item.job)}
+                                    onLongPress={item.job.deleted ? undefined
+                                        : () => messageMenu(item.job, item.job.author.id === me ? () => askDelete(item.job) : undefined)} />}
                             contentContainerStyle={{ paddingVertical: 10 }}
                             onEndReached={loadOlderPosts}
                             onEndReachedThreshold={0.4}

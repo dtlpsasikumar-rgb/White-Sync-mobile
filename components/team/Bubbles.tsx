@@ -55,9 +55,18 @@ function Shell({ mine, showAuthor, authorName, theme, colors, children, onPress,
     );
 }
 
-function Meta({ time, colors, status }: { time: string; colors: ThemeColors; status?: 'open' | 'done' | 'cancelled' }) {
+function Meta({ time, colors, status, onDelete }: {
+    time: string; colors: ThemeColors; status?: 'open' | 'done' | 'cancelled';
+    /** My own message: a trash button beside the time (asks before deleting). */
+    onDelete?: () => void;
+}) {
     return (
         <View style={styles.meta}>
+            {onDelete && (
+                <TouchableOpacity onPress={onDelete} hitSlop={10} accessibilityLabel="Delete message">
+                    <Ionicons name="trash-outline" size={15} color={colors.textSecondary} />
+                </TouchableOpacity>
+            )}
             <Text style={[styles.time, { color: colors.textSecondary }]}>{timeOnly(time)}</Text>
             {status === 'open' && <Ionicons name="time-outline" size={14} color={colors.warning} />}
             {status === 'done' && <Ionicons name="checkmark-done" size={16} color={colors.success} />}
@@ -116,9 +125,9 @@ export function JobTag({ job, colors, meId, onKind, onAssignee }: {
 }
 
 /** A post in the group chat. Tapping it opens the job's thread; holding it offers Delete. */
-export function JobBubble({ job, mine, showAuthor, meId, theme, colors, onPress, onLongPress }: {
+export function JobBubble({ job, mine, showAuthor, meId, theme, colors, onPress, onLongPress, onDelete }: {
     job: Job; mine: boolean; showAuthor: boolean; meId?: string; theme: 'light' | 'dark';
-    colors: ThemeColors; onPress: () => void; onLongPress?: () => void;
+    colors: ThemeColors; onPress: () => void; onLongPress?: () => void; onDelete?: () => void;
 }) {
     const width = useBubbleWidth() - 27;
     const forMe = !!meId && job.assignee?.id === meId && job.status === 'open';
@@ -169,19 +178,21 @@ export function JobBubble({ job, mine, showAuthor, meId, theme, colors, onPress,
                         {job.replies === 0 ? 'Reply' : job.replies === 1 ? '1 reply' : `${job.replies} replies`}
                     </Text>
                 </View>
-                <Meta time={job.created_at} colors={colors} status={job.status} />
+                <Meta time={job.created_at} colors={colors} status={job.status} onDelete={mine ? onDelete : undefined} />
             </View>
         </Shell>
     );
 }
 
 /** One message in a job's thread. A reply with no author is SmartOps itself. */
-export function ReplyBubble({ reply, mine, showAuthor, theme, colors, onRetryRead, retrying, onLongPress }: {
+export function ReplyBubble({ reply, mine, showAuthor, theme, colors, onRetryRead, retrying, onLongPress, onDelete }: {
     reply: Reply; mine: boolean; showAuthor: boolean; theme: 'light' | 'dark'; colors: ThemeColors;
     /** Offered under a photo/PDF whose read failed. */
     onRetryRead?: (documentId: string) => void; retrying?: boolean;
     /** Holding my own message offers Delete. */
     onLongPress?: () => void;
+    /** The trash button on my own message. */
+    onDelete?: () => void;
 }) {
     const width = useBubbleWidth() - 27;
     if (!reply.author) return <SystemNote text={reply.body} colors={colors} />;
@@ -205,7 +216,7 @@ export function ReplyBubble({ reply, mine, showAuthor, theme, colors, onRetryRea
                 {reply.closed_job
                     ? <Text style={[styles.closed, { color: colors.success }]}>✓ closed the job</Text>
                     : <View />}
-                <Meta time={reply.created_at} colors={colors} />
+                <Meta time={reply.created_at} colors={colors} onDelete={mine ? onDelete : undefined} />
             </View>
         </Shell>
     );
