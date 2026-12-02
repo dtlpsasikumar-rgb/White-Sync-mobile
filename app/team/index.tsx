@@ -21,7 +21,8 @@ import { DayDivider, JobBubble } from '@/components/team/Bubbles';
 import { dayLabel, displayName, sameDay } from '@/components/team/chatUi';
 import { Composer, ComposerChip } from '@/components/team/Composer';
 import { JobRow } from '@/components/team/JobRow';
-import { messageMenu } from '@/components/team/shareMessage';
+import { SelectionBar } from '@/components/team/SelectionBar';
+import { shareMessages } from '@/components/team/shareMessage';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -185,6 +186,16 @@ export default function TeamScreen() {
 
     const items = useMemo(() => chatItems(chat), [chat]);
 
+    // Messages chosen for sharing: hold one to start, tap to add or remove, then Share.
+    const [chosen, setChosen] = useState<string[]>([]);
+    const toggle = (id: string) => setChosen(c => (c.includes(id) ? c.filter(x => x !== id) : [...c, id]));
+    const shareChosen = async () => {
+        // Oldest first, the way they read in the chat (the list is newest first).
+        const picked = chat.filter(j => chosen.includes(j.id) && !j.deleted).reverse();
+        await shareMessages(picked);
+        setChosen([]);
+    };
+
     const chips: ComposerChip[] = useMemo(() => (people?.people ?? [])
         .filter(p => p.id !== me)
         .map(p => {
@@ -235,7 +246,10 @@ export default function TeamScreen() {
             ) : tab === 'chat' ? (
                 <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                     keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
-                    {waiting > 0 && (
+                    {chosen.length > 0 && (
+                        <SelectionBar count={chosen.length} colors={colors} onShare={shareChosen} onClear={() => setChosen([])} />
+                    )}
+                    {waiting > 0 && chosen.length === 0 && (
                         <TouchableOpacity onPress={() => switchTo('mine')} activeOpacity={0.85}
                             style={[styles.banner, { backgroundColor: colors.primarySoft, borderColor: `${colors.primary}40` }]}>
                             <Ionicons name="flag" size={16} color={colors.primary} />
@@ -258,10 +272,12 @@ export default function TeamScreen() {
                             renderItem={({ item }) => item.type === 'day'
                                 ? <DayDivider label={item.label} colors={colors} />
                                 : <JobBubble job={item.job} mine={item.job.author.id === me} showAuthor={item.showAuthor}
-                                    meId={me} theme={theme} colors={colors} onPress={() => open(item.job.id)}
-                                    onDelete={() => askDelete(item.job)}
-                                    onLongPress={item.job.deleted ? undefined
-                                        : () => messageMenu(item.job, item.job.author.id === me ? () => askDelete(item.job) : undefined)} />}
+                                    meId={me} theme={theme} colors={colors}
+                                    selected={chosen.includes(item.job.id)}
+                                    onPress={() => (chosen.length && !item.job.deleted ? toggle(item.job.id) : open(item.job.id))}
+                                    onDelete={chosen.length ? undefined : () => askDelete(item.job)}
+                                    onLongPress={item.job.deleted ? undefined : () => toggle(item.job.id)} />}
+                            extraData={chosen}
                             contentContainerStyle={{ paddingVertical: 10 }}
                             onEndReached={loadOlderPosts}
                             onEndReachedThreshold={0.4}
