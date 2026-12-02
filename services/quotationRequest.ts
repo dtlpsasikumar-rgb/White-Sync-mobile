@@ -28,6 +28,14 @@ const WHITE_CO_SERIES = 'WC/2026-27/-';
 /** ERP print formats for White & Co Quotation and Proforma (first entry in ERP's picker for each). */
 export const WHITE_CO_PRINT = { quotation: 'Precitex', proforma: 'Proforma Invoice Precitex' };
 
+/**
+ * A customer that is not in ERP yet is typed as a name ("New customer"). ERP will not save a
+ * Quotation or Sales Order without a Customer, so the draft is saved against this one placeholder
+ * Customer, and the typed name goes in the document's `custom_new_customer` field for the office
+ * to turn into a real customer.
+ */
+export const NEW_CUSTOMER_PLACEHOLDER = 'NEW CUSTOMER (NOT IN ERP)';
+
 export type RequestItem ={ item_code: string; item_name: string; stock_uom: string };
 
 const session = () => SecureStore.getItemAsync('session_cookies');
@@ -66,7 +74,12 @@ function erpErrorText(data: any): string {
 export async function createRequestDraft(p: {
     type: RequestType;
     brand: string;
-    customerId: string;
+    /** The ERP customer; empty when the customer is new (then `newCustomer` is the name). */
+    customerId?: string;
+    /** Name of a customer that is not in ERP yet. Saved in "New customer"; the draft uses the placeholder customer. */
+    newCustomer?: string;
+    /** Saved in the Quotation's Notes field. */
+    notes?: string;
     lines: { item: RequestItem; qty: number }[];
     /** "From White & Co" uses one series for both Quotation and Proforma, as ERP does. */
     whiteCoSeries?: boolean;
@@ -83,7 +96,7 @@ export async function createRequestDraft(p: {
 
     const body = {
         quotation_to: 'Customer',
-        party_name: p.customerId,
+        party_name: p.customerId || NEW_CUSTOMER_PLACEHOLDER,
         transaction_date: iso(today),
         valid_till: iso(validTill),
         order_type: 'Sales',
@@ -99,6 +112,10 @@ export async function createRequestDraft(p: {
         // A draft with no items needs zero totals, or ERP's payment schedule cannot be worked out.
         ...(p.lines.length === 0 ? { total: 0, net_total: 0, grand_total: 0, base_total: 0, base_net_total: 0, base_grand_total: 0, rounded_total: 0, base_rounded_total: 0, total_taxes_and_charges: 0, base_total_taxes_and_charges: 0 } : {}),
         ...(p.specialInstructions ? { custom_special_instructions: p.specialInstructions } : {}),
+        // Two custom fields on the ERP Quotation. Sent only when filled, so a request with neither
+        // behaves as before (and works even where the fields are not there yet).
+        ...(!p.customerId && p.newCustomer ? { custom_new_customer: p.newCustomer } : {}),
+        ...(p.notes ? { custom_notes: p.notes } : {}),
         items: p.lines.map(l => ({ item_code: l.item.item_code, item_name: l.item.item_name, qty: l.qty, uom: l.item.stock_uom, brand: p.brand })),
     };
     const res = await apiPost(apiUrl('/api/resource/Quotation'), body, await session());
@@ -133,8 +150,11 @@ export async function emailQuotationToSales(p: {
     /** "From White & Co" or "Direct Supplier", shown in the subject. */
     sourceLabel: string;
     customerLabel: string;
+    /** The customer is not in ERP yet: `customerLabel` is the typed name. */
+    isNewCustomer?: boolean;
     lines: { item: RequestItem; qty: number }[];
     specialInstructions?: string;
+    notes?: string;
 }): Promise<void> {
     const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const now = new Date();
@@ -149,9 +169,12 @@ export async function emailQuotationToSales(p: {
         (p.lines.length
             ? `<table border="1" cellpadding="4" style="border-collapse:collapse"><tr><th>S.No</th><th>Item</th><th>Qty</th></tr>${itemRows}</table>`
             : '') +
-        `<p>Customer: <b>${esc(p.customerLabel)}</b><br>Date: ${date}</p>` +
+        `<p>Customer: <b>${esc(p.customerLabel)}</b>${p.isNewCustomer ? ' <i>(new customer, not in ERP yet)</i>' : ''}<br>Date: ${date}</p>` +
         (p.specialInstructions
             ? `<p><b>Special Instructions:</b><br>${esc(p.specialInstructions).replace(/\n/g, '<br>')}</p>`
+            : '') +
+        (p.notes
+            ? `<p><b>Notes:</b><br>${esc(p.notes).replace(/\n/g, '<br>')}</p>`
             : '') +
         `<p>Regards,<br>${esc(p.senderName || p.senderEmail)}</p>`;
 

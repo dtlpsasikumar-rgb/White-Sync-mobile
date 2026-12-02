@@ -17,6 +17,9 @@ import { apiUrl } from '@/constants/config';
 interface QuotationDetail {
     name: string;
     customer_name: string;
+    /** A customer not in ERP yet: the name typed on the request (the quotation uses a placeholder customer). */
+    custom_new_customer?: string;
+    custom_notes?: string;
     status: string;
     transaction_date: string;
     grand_total: number;
@@ -191,12 +194,14 @@ export default function QuotationDetailScreen() {
         { label: 'Brand', value: quote.brand || '—' },
         { label: 'Company', value: quote.company || 'White & Co.' },
         ...(executive ? [{ label: 'Sales executive', value: executive }] : []),
+        ...(quote.custom_new_customer ? [{ label: 'Customer', value: 'New, not in ERP yet' }] : []),
+        ...(quote.custom_notes ? [{ label: 'Notes', value: quote.custom_notes }] : []),
     ];
 
     return (
         <View style={{ flex: 1, backgroundColor: colors.background }}>
             <ScreenHeader
-                title={quote.customer_name || 'Customer'}
+                title={quote.custom_new_customer || quote.customer_name || 'Customer'}
                 subtitle={quote.name}
                 align="left"
                 onBack={goBack}

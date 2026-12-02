@@ -37,6 +37,9 @@ export default function QuotationRequestScreen() {
     const [customerResults, setCustomerResults] = useState<Customer[]>([]);
     const [lines, setLines] = useState<Line[]>([newLine(1)]);
     const [specialInstructions, setSpecialInstructions] = useState('');
+    // A customer that is not in ERP yet: typed here instead of picked.
+    const [newCustomer, setNewCustomer] = useState('');
+    const [notes, setNotes] = useState('');
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
@@ -76,8 +79,9 @@ export default function QuotationRequestScreen() {
     };
 
     const save = async () => {
-        if (!type || !brand || !customer) {
-            Alert.alert('Missing details', 'Choose the brand and customer.');
+        const newName = newCustomer.trim();
+        if (!type || !brand || (!customer && newName.length < 2)) {
+            Alert.alert('Missing details', 'Choose the customer, or type the new customer\'s name.');
             return;
         }
         if (lines.some(l => l.item && !(Number(l.qty) > 0))) {
@@ -92,7 +96,9 @@ export default function QuotationRequestScreen() {
             const name = await createRequestDraft({
                 type,
                 brand,
-                customerId: customer.name,
+                customerId: customer?.name,
+                newCustomer: customer ? undefined : newName,
+                notes: notes.trim() || undefined,
                 lines: lineList,
                 whiteCoSeries: source === 'white',
                 // The logged-in user is the quotation approver.
@@ -117,11 +123,13 @@ export default function QuotationRequestScreen() {
                         senderEmail,
                         senderName,
                         typeLabel,
-                        customerLabel: customer.customer_name || customer.name,
+                        customerLabel: customer ? (customer.customer_name || customer.name) : newName,
+                        isNewCustomer: !customer,
                         lines: lineList,
                         brand,
                         sourceLabel: source === 'direct' ? 'Direct Supplier' : 'From White & Co',
                         specialInstructions: specialInstructions.trim() || undefined,
+                        notes: notes.trim() || undefined,
                     });
                     mailNote = 'Emailed to hos@whitenco.net.';
                 } catch (e: any) {
@@ -212,7 +220,7 @@ export default function QuotationRequestScreen() {
                                 <Ionicons name="close-circle" size={18} color={colors.primary} />
                             </TouchableOpacity>
                         ) : (
-                            <View>
+                            <View style={{ gap: 8 }}>
                                 <TextInput
                                     style={field}
                                     placeholder="Search customer"
@@ -221,10 +229,26 @@ export default function QuotationRequestScreen() {
                                     onChangeText={setCustomerQuery}
                                 />
                                 {customerResults.map(c => (
-                                    <TouchableOpacity key={c.name} style={[styles.resultRow, { borderBottomColor: colors.border }]} onPress={() => { setCustomer(c); setCustomerResults([]); }}>
+                                    <TouchableOpacity key={c.name} style={[styles.resultRow, { borderBottomColor: colors.border }]} onPress={() => { setCustomer(c); setCustomerResults([]); setNewCustomer(''); }}>
                                         <Text style={[styles.resultText, { color: colors.text }]}>{c.customer_name || c.name}</Text>
                                     </TouchableOpacity>
                                 ))}
+                                {/* Not in the list yet: type the name instead of picking. */}
+                                <Text style={label}>New customer (not in ERP yet)</Text>
+                                <TextInput
+                                    style={field}
+                                    placeholder="Type the new customer's name"
+                                    placeholderTextColor={colors.placeholder}
+                                    value={newCustomer}
+                                    onChangeText={setNewCustomer}
+                                    autoCapitalize="words"
+                                    maxLength={140}
+                                />
+                                {newCustomer.trim().length >= 2 ? (
+                                    <Text style={[styles.hint, { color: colors.textSecondary }]}>
+                                        Saved under "New customer"; the office creates the customer in ERP.
+                                    </Text>
+                                ) : null}
                             </View>
                         )}
                     </SectionCard>
@@ -257,6 +281,18 @@ export default function QuotationRequestScreen() {
                             placeholderTextColor={colors.placeholder}
                             value={specialInstructions}
                             onChangeText={setSpecialInstructions}
+                            onFocus={() => setTimeout(() => formScrollRef.current?.scrollToEnd({ animated: true }), 350)}
+                            multiline
+                        />
+                    </SectionCard>
+
+                    <SectionCard icon="create" title="Notes" subtitle="Optional">
+                        <TextInput
+                            style={[field, { minHeight: 110, textAlignVertical: 'top' }]}
+                            placeholder="Any other note for this request"
+                            placeholderTextColor={colors.placeholder}
+                            value={notes}
+                            onChangeText={setNotes}
                             onFocus={() => setTimeout(() => formScrollRef.current?.scrollToEnd({ animated: true }), 350)}
                             multiline
                         />

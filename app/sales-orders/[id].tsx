@@ -26,6 +26,9 @@ type OrderDoc = {
     name: string;
     customer: string;
     customer_name?: string;
+    /** A customer not in ERP yet: the name the sales person typed (the order uses a placeholder customer). */
+    custom_new_customer?: string;
+    custom_notes?: string;
     status?: string;
     workflow_state?: string;
     docstatus?: number;
@@ -215,8 +218,20 @@ export default function SalesOrderDetailScreen() {
                         </View>
                         <Text style={[styles.muted, { color: colors.textSecondary }]}>{dmy(order.transaction_date)}</Text>
                     </View>
-                    <Text style={[styles.customer, { color: colors.text }]}>{order.customer_name || order.customer}</Text>
-                    <Text style={[styles.muted, { color: colors.textSecondary }]}>{order.customer}</Text>
+                    {order.custom_new_customer ? (
+                        <>
+                            <Text style={[styles.customer, { color: colors.text }]}>{order.custom_new_customer}</Text>
+                            <Text style={[styles.muted, { color: colors.textSecondary }]}>New customer, not in ERP yet</Text>
+                        </>
+                    ) : (
+                        <>
+                            <Text style={[styles.customer, { color: colors.text }]}>{order.customer_name || order.customer}</Text>
+                            <Text style={[styles.muted, { color: colors.textSecondary }]}>{order.customer}</Text>
+                        </>
+                    )}
+                    {order.custom_notes ? (
+                        <Text style={[styles.muted, { color: colors.text, marginTop: 6 }]}>Notes: {order.custom_notes}</Text>
+                    ) : null}
                 </View>
 
                 {/* Where it stands (opened from My Orders) */}

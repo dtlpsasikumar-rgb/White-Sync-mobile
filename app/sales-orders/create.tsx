@@ -12,7 +12,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SectionCard } from '@/components/ui/Midnight';
 import { apiGet, apiPost, apiPut, uploadFile } from '@/utils/api';
 import { apiUrl } from '@/constants/config';
-import { searchItemsByBrand, RequestItem } from '@/services/quotationRequest';
+import { searchItemsByBrand, RequestItem, NEW_CUSTOMER_PLACEHOLDER } from '@/services/quotationRequest';
 import { Customer, searchCustomers } from '@/services/frappeSearch';
 import { getOrderFiles, type OrderFile } from '@/services/orderFiles';
 import { readAttachment } from '@/services/attachmentsApi';
@@ -46,6 +46,9 @@ export default function CreateSalesOrderScreen() {
     const [orderDate, setOrderDate] = useState(todayIso());
     const [showDate, setShowDate] = useState(false);
     const [instructions, setInstructions] = useState('');
+    // A customer that is not in ERP yet: typed here instead of picked.
+    const [newCustomer, setNewCustomer] = useState('');
+    const [notes, setNotes] = useState('');
     const [poNo, setPoNo] = useState('');
     const [brands, setBrands] = useState<string[]>([]);
     const [lines, setLines] = useState<Line[]>([{ key: 1, item: null, query: '', results: [], qty: '' }]);
@@ -85,8 +88,17 @@ export default function CreateSalesOrderScreen() {
                 const res = await apiGet(apiUrl(`/api/resource/Sales Order/${encodeURIComponent(edit_id)}`), cookies);
                 const doc: any = (res.data as any)?.data;
                 if (!res.ok || !doc) { Alert.alert('Error', 'Could not load the order.'); return; }
-                setCustomer({ name: doc.customer, customer_name: doc.customer_name || doc.customer } as Customer);
-                setCustomerQuery(doc.customer_name || doc.customer);
+                if (doc.customer === NEW_CUSTOMER_PLACEHOLDER) {
+                    // Saved for a customer not in ERP yet: show the typed name, not the placeholder.
+                    setCustomer(null);
+                    setCustomerQuery('');
+                    setNewCustomer(doc.custom_new_customer || '');
+                } else {
+                    setCustomer({ name: doc.customer, customer_name: doc.customer_name || doc.customer } as Customer);
+                    setCustomerQuery(doc.customer_name || doc.customer);
+                    setNewCustomer('');
+                }
+                setNotes(doc.custom_notes || '');
                 setOrderDate(doc.transaction_date || todayIso());
                 setBrand(doc.items?.[0]?.brand || '');
                 setInstructions(doc.special_instructions || '');
@@ -178,7 +190,8 @@ export default function CreateSalesOrderScreen() {
 
     // ---- save
     const handleSave = async () => {
-        if (!customer) { Alert.alert('Customer', 'Choose the customer.'); return; }
+        const newName = newCustomer.trim();
+        if (!customer && newName.length < 2) { Alert.alert('Customer', 'Choose the customer, or type the new customer\'s name.'); return; }
         const filled = lines.filter(l => l.item);
         if (filled.some(l => !(Number(l.qty) > 0))) { Alert.alert('Quantity', 'Enter a quantity greater than zero for every item.'); return; }
 
@@ -193,7 +206,11 @@ export default function CreateSalesOrderScreen() {
                 brand,
             }));
             const payload: any = {
-                customer: customer.name,
+                // A customer not in ERP yet is saved against the placeholder customer, with the typed name below.
+                customer: customer ? customer.name : NEW_CUSTOMER_PLACEHOLDER,
+                // Always sent, so picking a real customer on an edit clears an earlier new-customer name.
+                custom_new_customer: customer ? '' : newName,
+                custom_notes: notes.trim(),
                 transaction_date: orderDate,
                 // ERP asks for a delivery date; the app sets it one week after the order date.
                 delivery_date: addDaysIso(orderDate, 7),
@@ -261,10 +278,26 @@ export default function CreateSalesOrderScreen() {
                             <>
                                 <TextInput style={field} placeholder="Search customer" placeholderTextColor={colors.textSecondary} value={customerQuery} onChangeText={setCustomerQuery} />
                                 {customerResults.map(c => (
-                                    <TouchableOpacity key={c.name} style={[styles.resultRow, { borderBottomColor: colors.border }]} onPress={() => { setCustomer(c); setCustomerResults([]); }}>
+                                    <TouchableOpacity key={c.name} style={[styles.resultRow, { borderBottomColor: colors.border }]} onPress={() => { setCustomer(c); setCustomerResults([]); setNewCustomer(''); }}>
                                         <Text style={[styles.resultText, { color: colors.text }]}>{c.customer_name || c.name}</Text>
                                     </TouchableOpacity>
                                 ))}
+                                {/* Not in the list yet: type the name instead of picking. */}
+                                <Text style={[styles.sub, { color: colors.textSecondary }]}>New customer (not in ERP yet)</Text>
+                                <TextInput
+                                    style={field}
+                                    placeholder="Type the new customer's name"
+                                    placeholderTextColor={colors.textSecondary}
+                                    value={newCustomer}
+                                    onChangeText={setNewCustomer}
+                                    autoCapitalize="words"
+                                    maxLength={140}
+                                />
+                                {newCustomer.trim().length >= 2 ? (
+                                    <Text style={[styles.hint, { color: colors.textSecondary }]}>
+                                        Saved under "New customer"; the office creates the customer in ERP.
+                                    </Text>
+                                ) : null}
                             </>
                         )}
                     </SectionCard>
@@ -347,8 +380,21 @@ export default function CreateSalesOrderScreen() {
                         />
                     </SectionCard>
 
-                    {/* 5. Items */}
-                    <SectionCard number={5} title="Items" subtitle="One brand for all items">
+                    {/* 5. Notes */}
+                    <SectionCard number={5} title="Notes" subtitle="Optional">
+                        <TextInput
+                            style={[...field, styles.longText]}
+                            placeholder="Any other note for this order (optional)"
+                            placeholderTextColor={colors.textSecondary}
+                            value={notes}
+                            onChangeText={setNotes}
+                            multiline
+                            textAlignVertical="top"
+                        />
+                    </SectionCard>
+
+                    {/* 6. Items */}
+                    <SectionCard number={6} title="Items" subtitle="One brand for all items">
                         <Text style={[styles.sub, { color: colors.textSecondary }]}>Brand (for all items)</Text>
                         <TouchableOpacity
                             style={[styles.selected, { borderColor: colors.border, backgroundColor: colors.surface }]}
