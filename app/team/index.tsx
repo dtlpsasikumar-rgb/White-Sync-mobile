@@ -259,6 +259,7 @@ export default function TeamScreen() {
                                 ? <DayDivider label={item.label} colors={colors} />
                                 : <JobBubble job={item.job} mine={item.job.author.id === me} showAuthor={item.showAuthor}
                                     meId={me} theme={theme} colors={colors} onPress={() => open(item.job.id)}
+                                    onDelete={() => askDelete(item.job)}
                                     onLongPress={item.job.deleted ? undefined
                                         : () => messageMenu(item.job, item.job.author.id === me ? () => askDelete(item.job) : undefined)} />}
                             contentContainerStyle={{ paddingVertical: 10 }}

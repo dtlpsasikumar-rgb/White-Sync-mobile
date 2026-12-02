@@ -225,6 +225,7 @@ export default function JobScreen() {
                                 <ReplyBubble reply={m} mine={!!me && m.author?.id === me} showAuthor={!grouped}
                                     theme={theme} colors={colors} onRetryRead={readAgain}
                                     retrying={!!m.attachment && rereading === m.attachment.document_id}
+                                    onDelete={() => askDelete(m)}
                                     onLongPress={m.deleted || !m.author ? undefined
                                         : () => messageMenu(m, !!me && m.author?.id === me ? () => askDelete(m) : undefined)} />
                             </React.Fragment>
