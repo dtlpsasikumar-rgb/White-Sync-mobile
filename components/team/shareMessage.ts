@@ -63,8 +63,8 @@ function nativeShare(): { open: (o: Record<string, unknown>) => Promise<unknown>
  *
  * With react-native-share in the build that is one step, however many messages and files.
  * Without it (Expo Go, an older build) the share sheet takes a file OR text, so the words are
- * copied first and ONE file (the first) is shared for them to be pasted onto as the caption;
- * several files at once need the new build.
+ * copied first and the files are shared one after another; several files in one share need the
+ * new build.
  */
 export async function shareMessages(list: Shareable[]): Promise<void> {
     try {
@@ -108,17 +108,27 @@ export async function shareMessages(list: Shareable[]): Promise<void> {
             Alert.alert('Share', 'Sharing a file is not available on this phone.');
             return;
         }
-        const first = files[0];
-        const send = () => Sharing.shareAsync(first.uri, { mimeType: first.mime, dialogTitle: first.name }).catch(() => undefined);
+        // No native share module (Expo Go, an older build): one file per share sheet. Send them one
+        // after another so none is left out; the words, copied once, are pasted as the caption.
+        const sendFrom = async (i: number): Promise<void> => {
+            const f = files[i];
+            await Sharing.shareAsync(f.uri, { mimeType: f.mime, dialogTitle: f.name }).catch(() => undefined);
+            if (i + 1 < files.length) {
+                Alert.alert(`Sent ${i + 1} of ${files.length}`, `Share file ${i + 2} of ${files.length} now?`, [
+                    { text: 'Stop', style: 'cancel' },
+                    { text: `Share ${i + 2} of ${files.length}`, onPress: () => { sendFrom(i + 1); } },
+                ]);
+            }
+        };
         if (hasWords) await Clipboard.setStringAsync(text);
         const note = [
-            hasWords ? 'The words are copied: paste them as the caption in the app you pick.' : '',
-            files.length > 1 ? `Only the first of ${files.length} files can go this way; sharing them all at once needs the new app build.` : '',
+            hasWords ? 'The words of all the chosen messages are copied: paste them as the caption in the app you pick.' : '',
+            files.length > 1 ? `${files.length} files go one at a time in this version (the new app build sends them all together).` : '',
         ].filter(Boolean).join(' ');
-        if (!note) { await send(); return; }
+        if (!note) { await sendFrom(0); return; }
         Alert.alert(hasWords ? 'Text copied' : 'Share', note, [
             { text: 'Cancel', style: 'cancel' },
-            { text: 'Choose app', onPress: () => { send(); } },
+            { text: 'Choose app', onPress: () => { sendFrom(0); } },
         ]);
     } catch (e: any) {
         Alert.alert('Share', `Could not share: ${e?.message || e}`);
