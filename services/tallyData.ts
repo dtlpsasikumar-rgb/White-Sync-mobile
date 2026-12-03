@@ -129,31 +129,59 @@ export async function loadBankLines(ymd: string): Promise<BankLine[]> {
 
 /** Customer / sales-executive lookup used for the Executive column (matches the ERP tab). */
 export async function loadExecutiveMap(): Promise<Record<string, string>> {
+    // Each lookup stands alone: one that fails must not blank the whole column.
+    const customers: any[] = await listDocs('Customer', ['name', 'customer_name', 'sales_executive', 'disabled']).catch(() => []);
+    if (!customers.length) return {};
+
+    // Only some accounts may read the Approving Authority list (e.g. sales4 cannot).
+    const names: Record<string, string> = {};
     try {
-        const [authorities, customers] = await Promise.all([
-            listDocs('Approving Authority', ['name', 'approving_authority']),
-            listDocs('Customer', ['name', 'customer_name', 'sales_executive']),
-        ]);
-        const names: Record<string, string> = {};
+        const authorities = await listDocs('Approving Authority', ['name', 'approving_authority']);
         authorities.forEach((a: any) => { names[a.name] = a.approving_authority || a.name; });
-        const map: Record<string, string> = {};
-        customers.forEach((c: any) => {
-            const ex = c.sales_executive ? (names[c.sales_executive] || c.sales_executive) : '';
-            [c.name, c.customer_name].forEach((n: string) => {
-                const k = normKey(n);
-                if (k && !(k in map)) map[k] = ex;
-            });
-        });
-        return map;
-    } catch {
-        return {};
-    }
+    } catch { /* fall back to the link title below */ }
+
+    // Any executive still without a name: ask for its link title, which every account may read.
+    const missing = Array.from(new Set(customers.map((c: any) => c.sales_executive).filter((id: string) => id && !names[id])));
+    await Promise.all(missing.map(async (id: string) => {
+        try {
+            const res = await apiGet(
+                apiUrl(`/api/method/frappe.desk.search.get_link_title?doctype=Approving%20Authority&docname=${encodeURIComponent(id)}`),
+                await session()
+            );
+            const title = res.ok ? (res.data as any)?.message : '';
+            if (title) names[id] = String(title);
+        } catch { /* shows the code rather than nothing */ }
+    }));
+
+    // Same order as the ERP tab: enabled customers first (by ID, then by name), disabled ones last,
+    // so a disabled duplicate never decides the executive of an enabled customer.
+    const map: Record<string, string> = {};
+    const passes: ((c: any) => string | null)[] = [
+        c => (c.disabled ? null : c.name),
+        c => (c.disabled ? null : c.customer_name),
+        c => (c.disabled ? c.name : null),
+        c => (c.disabled ? c.customer_name : null),
+    ];
+    passes.forEach(pick => customers.forEach((c: any) => {
+        const n = pick(c);
+        if (!n) return;
+        const k = normKey(n);
+        if (!k || k in map) return;
+        map[k] = c.sales_executive ? (names[c.sales_executive] || c.sales_executive) : '';
+    }));
+    return map;
 }
 
 export const normKey = (s: string) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-/** Executive for a receipt: the first customer on it that has one. */
+/**
+ * Executive for a receipt. The whole particulars first (a single customer whose name has a comma,
+ * such as "THIAGARAJAR MILLS LTD.,UNIT - III"), then, for several customers on one receipt,
+ * the first of them that has an executive.
+ */
 export function executiveFor(line: BankLine, map: Record<string, string>) {
+    const whole = map[normKey(line[3])];
+    if (whole) return whole;
     for (const n of String(line[3] || '').split(', ')) {
         const ex = map[normKey(n)];
         if (ex) return ex;
