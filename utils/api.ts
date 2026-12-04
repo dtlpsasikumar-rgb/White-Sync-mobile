@@ -43,7 +43,7 @@ function parseHeaders(raw: string): { [key: string]: string } {
 }
 
 interface RequestOptions {
-    method: 'GET' | 'POST' | 'PUT' | 'PATCH';
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     url: string;
     body?: unknown;
     cookies?: string | null;
@@ -169,6 +169,11 @@ export function apiPostForm<T = any>(url: string, form: FormData, customHeaders?
     return request<T>({
         method: 'POST', url, body: form, customHeaders, isFormData: true, timeoutMs: UPLOAD_TIMEOUT_MS,
     });
+}
+
+/** Perform a DELETE request. */
+export function apiDelete<T = any>(url: string, cookies?: string | null, customHeaders?: Record<string, string>) {
+    return request<T>({ method: 'DELETE', url, cookies, customHeaders });
 }
 
 /** Perform a PUT request. */

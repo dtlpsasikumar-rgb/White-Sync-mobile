@@ -27,6 +27,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useResponsive } from '@/hooks/useResponsive';
+import { checkDirect } from '@/services/directAlerts';
 import { notificationService } from '@/services/NotificationService';
 import { onSessionEnd } from '@/utils/sessionCache';
 import { age, erpSession, Filing, Job, JobView, People, PickedFile, PickedVoice, team } from '@/services/teamApi';
@@ -68,6 +69,7 @@ export default function TeamScreen() {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [loadingOlder, setLoadingOlder] = useState(false);
+    const [directUnread, setDirectUnread] = useState(0);     // private messages waiting for me
     const tabRef = useRef<Tab>('chat'); // the tab a poll that is already running should fill
     const chatRef = useRef<FlatList<ChatItem>>(null);
     const me = people?.me.id;
@@ -107,7 +109,9 @@ export default function TeamScreen() {
 
     const refresh = useCallback(async () => {
         const which = tabRef.current;
-        const [err] = await Promise.all([which === 'chat' ? loadChat() : loadList(which), loadMine()]);
+        const [err, , direct] = await Promise.all([
+            which === 'chat' ? loadChat() : loadList(which), loadMine(), checkDirect()]);
+        if (direct) setDirectUnread(direct.unread);
         setError(err);
         setLoading(false);
         setRefreshing(false);
@@ -121,7 +125,7 @@ export default function TeamScreen() {
 
     useEffect(() => onSessionEnd(() => {
         session.current += 1;
-        setChat([]); setOlder(null); setList([]); setMine(null); setPeople(null); setError(null);
+        setChat([]); setOlder(null); setList([]); setMine(null); setPeople(null); setError(null); setDirectUnread(0);
         setLoading(true);
         setSessionTick(t => t + 1);
     }), []);
@@ -232,6 +236,15 @@ export default function TeamScreen() {
                             </TouchableOpacity>
                         );
                     })}
+                    {/* Private messages are their own screen: this tab opens it. */}
+                    <TouchableOpacity onPress={() => router.push('/team/direct')} activeOpacity={0.8} style={styles.tab}>
+                        <Text style={[styles.tabText, { color: colors.onInk, fontSize: ms(12.5) }]}>Direct</Text>
+                        {directUnread > 0 && (
+                            <View style={[styles.count, { backgroundColor: colors.primary }]}>
+                                <Text style={[styles.countText, { color: '#FFF' }]}>{directUnread > 99 ? '99+' : directUnread}</Text>
+                            </View>
+                        )}
+                    </TouchableOpacity>
                 </View>
             </ScreenHeader>
 
