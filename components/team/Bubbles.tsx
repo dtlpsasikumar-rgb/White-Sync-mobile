@@ -247,10 +247,17 @@ function FiledAs({ a, colors }: { a: Attachment; colors: ThemeColors }) {
     const line = filedLine(a);
     if (!line) return null;
     const tint = docTint(a.doc_type);
+    // An LR's items as they stood when it was filed: one line per invoice.
+    const items = String(a.doc_details?.items || '').split('\n').filter(Boolean);
     return (
-        <View style={[styles.filed, { backgroundColor: `${tint}1F` }]}>
-            <Ionicons name="pricetag" size={12} color={tint} />
-            <Text style={[styles.filedText, { color: tint }]} numberOfLines={2}>{line}</Text>
+        <View style={{ gap: 4 }}>
+            <View style={[styles.filed, { backgroundColor: `${tint}1F` }]}>
+                <Ionicons name="pricetag" size={12} color={tint} />
+                <Text style={[styles.filedText, { color: tint }]} numberOfLines={2}>{line}</Text>
+            </View>
+            {items.map(l => (
+                <Text key={l} style={{ color: colors.textSecondary, fontSize: 12 }}>{l}</Text>
+            ))}
         </View>
     );
 }

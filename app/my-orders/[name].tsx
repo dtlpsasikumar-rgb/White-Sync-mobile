@@ -19,6 +19,7 @@ import { orderTone } from '@/components/orders/tones';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Shadow, StatusColors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { getInvoiceLines, InvoiceLine } from '@/services/frappeSearch';
 import { FileRead, InvoiceDetail, LrEntry, OrderRow, team } from '@/services/teamApi';
 import { onSessionEnd } from '@/utils/sessionCache';
 
@@ -58,12 +59,16 @@ export default function InvoiceScreen() {
     const [data, setData] = useState<InvoiceDetail | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    // The invoice's items with quantities, from ERPNext: null while loading.
+    const [lines, setLines] = useState<{ rows: InvoiceLine[]; error?: string } | null>(null);
 
     const load = useCallback(async () => {
         const r = await team.invoice(String(name));
         if (!r.ok) { setError(r.error); return; }
         setError(null);
         setData(r.data);
+        const items = await getInvoiceLines(String(name));
+        setLines(items.ok ? { rows: items.data } : { rows: [], error: items.error });
     }, [name]);
 
     // Coming back from Team Chat after adding an LR: show it.
@@ -205,6 +210,24 @@ export default function InvoiceScreen() {
                     </View>
 
                     <Text style={[styles.section, { color: colors.textSecondary }]}>
+                        {lines?.rows.length ? `Items (${lines.rows.length})` : 'Items'}
+                    </Text>
+                    <View style={[styles.itemsCard, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                        {!lines ? <ActivityIndicator color={colors.primary} />
+                            : lines.error ? <Text style={[styles.meta, { color: colors.textSecondary }]}>{lines.error}</Text>
+                            : lines.rows.length === 0 ? <Text style={[styles.meta, { color: colors.textSecondary }]}>No items on this invoice.</Text>
+                            : lines.rows.map((l, i) => (
+                                <View key={`${l.item_code}-${i}`} style={styles.itemRow}>
+                                    <View style={{ flex: 1, gap: 2 }}>
+                                        <Text style={[styles.itemName, { color: colors.text }]} numberOfLines={2}>{l.item_name}</Text>
+                                        {!!l.hsn_code && <Text style={[styles.meta, { color: colors.textSecondary }]}>HSN {l.hsn_code}</Text>}
+                                    </View>
+                                    <Text style={[styles.itemQty, { color: colors.text }]}>{`${l.quantity}`}</Text>
+                                </View>
+                            ))}
+                    </View>
+
+                    <Text style={[styles.section, { color: colors.textSecondary }]}>
                         {data!.lrs.length ? `LRs (${data!.lrs.length})` : 'No LR yet'}
                     </Text>
                     {data!.lrs.map((l, i) => {
@@ -343,6 +366,10 @@ const styles = StyleSheet.create({
     lrIcon: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginLeft: 16 },
     lrNo: { fontSize: 14.5, fontWeight: '800' },
     meta: { fontSize: 12, fontWeight: '600' },
+    itemsCard: { borderWidth: 1, borderRadius: 18, padding: 14, gap: 12 },
+    itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    itemName: { fontSize: 14, fontWeight: '700' },
+    itemQty: { fontSize: 15, fontWeight: '800', minWidth: 48, textAlign: 'right' },
     notice: { flexDirection: 'row', alignItems: 'center', gap: 10, margin: 14, padding: 14, borderWidth: 1, borderRadius: Radius.md },
     noticeText: { flex: 1, fontSize: 14, fontWeight: '600' },
 });

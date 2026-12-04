@@ -104,6 +104,25 @@ export interface SalesInvoiceHit { name: string; voucher_number: string; custome
 
 /** Tally's invoices by invoice no. or customer, newest first -- including those not yet made
  * into a Sales Invoice, so an LR can be filed the moment the goods go. Cancelled ones are left out. */
+export interface InvoiceLine { item_code: string; item_name: string; quantity: number; hsn_code?: string }
+
+/** The item lines (name, quantity) of one External Sales Invoice, from ERPNext. */
+export async function getInvoiceLines(name: string): Promise<SearchResult<InvoiceLine>> {
+    try {
+        const res = await apiGet(apiUrl(`/api/resource/External Sales Invoice/${encodeURIComponent(name)}`), await session());
+        if (!res.ok) return failure(`Server error (${res.status}). Please try again.`);
+        const rows: any[] = res.data?.data?.items || [];
+        return {
+            ok: true, data: rows.map(r => ({
+                item_code: String(r.item_code || ''), item_name: String(r.item_name || r.item_code || ''),
+                quantity: Number(r.quantity) || 0, hsn_code: r.hsn_code || undefined,
+            })),
+        };
+    } catch {
+        return failure('Network error. Please check your connection.');
+    }
+}
+
 export async function searchSalesInvoices(query: string): Promise<SearchResult<SalesInvoiceHit>> {
     const trimmed = query.trim();
     if (!trimmed) return { ok: true, data: [] };

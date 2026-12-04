@@ -56,11 +56,11 @@ export interface Attachment {
 
 // ─────────────────────────── files filed by type ───────────────────────────
 
-export type DocFieldType = 'text' | 'longtext' | 'amount' | 'date' | 'customer' | 'supplier' | 'invoices';
+export type DocFieldType = 'text' | 'longtext' | 'amount' | 'date' | 'customer' | 'supplier' | 'invoices' | 'select';
 
 /** One field a document type asks for. A customer / supplier field also carries the ERPNext
  * id it was picked as, under "<key>_id". */
-export interface DocField { key: string; label: string; type: DocFieldType; required: boolean }
+export interface DocField { key: string; label: string; type: DocFieldType; required: boolean; options?: string[] }
 
 /** What a file can be filed as. The list comes from SmartOps, so a new type needs no app build. */
 export interface DocType { key: string; label: string; icon: string; fields: DocField[] }
@@ -542,7 +542,7 @@ const PREVIEW_TYPES: DocType[] = [
         { key: 'payment_date', label: 'Payment date', type: 'date', required: false }] },
     { key: 'dispatch_lr', label: 'Dispatch / LR', icon: 'car-outline', fields: [
         { key: 'invoices', label: 'Invoices', type: 'invoices', required: true },
-        { key: 'transporter', label: 'Transporter', type: 'text', required: false },
+        { key: 'mode_of_transportation', label: 'Mode of Transportation', type: 'select', required: true, options: ['By Hand', 'Courier', 'Transport'] },
         { key: 'lr_no', label: 'LR no', type: 'text', required: false },
         { key: 'lr_date', label: 'LR date', type: 'date', required: false }] },
     { key: 'delivery_challan', label: 'Delivery challan', icon: 'clipboard-outline', fields: [

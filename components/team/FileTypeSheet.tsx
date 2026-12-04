@@ -18,11 +18,12 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { SalesInvoiceHit, searchCustomers, searchSalesInvoices, searchSuppliers } from '@/services/frappeSearch';
+import { getInvoiceLines, InvoiceLine, SalesInvoiceHit, searchCustomers, searchSalesInvoices, searchSuppliers } from '@/services/frappeSearch';
 import { DocField, DocType, FileRead, Filing, PickedFile, team } from '@/services/teamApi';
 import { choosePhoto, chooseFile, takePhoto } from './Attach';
 import { isImageAttachment } from './chatUi';
 import { Sheet } from './Sheet';
+import { PickerSheet } from './PickerSheet';
 
 type Values = Record<string, string>;
 type Match = { id: string; name: string };
@@ -306,6 +307,15 @@ function FieldInput({ field, values, set, colors }: {
             </View>
         );
     }
+    if (field.type === 'select') {
+        return (
+            <View style={styles.field}>
+                {title}
+                <SelectInput value={value} options={field.options ?? []} placeholder={field.label}
+                    onChange={v => set(field.key, v)} colors={colors} input={input} />
+            </View>
+        );
+    }
     if (field.type === 'date') {
         return (
             <View style={styles.field}>
@@ -331,6 +341,27 @@ function FieldInput({ field, values, set, colors }: {
                 />
             </View>
         </View>
+    );
+}
+
+/** A dropdown for a fixed list (e.g. Mode of Transportation): looks like the other boxes. */
+function SelectInput({ value, options, placeholder, onChange, colors, input }: {
+    value: string; options: string[]; placeholder: string; onChange: (v: string) => void;
+    colors: typeof Colors.light; input: any[];
+}) {
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <TouchableOpacity onPress={() => setOpen(true)} style={[...input, styles.selectRow]}>
+                <Text style={{ flex: 1, color: value ? colors.text : colors.placeholder, fontSize: 16 }}>
+                    {value || placeholder}
+                </Text>
+                <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
+            </TouchableOpacity>
+            <PickerSheet visible={open} title={placeholder} selected={value}
+                options={options.map(o => ({ value: o, label: o }))}
+                onPick={onChange} onClose={() => setOpen(false)} />
+        </>
     );
 }
 
@@ -408,6 +439,19 @@ function InvoicePicker({ value, labels, onChange, colors, input }: {
         return Object.fromEntries(picked.map((name, i) => [name, { name, voucher_number: numbers[i] || '', customer: '' }]));
     });
     const [searching, setSearching] = useState(false);
+    // The items (qty) of each picked invoice, loaded once per invoice while the sheet is open.
+    const [lines, setLines] = useState<Record<string, InvoiceLine[]>>({});
+    const askedLines = useRef<Set<string>>(new Set());
+
+    useEffect(() => {
+        picked.forEach(async name => {
+            if (askedLines.current.has(name)) return;
+            askedLines.current.add(name);
+            const r = await getInvoiceLines(name);
+            if (r.ok) setLines(s => ({ ...s, [name]: r.data }));
+            else askedLines.current.delete(name);   // try again the next time it is shown
+        });
+    }, [value]);
 
     useEffect(() => {
         const q = query.trim();
@@ -433,8 +477,10 @@ function InvoicePicker({ value, labels, onChange, colors, input }: {
         <View style={{ gap: 8 }}>
             {picked.map(name => {
                 const hit = shown[name];
+                const items = lines[name];
                 return (
-                    <View key={name} style={[styles.picked, { borderColor: colors.primary, backgroundColor: colors.primarySoft }]}>
+                    <View key={name} style={{ gap: 6 }}>
+                    <View style={[styles.picked, { borderColor: colors.primary, backgroundColor: colors.primarySoft }]}>
                         <View style={{ flex: 1 }}>
                             <Text style={[styles.pickedText, { color: colors.primaryVariant }]} numberOfLines={1}>
                                 {hit?.voucher_number || name}
@@ -444,6 +490,26 @@ function InvoicePicker({ value, labels, onChange, colors, input }: {
                         <TouchableOpacity onPress={() => remove(name)} hitSlop={8}>
                             <Ionicons name="close-circle" size={18} color={colors.primary} />
                         </TouchableOpacity>
+                    </View>
+                    {items && (
+                        <View style={[styles.readonlyBox, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+                            <View style={styles.readonlyHead}>
+                                <Text style={[styles.readonlyTitle, { color: colors.textSecondary }]}>ITEMS ON THIS INVOICE</Text>
+                                <Text style={[styles.readonlyTitle, { color: colors.textSecondary }]}>QTY</Text>
+                            </View>
+                            {items.length === 0 && <Text style={[styles.hint, { color: colors.textSecondary, paddingVertical: 8 }]}>No items on this invoice.</Text>}
+                            {items.slice(0, 15).map((l, i) => (
+                                <View key={`${l.item_code}-${i}`}
+                                    style={[styles.readonlyRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                                    <Text style={[styles.readonlyItem, { color: colors.text }]} numberOfLines={2}>{l.item_name}</Text>
+                                    <Text style={[styles.readonlyQty, { color: colors.text }]}>{String(l.quantity)}</Text>
+                                </View>
+                            ))}
+                            {items.length > 15 && (
+                                <Text style={[styles.hint, { color: colors.textSecondary, paddingTop: 8 }]}>+ {items.length - 15} more items</Text>
+                            )}
+                        </View>
+                    )}
                     </View>
                 );
             })}
@@ -502,6 +568,7 @@ function DateInput({ value, onChange, colors, input }: {
 }
 
 const styles = StyleSheet.create({
+    selectRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     label: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.66, marginBottom: 6 },
     types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     type: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 8 },
@@ -514,6 +581,12 @@ const styles = StyleSheet.create({
     dateBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
     picked: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderWidth: 1.5, borderRadius: Radius.md, paddingHorizontal: 14, minHeight: 46, paddingVertical: 10 },
     pickedText: { flex: 1, fontSize: 14, fontWeight: '800' },
+    readonlyBox: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 10 },
+    readonlyHead: { flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 8 },
+    readonlyTitle: { fontSize: 11, fontWeight: '800', letterSpacing: 0.66 },
+    readonlyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },
+    readonlyItem: { flex: 1, fontSize: 13.5, fontWeight: '600' },
+    readonlyQty: { minWidth: 44, textAlign: 'right', fontSize: 14, fontWeight: '800' },
     result: { paddingVertical: 10, paddingHorizontal: 4, borderBottomWidth: StyleSheet.hairlineWidth },
     resultText: { fontSize: 14, fontWeight: '600' },
     hint: { fontSize: 12, fontWeight: '600' },
