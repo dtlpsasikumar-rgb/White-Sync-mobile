@@ -2,7 +2,7 @@
   "expo": {
     "name": "White Sync",
     "slug": "White_Sync",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/logo.png",
     "scheme": "whitesync",
@@ -24,7 +24,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.deeptech.whitesync",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 4,
+      "versionCode": 5,
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.READ_EXTERNAL_STORAGE",
