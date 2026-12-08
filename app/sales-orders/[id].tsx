@@ -9,7 +9,7 @@ import { WebView } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { isOrderStatus, OrderSteps } from '@/components/orders/OrderSteps';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { apiGet } from '@/utils/api';
 import { API_BASE_URL, apiUrl } from '@/constants/config';
 import { pdfViewerHtml, saveStatementToDownloads } from '@/services/customerStatements';
@@ -359,35 +359,35 @@ const styles = StyleSheet.create({
     container: { flex: 1 },
     center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
     topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 10, borderBottomWidth: 1 },
-    topTitle: { flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '800', marginHorizontal: 8 },
+    topTitle: { flex: 1, textAlign: 'center', fontSize: 16, fontFamily: manrope('w800'), marginHorizontal: 8 },
     iconBtn: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
     viewerBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 10, backgroundColor: '#111827' },
-    viewerTitle: { flex: 1, color: '#FFF', fontSize: 14, fontWeight: '700', marginHorizontal: 6 },
+    viewerTitle: { flex: 1, color: '#FFF', fontSize: 14, fontFamily: manrope('w700'), marginHorizontal: 6 },
     card: { borderRadius: Radius.lg, borderWidth: 1, padding: 16, gap: 8 },
     rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
     dot: { width: 7, height: 7, borderRadius: 4 },
-    pillText: { fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
-    customer: { fontSize: 18, fontWeight: '900', marginTop: 6 },
-    muted: { fontSize: 12, fontWeight: '600' },
-    sectionTitle: { fontSize: 15, fontWeight: '900' },
+    pillText: { fontSize: 12, fontFamily: manrope('w800'), textTransform: 'uppercase' },
+    customer: { fontSize: 18, fontFamily: manrope('w800'), marginTop: 6 },
+    muted: { fontSize: 12, fontFamily: manrope('w600') },
+    sectionTitle: { fontSize: 15, fontFamily: manrope('w800') },
     itemRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 12, borderTopWidth: 1 },
-    itemName: { fontSize: 14, fontWeight: '800' },
-    itemAmount: { fontSize: 14, fontWeight: '900' },
+    itemName: { fontSize: 14, fontFamily: manrope('w800') },
+    itemAmount: { fontSize: 14, fontFamily: manrope('w800') },
     totalLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 2 },
-    totalValue: { fontSize: 14, fontWeight: '800' },
+    totalValue: { fontSize: 14, fontFamily: manrope('w800') },
     grandRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, marginTop: 8, paddingTop: 12 },
-    grandLabel: { fontSize: 15, fontWeight: '900' },
-    grandValue: { fontSize: 20, fontWeight: '900' },
+    grandLabel: { fontSize: 15, fontFamily: manrope('w800') },
+    grandValue: { fontSize: 20, fontFamily: manrope('w800') },
     fileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: Radius.md, padding: 12 },
     fileBlock: { borderWidth: 1, borderRadius: Radius.md, overflow: 'hidden' },
     fileHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
     readBox: { borderTopWidth: 1, padding: 12 },
     countPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
-    countText: { fontSize: 12, fontWeight: '800' },
+    countText: { fontSize: 12, fontFamily: manrope('w800') },
     actionRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
     actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.md, paddingVertical: 10 },
-    actionText: { fontSize: 14, fontWeight: '800' },
+    actionText: { fontSize: 14, fontFamily: manrope('w800') },
     btn: { paddingHorizontal: 22, paddingVertical: 10, borderRadius: Radius.md },
-    btnText: { color: '#FFF', fontWeight: '800' },
+    btnText: { color: '#FFF', fontFamily: manrope('w800') },
 });

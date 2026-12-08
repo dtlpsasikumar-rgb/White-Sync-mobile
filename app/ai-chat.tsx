@@ -34,7 +34,7 @@ import {
 
 import { ChatHistorySheet } from '@/components/ChatHistorySheet';
 import { CustomerSearchResults, initials, useCustomerSearch } from '@/components/CustomerSearch';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import {
@@ -331,7 +331,7 @@ export default function AiChatScreen() {
                             <View style={styles.blankState}>
                                 <Ionicons name="sparkles-outline" size={30} color={colors.placeholder} />
                                 <Text style={[styles.blankText, { color: colors.textSecondary }]}>
-                                    Ask me anything, or type <Text style={{ fontWeight: '800' }}>/</Text> to look up a
+                                    Ask me anything, or type <Text style={{ fontFamily: manrope('w800') }}>/</Text> to look up a
                                     customer.
                                 </Text>
                             </View>
@@ -692,17 +692,17 @@ const styles = StyleSheet.create({
     },
     chipAvatarText: {
         fontSize: 9,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
     },
     chipText: {
         color: '#FFF',
         fontSize: 12.5,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
         flexShrink: 1,
     },
     banner: {
         fontSize: 13,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
         paddingHorizontal: 16,
         paddingTop: 8,
     },
@@ -722,13 +722,13 @@ const styles = StyleSheet.create({
     },
     blankText: {
         fontSize: 13.5,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
         textAlign: 'center',
         lineHeight: 20,
     },
     emptyHint: {
         fontSize: 13,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
     },
     messageList: {
         flex: 1,
@@ -755,7 +755,7 @@ const styles = StyleSheet.create({
     },
     promptChipText: {
         fontSize: 12.5,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     // Fixed height, not whatever space is left over — an unconstrained ScrollView here
     // would stretch its children to fill however much cross-axis space it's handed.
@@ -785,7 +785,7 @@ const styles = StyleSheet.create({
     },
     slashHintText: {
         fontSize: 12.5,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
     },
     list: {
         paddingHorizontal: 20,
@@ -795,7 +795,7 @@ const styles = StyleSheet.create({
     },
     speaker: {
         fontSize: 11,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
         marginLeft: 4,
     },
     bubble: {
@@ -812,7 +812,7 @@ const styles = StyleSheet.create({
     },
     bubbleText: {
         fontSize: 14,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
         lineHeight: 20,
     },
     steps: {
@@ -828,7 +828,7 @@ const styles = StyleSheet.create({
     },
     stepBadgeText: {
         fontSize: 11,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     resultCard: {
         borderRadius: Radius.lg,
@@ -845,15 +845,15 @@ const styles = StyleSheet.create({
     },
     resultRef: {
         fontSize: 13,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     resultMeta: {
         fontSize: 11,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
     },
     resultAmount: {
         fontSize: 13.5,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     resultFooter: {
         paddingVertical: 10,
@@ -861,7 +861,7 @@ const styles = StyleSheet.create({
     },
     resultFooterText: {
         fontSize: 12,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     composer: {
         flexDirection: 'row',
@@ -880,7 +880,7 @@ const styles = StyleSheet.create({
     },
     composerInput: {
         fontSize: 14.5,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
         maxHeight: 100,
         paddingVertical: 6,
     },

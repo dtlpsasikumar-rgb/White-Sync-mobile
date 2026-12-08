@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { renameChat, type ChatSessionSummary } from '@/services/smartopsApi';
 
@@ -196,11 +196,11 @@ const styles = StyleSheet.create({
     },
     headerTitle: {
         fontSize: 16,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
     },
     empty: {
         fontSize: 13,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
         textAlign: 'center',
         paddingVertical: 28,
     },
@@ -218,15 +218,15 @@ const styles = StyleSheet.create({
     },
     rowTitle: {
         fontSize: 14,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     rowMeta: {
         fontSize: 11.5,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
     },
     editInput: {
         fontSize: 14,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
         borderBottomWidth: 1,
         paddingVertical: 2,
     },

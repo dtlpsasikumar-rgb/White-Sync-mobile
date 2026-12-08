@@ -5,7 +5,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors } from '@/constants/theme';
+import { Colors, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 /** A bottom sheet for a short form or list: the ERPNext step, payment matches. */
@@ -44,6 +44,6 @@ const styles = StyleSheet.create({
     sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 10 },
     grabber: { width: 42, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: 12 },
     head: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 14, gap: 12 },
-    title: { fontSize: 19, fontWeight: '800' },
-    subtitle: { fontSize: 12.5, fontWeight: '500', marginTop: 2 },
+    title: { fontSize: 19, fontFamily: manrope('w800') },
+    subtitle: { fontSize: 12.5, fontFamily: manrope('w500'), marginTop: 2 },
 });

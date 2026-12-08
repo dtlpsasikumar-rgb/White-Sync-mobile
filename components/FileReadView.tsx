@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Radius, toneFor } from '@/constants/theme';
+import { Colors, Radius, toneFor, manrope } from '@/constants/theme';
 import { dmyDate, FileRead, ReadLine, rupees } from '@/services/attachmentsApi';
 
 type Props = {
@@ -148,19 +148,19 @@ export function FileReadView({ read, theme, refLabel = 'PO no', partyLabel = 'Cu
 
 const styles = StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    muted: { fontSize: 12, fontWeight: '600' },
-    caption: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.4 },
+    muted: { fontSize: 12, fontFamily: manrope('w600') },
+    caption: { fontSize: 11, fontFamily: manrope('w800'), textTransform: 'uppercase', letterSpacing: 0.4 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
     cell: { width: '50%', paddingRight: 8, minWidth: 0 },
-    key: { fontSize: 11, fontWeight: '700' },
-    value: { fontSize: 13, fontWeight: '800', marginTop: 1 },
-    link: { fontSize: 12, fontWeight: '800' },
+    key: { fontSize: 11, fontFamily: manrope('w700') },
+    value: { fontSize: 13, fontFamily: manrope('w800'), marginTop: 1 },
+    link: { fontSize: 12, fontFamily: manrope('w800') },
     lineBlock: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 6, gap: 3 },
     lineRow: { flexDirection: 'row', gap: 8 },
-    lineText: { fontSize: 12, fontWeight: '600' },
+    lineText: { fontSize: 12, fontFamily: manrope('w600') },
     statusRow: { flexDirection: 'row', gap: 5, alignItems: 'flex-start' },
-    statusText: { flex: 1, fontSize: 11.5, fontWeight: '700', lineHeight: 16 },
+    statusText: { flex: 1, fontSize: 11.5, fontFamily: manrope('w700'), lineHeight: 16 },
     diffBox: { borderWidth: 1, borderRadius: Radius.md, padding: 10, gap: 4 },
-    diffTitle: { fontSize: 12, fontWeight: '800' },
-    diffText: { fontSize: 12, fontWeight: '600', lineHeight: 17 },
+    diffTitle: { fontSize: 12, fontFamily: manrope('w800') },
+    diffText: { fontSize: 12, fontFamily: manrope('w600'), lineHeight: 17 },
 });

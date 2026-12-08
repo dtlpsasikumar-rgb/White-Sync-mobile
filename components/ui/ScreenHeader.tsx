@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Gradients, Radius } from '@/constants/theme';
+import { Gradients, Radius, manrope } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 
 type Props = {
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     titleLeft: { alignItems: 'flex-start', paddingHorizontal: 12 },
     glowClip: { ...StyleSheet.absoluteFill, overflow: 'hidden', borderBottomLeftRadius: Radius.xl, borderBottomRightRadius: Radius.xl },
     glow: { position: 'absolute', width: 180, height: 180, borderRadius: 90, right: -60, top: -70, backgroundColor: 'rgba(228,87,46,0.18)' },
-    title: { color: '#FFF', fontWeight: '800', letterSpacing: -0.2 },
-    subtitle: { color: '#A79C8E', fontSize: 11, fontWeight: '600', marginTop: 2 },
+    title: { color: '#FFF', fontFamily: manrope('w800'), letterSpacing: -0.2 },
+    subtitle: { color: '#A79C8E', fontSize: 11, fontFamily: manrope('w600'), marginTop: 2 },
     body: { marginTop: 14 },
 });

@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Customer, Item, getCustomersByNames, getItemsByCodes, searchCustomers, searchItems } from '@/services/frappeSearch';
@@ -254,7 +254,7 @@ function LinkSearchField({ placeholder, value, onSelect, onClear, search, showCo
                         <ActivityIndicator size="small" color={colors.primary} style={{ padding: 10 }} />
                     ) : error ? (
                         <TouchableOpacity style={{ padding: 10 }} onPress={() => setRetryTick(t => t + 1)}>
-                            <Text style={{ color: colors.danger, fontSize: 12, fontWeight: '700' }}>{error} — tap to retry</Text>
+                            <Text style={{ color: colors.danger, fontSize: 12, fontFamily: manrope('w700') }}>{error} — tap to retry</Text>
                         </TouchableOpacity>
                     ) : results.length === 0 ? (
                         <Text style={{ padding: 10, color: colors.textSecondary, fontSize: 12 }}>
@@ -268,7 +268,7 @@ function LinkSearchField({ placeholder, value, onSelect, onClear, search, showCo
                                     style={[styles.searchResultRow, { borderBottomColor: colors.border }]}
                                     onPress={() => { onSelect(r); setQuery(''); updateOpen(false); }}
                                 >
-                                    <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600' }}>
+                                    <Text style={{ color: colors.text, fontSize: 13, fontFamily: manrope('w600') }}>
                                         {r.customer_name || r.item_name || r.name}
                                     </Text>
                                     {showCode && !!r.item_name && (
@@ -280,7 +280,7 @@ function LinkSearchField({ placeholder, value, onSelect, onClear, search, showCo
                             ))}
                             {!showAll && results.length > 10 && (
                                 <TouchableOpacity style={{ padding: 10 }} onPress={() => setShowAll(true)}>
-                                    <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>
+                                    <Text style={{ color: colors.primary, fontSize: 12, fontFamily: manrope('w700') }}>
                                         Show all {results.length} results
                                     </Text>
                                 </TouchableOpacity>
@@ -314,7 +314,7 @@ const InvoiceCard = React.memo(function InvoiceCard({ item, revealed, colors, st
             <View style={styles.invoiceHead}>
                 <Text style={[styles.invoiceNo, { color: colors.text }, cancelled && { textDecorationLine: 'line-through' }]} numberOfLines={1}>{item.invoice_no}</Text>
                 <View style={[styles.statusPill, { backgroundColor: statusColor + '1F' }]}>
-                    <Text style={{ color: statusColor, fontSize: 10.5, fontWeight: '800' }}>{item.payment_status}</Text>
+                    <Text style={{ color: statusColor, fontSize: 10.5, fontFamily: manrope('w800') }}>{item.payment_status}</Text>
                 </View>
             </View>
             <Text style={[styles.invoiceSub, { color: colors.textSecondary }]}>
@@ -337,7 +337,7 @@ const InvoiceCard = React.memo(function InvoiceCard({ item, revealed, colors, st
                         <>
                             <View style={styles.metricGridNoBorder}>
                                 <View style={styles.mCell}><Text style={[styles.mLabel, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit>LP26</Text><Text style={[styles.mValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>{formatPlain(item.list_price)}</Text></View>
-                                <View style={styles.mCell}><Text style={[styles.mLabel, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit>DIS%</Text><Text style={[styles.mValue, { color: disPctColor(item.discount_percentage, item.list_price, colors), fontWeight: '800' }]} numberOfLines={1} adjustsFontSizeToFit>{formatDisPct(item.discount_percentage, item.list_price)}</Text></View>
+                                <View style={styles.mCell}><Text style={[styles.mLabel, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit>DIS%</Text><Text style={[styles.mValue, { color: disPctColor(item.discount_percentage, item.list_price, colors), fontFamily: manrope('w800') }]} numberOfLines={1} adjustsFontSizeToFit>{formatDisPct(item.discount_percentage, item.list_price)}</Text></View>
                                 {showProfit && <View style={styles.mCell}><Text style={[styles.mLabel, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit>Profit</Text><Text style={[styles.mValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>{noPurchase(item) ? '' : formatPlain(item.profit)}</Text></View>}
                             </View>
                             <View style={styles.metricGridNoBorder}>
@@ -701,7 +701,7 @@ export default function InvoiceHistoryScreen() {
 
                 {outOfRange && (
                     <View style={[styles.truncBanner, { backgroundColor: colors.danger + '18' }]}>
-                        <Text style={{ color: colors.danger, fontSize: 12, fontWeight: '700' }}>
+                        <Text style={{ color: colors.danger, fontSize: 12, fontFamily: manrope('w700') }}>
                             The selected date ({ddmmyyyy(history?.meta?.to_date || toDate)}) falls outside fiscal year {fiscalYear} ({ddmmyyyy(history?.meta?.fy_start || '')} to {ddmmyyyy(history?.meta?.fy_end || '')}). No rows will show until the date is adjusted.
                         </Text>
                     </View>
@@ -714,7 +714,7 @@ export default function InvoiceHistoryScreen() {
 
                 {history?.truncated && (
                     <View style={[styles.truncBanner, { backgroundColor: colors.danger + '18' }]}>
-                        <Text style={{ color: colors.danger, fontSize: 12, fontWeight: '700' }}>
+                        <Text style={{ color: colors.danger, fontSize: 12, fontFamily: manrope('w700') }}>
                             Showing the first {history.total_count} rows — narrow the date range or filters to see the rest.
                         </Text>
                     </View>
@@ -814,7 +814,7 @@ export default function InvoiceHistoryScreen() {
                 <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 20 }} onPress={() => setPicker(p => ({ ...p, visible: false }))}>
                     <View style={{ width: '100%', maxHeight: '70%', backgroundColor: colors.surface, borderRadius: Radius.xl, padding: 24, gap: 16 }}>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{picker.title}</Text>
+                            <Text style={{ fontSize: 18, fontFamily: manrope('w800'), color: colors.text }}>{picker.title}</Text>
                             <TouchableOpacity onPress={() => setPicker(p => ({ ...p, visible: false }))}><Ionicons name="close" size={24} color={colors.textSecondary} /></TouchableOpacity>
                         </View>
                         <ScrollView contentContainerStyle={{ gap: 8 }}>
@@ -824,7 +824,7 @@ export default function InvoiceHistoryScreen() {
                                     style={{ padding: 16, borderRadius: Radius.md, backgroundColor: picker.selectedValue === option.value ? colors.primarySoft : 'transparent', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
                                     onPress={() => { picker.onSelect(option.value); setPicker(p => ({ ...p, visible: false })); }}
                                 >
-                                    <Text style={{ fontSize: 15, fontWeight: '600', color: picker.selectedValue === option.value ? colors.primary : colors.text }}>{option.label}</Text>
+                                    <Text style={{ fontSize: 15, fontFamily: manrope('w600'), color: picker.selectedValue === option.value ? colors.primary : colors.text }}>{option.label}</Text>
                                     {picker.selectedValue === option.value && <Ionicons name="checkmark-circle" size={20} color={colors.primary} />}
                                 </TouchableOpacity>
                             ))}
@@ -844,12 +844,12 @@ function getStyles({ s, vs, ms }: { s: (n: number) => number; vs: (n: number) =>
 
         filtersRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: s(18), paddingTop: vs(16) },
         filtersBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.md, paddingVertical: vs(9), paddingHorizontal: s(14) },
-        filtersBtnText: { fontSize: ms(13), fontWeight: '700' },
+        filtersBtnText: { fontSize: ms(13), fontFamily: manrope('w700') },
 
         chipScroll: { marginTop: vs(10), paddingLeft: s(18) },
         chip: { paddingHorizontal: s(16), paddingVertical: vs(8), borderRadius: Radius.pill },
-        chipText: { fontSize: ms(12), fontWeight: '700' },
-        chipTextActive: { fontSize: ms(12), fontWeight: '700', color: '#fff' },
+        chipText: { fontSize: ms(12), fontFamily: manrope('w700') },
+        chipTextActive: { fontSize: ms(12), fontFamily: manrope('w700'), color: '#fff' },
 
         // Stacked, not side-by-side — two fields in a row meant whichever one's
         // dropdown was open (taller) left a dead gap next to the other (short) one,
@@ -858,8 +858,8 @@ function getStyles({ s, vs, ms }: { s: (n: number) => number; vs: (n: number) =>
         searchGrid: { gap: s(10), paddingHorizontal: s(18), marginTop: vs(14) },
         searchField: { flex: 1, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: s(12), paddingVertical: vs(10) },
         searchFieldRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-        searchFieldValue: { flex: 1, fontSize: ms(12.5), fontWeight: '600' },
-        searchFieldInput: { flex: 1, fontSize: ms(12.5), fontWeight: '600' },
+        searchFieldValue: { flex: 1, fontSize: ms(12.5), fontFamily: manrope('w600') },
+        searchFieldInput: { flex: 1, fontSize: ms(12.5), fontFamily: manrope('w600') },
         // In-flow now, not absolutely positioned — see the note on LinkSearchField.
         // The divider line above it (not a full box border) is what visually
         // separates it from the input row while staying part of the same card.
@@ -867,41 +867,41 @@ function getStyles({ s, vs, ms }: { s: (n: number) => number; vs: (n: number) =>
         searchResultRow: { paddingVertical: 10, paddingHorizontal: 4, borderBottomWidth: StyleSheet.hairlineWidth },
 
         countRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: s(18), marginTop: vs(18), marginBottom: vs(2) },
-        countText: { fontSize: ms(11), fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' },
-        countNum: { fontSize: ms(11), fontWeight: '800' },
+        countText: { fontSize: ms(11), fontFamily: manrope('w700'), letterSpacing: 0.5, textTransform: 'uppercase' },
+        countNum: { fontSize: ms(11), fontFamily: manrope('w800') },
 
         truncBanner: { marginHorizontal: s(18), marginTop: vs(10), padding: ms(12), borderRadius: ms(12) },
 
         emptyState: { alignItems: 'center', paddingVertical: vs(60), gap: 12 },
-        emptyText: { fontSize: ms(13), fontWeight: '600' },
+        emptyText: { fontSize: ms(13), fontFamily: manrope('w600') },
 
         invoiceCard: { borderWidth: 1, borderRadius: Radius.lg, padding: ms(16), marginHorizontal: s(18), marginTop: vs(12) },
         invoiceHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-        invoiceNo: { fontSize: ms(14.5), fontWeight: '800', flex: 1 },
+        invoiceNo: { fontSize: ms(14.5), fontFamily: manrope('w800'), flex: 1 },
         statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-        invoiceSub: { fontSize: ms(11.5), fontWeight: '600', marginTop: vs(5), lineHeight: ms(16) },
+        invoiceSub: { fontSize: ms(11.5), fontFamily: manrope('w600'), marginTop: vs(5), lineHeight: ms(16) },
         invoiceDesc: { fontSize: ms(12.5), marginTop: vs(7), lineHeight: 18 },
         metricGrid: { flexDirection: 'row', marginTop: vs(12), paddingTop: vs(12), borderTopWidth: 1 },
         metricGridNoBorder: { flexDirection: 'row', marginTop: vs(10) },
         mCell: { flex: 1, paddingRight: s(6) },
-        mLabel: { fontSize: ms(9), fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.3 },
-        mValue: { fontSize: ms(12.5), fontWeight: '800', marginTop: 3 },
+        mLabel: { fontSize: ms(9), fontFamily: manrope('w700'), textTransform: 'uppercase', letterSpacing: 0.3 },
+        mValue: { fontSize: ms(12.5), fontFamily: manrope('w800'), marginTop: 3 },
         invoiceFoot: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: vs(12) },
-        invoiceFootText: { fontSize: ms(11.5), fontWeight: '600' },
+        invoiceFootText: { fontSize: ms(11.5), fontFamily: manrope('w600') },
 
         sheet: { borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, paddingHorizontal: s(22), paddingTop: vs(10), paddingBottom: vs(28) + 64 },
         handle: { width: 40, height: 4, borderRadius: 999, alignSelf: 'center', marginBottom: vs(18) },
         sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(16) },
-        sheetTitle: { fontSize: ms(20), fontWeight: '800' },
+        sheetTitle: { fontSize: ms(20), fontFamily: manrope('w800') },
         sheetDivider: { height: 1, marginHorizontal: -22, marginBottom: vs(18) },
 
         fieldGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: s(14), marginBottom: vs(4) },
         fieldBlock: { flexBasis: '45%', flexGrow: 1, gap: 8, marginBottom: vs(14) },
-        fieldLabel: { fontSize: ms(10.5), fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' },
+        fieldLabel: { fontSize: ms(10.5), fontFamily: manrope('w700'), letterSpacing: 0.5, textTransform: 'uppercase' },
         selectBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderRadius: Radius.md, paddingVertical: vs(11), paddingHorizontal: s(13) },
-        selectValue: { fontSize: ms(13.5), fontWeight: '600' },
+        selectValue: { fontSize: ms(13.5), fontFamily: manrope('w600') },
 
         applyBtn: { borderRadius: Radius.md, paddingVertical: vs(16), alignItems: 'center', marginTop: vs(6) },
-        applyBtnText: { color: '#fff', fontSize: ms(14.5), fontWeight: '800', letterSpacing: 0.4 },
+        applyBtnText: { color: '#fff', fontSize: ms(14.5), fontFamily: manrope('w800'), letterSpacing: 0.4 },
     });
 }

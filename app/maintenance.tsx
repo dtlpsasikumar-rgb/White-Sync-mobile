@@ -1,6 +1,6 @@
 import MaintenanceList from '@/components/MaintenanceList';
 import { CustomerVisit, loadVisits, syncPendingVisits } from '@/services/visitExtras';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { BandStats, StatusPill } from '@/components/ui/Midnight';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -287,8 +287,8 @@ function getStyles({ s, vs, ms }: { s: (n: number) => number; vs: (n: number) =>
         scrollInner: { paddingTop: vs(16), paddingBottom: vs(120), paddingHorizontal: s(16), gap: 12 },
         chips: { flexDirection: 'row', gap: 8, marginBottom: 2 },
         chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, paddingVertical: 7, borderRadius: Radius.pill, borderWidth: 1 },
-        chipText: { fontSize: 12.5, fontWeight: '700' },
-        chipCount: { fontSize: 12, fontWeight: '800', opacity: 0.7 },
+        chipText: { fontSize: 12.5, fontFamily: manrope('w700') },
+        chipCount: { fontSize: 12, fontFamily: manrope('w800'), opacity: 0.7 },
         fab: {
             position: 'absolute',
             bottom: vs(40),
@@ -309,12 +309,12 @@ function getStyles({ s, vs, ms }: { s: (n: number) => number; vs: (n: number) =>
         edge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
         visitHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
         dateTile: { width: 46, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-        dateDay: { color: '#FFF', fontSize: 18, fontWeight: '800', lineHeight: 20 },
-        dateMon: { fontSize: 10, fontWeight: '800', letterSpacing: 0.6, marginTop: 2 },
-        visitTitle: { fontSize: 14.5, fontWeight: '800' },
-        visitSub: { fontSize: 12, fontWeight: '500', marginTop: 2 },
-        emptyText: { fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 40 },
+        dateDay: { color: '#FFF', fontSize: 18, fontFamily: manrope('w800'), lineHeight: 20 },
+        dateMon: { fontSize: 10, fontFamily: manrope('w800'), letterSpacing: 0.6, marginTop: 2 },
+        visitTitle: { fontSize: 14.5, fontFamily: manrope('w800') },
+        visitSub: { fontSize: 12, fontFamily: manrope('w500'), marginTop: 2 },
+        emptyText: { fontSize: 14, fontFamily: manrope('w600'), textAlign: 'center', marginTop: 40 },
         reportBtn: { flexDirection: 'row', gap: 8, alignItems: 'center', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 },
-        reportBtnText: { flex: 1, fontWeight: '800', fontSize: 13 },
+        reportBtnText: { flex: 1, fontFamily: manrope('w800'), fontSize: 13 },
     });
 }

@@ -21,7 +21,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { initials } from '@/components/CustomerSearch';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { chatErrorMessage, lookupCustomer, type CustomerLookupOut } from '@/services/smartopsApi';
 
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     },
     errorText: {
         fontSize: 13,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
     },
     identity: {
         flexDirection: 'row',
@@ -395,11 +395,11 @@ const styles = StyleSheet.create({
     avatarText: {
         color: '#FFF',
         fontSize: 18,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
     },
     name: {
         fontSize: 18,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
         lineHeight: 23,
     },
     identityMeta: {
@@ -414,11 +414,11 @@ const styles = StyleSheet.create({
     },
     badgeText: {
         fontSize: 11,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     territory: {
         fontSize: 12,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
     },
     card: {
         borderRadius: Radius.lg,
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
     },
     mutedText: {
         fontSize: 13,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
     },
     infoRow: {
         flexDirection: 'row',
@@ -441,15 +441,15 @@ const styles = StyleSheet.create({
     },
     infoLabel: {
         fontSize: 12.5,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
     },
     infoValue: {
         fontSize: 13.5,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     infoValueMultiline: {
         fontSize: 13.5,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
         lineHeight: 19,
     },
     statsGrid: {
@@ -466,19 +466,19 @@ const styles = StyleSheet.create({
     },
     statValue: {
         fontSize: 20,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
     },
     statValueSm: {
         fontSize: 15,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
     },
     statLabel: {
         fontSize: 11,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
     },
     sectionTitle: {
         fontSize: 12,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
         textTransform: 'uppercase',
         letterSpacing: 0.6,
         marginTop: 2,
@@ -497,19 +497,19 @@ const styles = StyleSheet.create({
     },
     activityLabel: {
         fontSize: 11.5,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
     },
     activityRef: {
         fontSize: 13.5,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     activityMeta: {
         fontSize: 11,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
     },
     activityAmount: {
         fontSize: 13.5,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     assignee: {
         flexDirection: 'row',
@@ -526,15 +526,15 @@ const styles = StyleSheet.create({
     assigneeInitials: {
         color: '#FFF',
         fontSize: 12.5,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
     },
     assigneeName: {
         fontSize: 14,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     assigneeRole: {
         fontSize: 11.5,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
     },
     askButton: {
         marginTop: 6,
@@ -548,6 +548,6 @@ const styles = StyleSheet.create({
     askButtonText: {
         color: '#FFF',
         fontSize: 15,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
 });

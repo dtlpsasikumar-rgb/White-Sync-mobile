@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import SalesOrderList, { SalesOrder, orderStatusColor } from '@/components/SalesOrderList';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
+import { Colors, Radius, Shadow, toneFor, manrope } from '@/constants/theme';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { BandStats } from '@/components/ui/Midnight';
 
@@ -156,7 +156,7 @@ function getStyles(theme: 'light' | 'dark') {
             height: 46,
             paddingHorizontal: 14,
         },
-        searchInput: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.text },
+        searchInput: { flex: 1, fontSize: 14, fontFamily: manrope('w600'), color: colors.text },
         chipBar: { marginHorizontal: -16, flexGrow: 0 },
         chips: { paddingHorizontal: 16, gap: 8 },
         chip: {
@@ -172,7 +172,7 @@ function getStyles(theme: 'light' | 'dark') {
         },
         chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
         chipDot: { width: 6, height: 6, borderRadius: 3 },
-        chipText: { color: colors.text, fontWeight: '700', fontSize: 12.5 },
+        chipText: { color: colors.text, fontFamily: manrope('w700'), fontSize: 12.5 },
         chipTextOn: { color: '#FFF' },
         listContainer: { flex: 1 },
         fab: {

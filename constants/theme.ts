@@ -144,14 +144,35 @@ export const Space = {
   xxl: 28,
 };
 
-/** Typography. Weights are strings so they drop straight into style objects. */
+/**
+ * Manrope, loaded once in app/_layout.tsx. Each weight is its own font file, so
+ * screens pick a face with `fontFamily: manrope('w700')` instead of `fontWeight`
+ * (fontWeight on a custom family can cause faux-bold on Android).
+ */
+export const FontFamily = {
+  w200: 'Manrope_200ExtraLight',
+  w300: 'Manrope_300Light',
+  w400: 'Manrope_400Regular',
+  w500: 'Manrope_500Medium',
+  w600: 'Manrope_600SemiBold',
+  w700: 'Manrope_700Bold',
+  w800: 'Manrope_800ExtraBold',
+} as const;
+
+export type ManropeWeight = keyof typeof FontFamily;
+
+export function manrope(weight: ManropeWeight): string {
+  return FontFamily[weight];
+}
+
+/** Typography. */
 export const Type = {
-  title: { fontSize: 22, fontWeight: '800' as const, letterSpacing: -0.3 },
-  heading: { fontSize: 17, fontWeight: '800' as const },
-  body: { fontSize: 14, fontWeight: '500' as const },
-  label: { fontSize: 12, fontWeight: '700' as const },
-  caption: { fontSize: 11, fontWeight: '600' as const },
-  eyebrow: { fontSize: 11, fontWeight: '800' as const, letterSpacing: 1.4 },
+  title: { fontSize: 22, fontFamily: FontFamily.w800, letterSpacing: -0.3 },
+  heading: { fontSize: 17, fontFamily: FontFamily.w800 },
+  body: { fontSize: 14, fontFamily: FontFamily.w500 },
+  label: { fontSize: 12, fontFamily: FontFamily.w700 },
+  caption: { fontSize: 11, fontFamily: FontFamily.w600 },
+  eyebrow: { fontSize: 11, fontFamily: FontFamily.w800, letterSpacing: 1.4 },
 };
 
 /** Elevation: pass `Shadow.card(theme)` into a style array. */

@@ -17,7 +17,7 @@ import { OrderSteps } from '@/components/orders/OrderSteps';
 import { TeamImage } from '@/components/team/TeamImage';
 import { orderTone } from '@/components/orders/tones';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Colors, Radius, Shadow, StatusColors } from '@/constants/theme';
+import { Colors, Radius, Shadow, StatusColors, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { FileRead, InvoiceDetail, LrEntry, OrderRow, team } from '@/services/teamApi';
 import { onSessionEnd } from '@/utils/sessionCache';
@@ -158,7 +158,7 @@ export default function InvoiceScreen() {
                 <View style={[styles.notice, { backgroundColor: colors.surface, borderColor: colors.danger }]}>
                     <Ionicons name="alert-circle-outline" size={22} color={colors.danger} />
                     <Text style={[styles.noticeText, { color: colors.text }]}>{error}</Text>
-                    <TouchableOpacity onPress={load}><Text style={{ color: colors.primary, fontWeight: '800' }}>Retry</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={load}><Text style={{ color: colors.primary, fontFamily: manrope('w800') }}>Retry</Text></TouchableOpacity>
                 </View>
             ) : !row ? (
                 <ActivityIndicator style={{ marginTop: 40 }} size="large" color={colors.primary} />
@@ -320,29 +320,29 @@ const styles = StyleSheet.create({
     card: { borderWidth: 1, borderRadius: Radius.lg, padding: 16, gap: 16 },
     cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
     status: { borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 5 },
-    statusText: { fontSize: 12.5, fontWeight: '800' },
-    total: { fontSize: 18, fontWeight: '800', flexShrink: 1 },
-    customer: { fontSize: 18, fontWeight: '900', lineHeight: 24 },
+    statusText: { fontSize: 12.5, fontFamily: manrope('w800') },
+    total: { fontSize: 18, fontFamily: manrope('w800'), flexShrink: 1 },
+    customer: { fontSize: 18, fontFamily: manrope('w800'), lineHeight: 24 },
     facts: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
     fact: { width: '50%', paddingRight: 8 },
-    factKey: { fontSize: 11, fontWeight: '700' },
-    factValue: { fontSize: 14.5, fontWeight: '800', marginTop: 2 },
+    factKey: { fontSize: 11, fontFamily: manrope('w700') },
+    factValue: { fontSize: 14.5, fontFamily: manrope('w800'), marginTop: 2 },
     actions: { flexDirection: 'row', gap: 10 },
     action: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, height: 52 },
     outline: { borderWidth: 1 },
-    actionText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
-    section: { fontSize: 14, fontWeight: '800', marginTop: 4 },
+    actionText: { color: '#FFF', fontSize: 15, fontFamily: manrope('w800') },
+    section: { fontSize: 14, fontFamily: manrope('w800'), marginTop: 4 },
     lr: { borderWidth: 1, borderRadius: 18, overflow: 'hidden', paddingVertical: 12, gap: 10 },
     lrHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     lrBody: { paddingHorizontal: 14, paddingLeft: 18, gap: 8 },
     reading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    readLink: { fontSize: 13, fontWeight: '800' },
+    readLink: { fontSize: 13, fontFamily: manrope('w800') },
     fill: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
-    fillText: { color: '#FFF', fontSize: 13, fontWeight: '800' },
+    fillText: { color: '#FFF', fontSize: 13, fontFamily: manrope('w800') },
     lrEdge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
     lrIcon: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginLeft: 16 },
-    lrNo: { fontSize: 14.5, fontWeight: '800' },
-    meta: { fontSize: 12, fontWeight: '600' },
+    lrNo: { fontSize: 14.5, fontFamily: manrope('w800') },
+    meta: { fontSize: 12, fontFamily: manrope('w600') },
     notice: { flexDirection: 'row', alignItems: 'center', gap: 10, margin: 14, padding: 14, borderWidth: 1, borderRadius: Radius.md },
-    noticeText: { flex: 1, fontSize: 14, fontWeight: '600' },
+    noticeText: { flex: 1, fontSize: 14, fontFamily: manrope('w600') },
 });

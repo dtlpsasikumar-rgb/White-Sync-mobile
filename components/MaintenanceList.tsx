@@ -1,4 +1,4 @@
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { Ionicons } from '@expo/vector-icons';
@@ -234,11 +234,11 @@ function getStyles({ s, vs, ms }: { s: (n: number) => number; vs: (n: number) =>
             marginBottom: vs(18)
         },
         customerInfo: { flex: 1, marginRight: s(10) },
-        customerName: { fontSize: ms(16), fontWeight: '900', letterSpacing: -0.4, marginBottom: vs(3) },
+        customerName: { fontSize: ms(16), fontFamily: manrope('w800'), letterSpacing: -0.4, marginBottom: vs(3) },
         idRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-        idText: { fontSize: ms(10), fontWeight: '700', textTransform: 'uppercase', opacity: 0.6 },
+        idText: { fontSize: ms(10), fontFamily: manrope('w700'), textTransform: 'uppercase', opacity: 0.6 },
         dot: { width: 3, height: 3, borderRadius: 1.5, opacity: 0.3 },
-        typeText: { fontSize: ms(10), fontWeight: '700', textTransform: 'uppercase', opacity: 0.6 },
+        typeText: { fontSize: ms(10), fontFamily: manrope('w700'), textTransform: 'uppercase', opacity: 0.6 },
         statusChip: {
             flexDirection: 'row',
             alignItems: 'center',
@@ -249,7 +249,7 @@ function getStyles({ s, vs, ms }: { s: (n: number) => number; vs: (n: number) =>
             gap: 6
         },
         statusIndicator: { width: 6, height: 6, borderRadius: 3 },
-        statusText: { fontSize: ms(9), fontWeight: '900', textTransform: 'uppercase', letterSpacing: 0.5 },
+        statusText: { fontSize: ms(9), fontFamily: manrope('w800'), textTransform: 'uppercase', letterSpacing: 0.5 },
         cardBody: { gap: vs(12), marginBottom: vs(18) },
         purposeRow: { flexDirection: 'row', alignItems: 'center', gap: s(10) },
         iconContainer: {
@@ -259,10 +259,10 @@ function getStyles({ s, vs, ms }: { s: (n: number) => number; vs: (n: number) =>
             justifyContent: 'center',
             alignItems: 'center'
         },
-        purposeText: { fontSize: ms(12.5), fontWeight: '700', opacity: 0.9 },
+        purposeText: { fontSize: ms(12.5), fontFamily: manrope('w700'), opacity: 0.9 },
         metaRow: { flexDirection: 'row', alignItems: 'center', gap: s(14) },
         metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-        metaText: { fontSize: ms(11), fontWeight: '600', opacity: 0.7 },
+        metaText: { fontSize: ms(11), fontFamily: manrope('w600'), opacity: 0.7 },
         cardFooter: {
             flexDirection: 'row',
             justifyContent: 'space-between',
@@ -278,8 +278,8 @@ function getStyles({ s, vs, ms }: { s: (n: number) => number; vs: (n: number) =>
             borderRadius: Radius.sm,
             gap: s(7)
         },
-        costLabel: { fontSize: ms(9), fontWeight: '800', textTransform: 'uppercase', opacity: 0.6 },
-        costValue: { fontSize: ms(13.5), fontWeight: '900' },
+        costLabel: { fontSize: ms(9), fontFamily: manrope('w800'), textTransform: 'uppercase', opacity: 0.6 },
+        costValue: { fontSize: ms(13.5), fontFamily: manrope('w800') },
         badgeGroup: { flexDirection: 'row', alignItems: 'center', gap: s(9) },
         followUpBadge: {
             flexDirection: 'row',
@@ -290,7 +290,7 @@ function getStyles({ s, vs, ms }: { s: (n: number) => number; vs: (n: number) =>
             borderWidth: 1,
             gap: 4
         },
-        badgeTextText: { fontSize: ms(8.5), fontWeight: '900', textTransform: 'uppercase' },
+        badgeTextText: { fontSize: ms(8.5), fontFamily: manrope('w800'), textTransform: 'uppercase' },
         actionBtn: {
             width: ms(28),
             height: ms(28),
@@ -310,9 +310,9 @@ function getStyles({ s, vs, ms }: { s: (n: number) => number; vs: (n: number) =>
             borderTopWidth: 1,
             borderTopColor: 'rgba(245,158,11,0.2)'
         },
-        followUpAlertText: { fontSize: ms(10.5), fontWeight: '800' },
+        followUpAlertText: { fontSize: ms(10.5), fontFamily: manrope('w800') },
         emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: vs(50), gap: 14 },
-        emptyText: { fontSize: ms(14), fontWeight: '700' }
+        emptyText: { fontSize: ms(14), fontFamily: manrope('w700') }
     });
 }
 

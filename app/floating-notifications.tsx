@@ -3,7 +3,7 @@ import { AppState, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View 
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/context/ThemeContext';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { FloatingNotifications, KnownApp } from '@/modules/floating-notifications';
 
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 30, gap: 10 },
     sectionTitle: {
         fontSize: 12,
-        fontWeight: '900',
+        fontFamily: manrope('w800'),
         textTransform: 'uppercase',
         letterSpacing: 1,
         marginBottom: 4,
@@ -220,10 +220,10 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         marginRight: 14,
     },
-    settingLabel: { fontSize: 15, fontWeight: '700' },
+    settingLabel: { fontSize: 15, fontFamily: manrope('w700') },
     hintText: { fontSize: 12, marginTop: 2 },
     grantButton: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: Radius.md },
-    grantButtonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
+    grantButtonText: { color: '#FFFFFF', fontFamily: manrope('w800'), fontSize: 12 },
     grantedBadge: { paddingHorizontal: 4 },
     unavailableBox: { padding: 24 },
     unavailableText: { fontSize: 14, textAlign: 'center' },

@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useResponsive } from '@/hooks/useResponsive';
 
@@ -136,7 +136,7 @@ export const FloatingNav = () => {
                 <Text
                     style={[
                         styles.label,
-                        { color: isActive ? '#FFF' : item.color, fontWeight: isActive ? '800' : '700' },
+                        { color: isActive ? '#FFF' : item.color, fontFamily: manrope(isActive ? 'w800' : 'w700') },
                     ]}
                     numberOfLines={2}
                 >
@@ -263,6 +263,6 @@ const styles = StyleSheet.create({
         fontSize: 9,
         letterSpacing: 0.2,
         textAlign: 'center',
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
 });

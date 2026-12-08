@@ -8,7 +8,7 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { age, Attachment, Job, KIND_ICONS, Reply, SMARTOPS_ICON } from '@/services/teamApi';
 import { Avatar } from './Avatar';
 import { displayName, docTint, kindTint, personColor, SMARTOPS_GREEN, timeOnly } from './chatUi';
@@ -307,41 +307,41 @@ const styles = StyleSheet.create({
     theirs: { borderBottomLeftRadius: 6 },
     mineFirst: {},
     theirsFirst: {},
-    author: { fontSize: 12, fontWeight: '800', marginBottom: -3 },
+    author: { fontSize: 12, fontFamily: manrope('w800'), marginBottom: -3 },
     body: { fontSize: 14.5, lineHeight: 20 },
     deleted: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2, paddingVertical: 2 },
     deletedText: { fontSize: 14.5, fontStyle: 'italic' },
-    read: { fontSize: 11.5, fontWeight: '600', paddingHorizontal: 2 },
+    read: { fontSize: 11.5, fontFamily: manrope('w600'), paddingHorizontal: 2 },
     filed: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, maxWidth: '100%' },
-    filedText: { fontSize: 12, fontWeight: '800', flexShrink: 1 },
-    facts: { fontSize: 12, fontWeight: '600', paddingHorizontal: 2 },
+    filedText: { fontSize: 12, fontFamily: manrope('w800'), flexShrink: 1 },
+    facts: { fontSize: 12, fontFamily: manrope('w600'), paddingHorizontal: 2 },
     tagRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
     tag: {
         flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: Radius.pill, borderWidth: 1,
         paddingHorizontal: 9, paddingVertical: 4, maxWidth: 190,
     },
-    tagText: { fontSize: 12, fontWeight: '800' },
-    state: { fontSize: 12, fontWeight: '800' },
+    tagText: { fontSize: 12, fontFamily: manrope('w800') },
+    state: { fontSize: 12, fontFamily: manrope('w800') },
     tick: { position: 'absolute', top: -8, right: -8, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
     footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 2 },
     replies: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-    repliesText: { fontSize: 12.5, fontWeight: '800' },
-    closed: { fontSize: 12, fontWeight: '800' },
+    repliesText: { fontSize: 12.5, fontFamily: manrope('w800') },
+    closed: { fontSize: 12, fontFamily: manrope('w800') },
     retry: {
         flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: 1,
         borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 6,
     },
-    retryText: { fontSize: 12.5, fontWeight: '800' },
+    retryText: { fontSize: 12.5, fontFamily: manrope('w800') },
     meta: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 'auto' },
-    time: { fontSize: 11, fontWeight: '600' },
+    time: { fontSize: 11, fontFamily: manrope('w600') },
     system: {
         flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', maxWidth: '88%',
         borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 7, marginVertical: 8,
     },
-    systemText: { fontSize: 12.5, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
+    systemText: { fontSize: 12.5, fontFamily: manrope('w600'), flexShrink: 1, textAlign: 'center' },
     dayWrap: { alignItems: 'center', marginVertical: 10 },
     day: {
-        fontSize: 11, fontWeight: '700', paddingHorizontal: 12, paddingVertical: 4, borderRadius: Radius.pill,
+        fontSize: 11, fontFamily: manrope('w700'), paddingHorizontal: 12, paddingVertical: 4, borderRadius: Radius.pill,
         overflow: 'hidden',
     },
 });

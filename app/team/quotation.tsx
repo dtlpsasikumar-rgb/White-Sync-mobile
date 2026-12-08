@@ -20,7 +20,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { PickOption } from '@/components/team/PickerSheet';
 import { SearchSheet } from '@/components/team/SearchSheet';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Colors } from '@/constants/theme';
+import { Colors, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { searchCustomers, searchItems } from '@/services/frappeSearch';
 import { Plan, team } from '@/services/teamApi';
@@ -116,7 +116,7 @@ export default function QuotationScreen() {
     if (!plan) {
         return (
             <View style={[styles.center, { backgroundColor: colors.background }]}>
-                {error ? <Text style={{ color: colors.danger, fontWeight: '700', padding: 24 }}>{error}</Text> : <ActivityIndicator color={colors.primary} />}
+                {error ? <Text style={{ color: colors.danger, fontFamily: manrope('w700'), padding: 24 }}>{error}</Text> : <ActivityIndicator color={colors.primary} />}
             </View>
         );
     }
@@ -149,7 +149,7 @@ export default function QuotationScreen() {
             />
 
             <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-                {!!plan.note && <Text style={{ color: colors.warning, fontWeight: '700' }}>{plan.note}</Text>}
+                {!!plan.note && <Text style={{ color: colors.warning, fontFamily: manrope('w700') }}>{plan.note}</Text>}
 
                 <Text style={[styles.label, { color: colors.textSecondary }]}>Brand / principal</Text>
                 <View style={styles.wrap}>
@@ -158,7 +158,7 @@ export default function QuotationScreen() {
                         return (
                             <TouchableOpacity key={b.brand} onPress={() => setBrand(b.brand)}
                                 style={[styles.pill, { backgroundColor: on ? tint : colors.surfaceSecondary, borderColor: on ? tint : colors.border }]}>
-                                <Text style={{ color: on ? '#FFF' : colors.text, fontWeight: '800' }}>{b.label}</Text>
+                                <Text style={{ color: on ? '#FFF' : colors.text, fontFamily: manrope('w800') }}>{b.label}</Text>
                             </TouchableOpacity>
                         );
                     })}
@@ -174,18 +174,18 @@ export default function QuotationScreen() {
                         <TouchableOpacity key={c.name} onPress={() => setCustomer(c.name)}
                             style={[styles.option, { borderColor: on ? tint : colors.border, backgroundColor: colors.surface }]}>
                             <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? tint : colors.textSecondary} />
-                            <Text style={{ color: colors.text, fontWeight: on ? '800' : '600', flex: 1 }}>{c.customer_name}</Text>
+                            <Text style={{ color: colors.text, fontFamily: manrope(on ? 'w800' : 'w600'), flex: 1 }}>{c.customer_name}</Text>
                         </TouchableOpacity>
                     );
                 })}
                 {!!customer && !plan.customers.some(c => c.name === customer) && (
                     <View style={[styles.option, { borderColor: tint, backgroundColor: colors.surface }]}>
                         <Ionicons name="radio-button-on" size={20} color={tint} />
-                        <Text style={{ color: colors.text, fontWeight: '800', flex: 1 }}>{customer}</Text>
+                        <Text style={{ color: colors.text, fontFamily: manrope('w800'), flex: 1 }}>{customer}</Text>
                     </View>
                 )}
                 <TouchableOpacity onPress={() => setCustomerSearch(true)}>
-                    <Text style={{ color: colors.primary, fontWeight: '800' }}>
+                    <Text style={{ color: colors.primary, fontFamily: manrope('w800') }}>
                         {plan.customers.length ? 'Someone else — search ERPNext' : `Search ERPNext${plan.customer_query ? ` (photo says "${plan.customer_query}")` : ''}`}
                     </Text>
                 </TouchableOpacity>
@@ -194,7 +194,7 @@ export default function QuotationScreen() {
                     <Text style={[styles.label, { color: colors.textSecondary }]}>Items</Text>
                     {suggestionsLeft > 1 && (
                         <TouchableOpacity onPress={() => takeSuggestion()}>
-                            <Text style={{ color: colors.primary, fontWeight: '800', marginTop: 6 }}>
+                            <Text style={{ color: colors.primary, fontFamily: manrope('w800'), marginTop: 6 }}>
                                 Use all {suggestionsLeft} suggestions
                             </Text>
                         </TouchableOpacity>
@@ -203,7 +203,7 @@ export default function QuotationScreen() {
                 {lines.map((l, i) => (
                     <View key={l.key} style={[styles.line, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                         <View style={styles.rowBetween}>
-                            <Text style={{ color: colors.textSecondary, fontWeight: '800' }}>Line {i + 1}</Text>
+                            <Text style={{ color: colors.textSecondary, fontFamily: manrope('w800') }}>Line {i + 1}</Text>
                             <TouchableOpacity onPress={() => setLines(cur => cur.filter(x => x.key !== l.key))}>
                                 <Ionicons name="trash-outline" size={18} color={colors.danger} />
                             </TouchableOpacity>
@@ -212,23 +212,23 @@ export default function QuotationScreen() {
                         <TouchableOpacity onPress={() => setItemFor(l.key)}
                             style={[styles.itemPick, { borderColor: l.item_code ? colors.success : colors.warning }]}>
                             <Ionicons name={l.item_code ? 'checkmark-circle' : 'search'} size={18} color={l.item_code ? colors.success : colors.warning} />
-                            <Text style={{ color: colors.text, fontWeight: '700', flex: 1 }} numberOfLines={2}>
+                            <Text style={{ color: colors.text, fontFamily: manrope('w700'), flex: 1 }} numberOfLines={2}>
                                 {l.item_code ? `${l.item_name} (${l.item_code})` : 'Pick the ERPNext item'}
                             </Text>
                         </TouchableOpacity>
                         {!l.item_code && !!l.suggestion && (
                             <View style={[styles.suggestion, { backgroundColor: colors.surfaceVariant }]}>
                                 <View style={{ flex: 1 }}>
-                                    <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '800' }}>
+                                    <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: manrope('w800') }}>
                                         SUGGESTED{l.suggestion.how ? ` · ${l.suggestion.how.toUpperCase()}` : ''} — CHECK IT
                                     </Text>
-                                    <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={2}>
+                                    <Text style={{ color: colors.text, fontFamily: manrope('w700') }} numberOfLines={2}>
                                         {l.suggestion.name} ({l.suggestion.code})
                                     </Text>
                                 </View>
                                 <TouchableOpacity onPress={() => takeSuggestion(l.key)}
                                     style={[styles.useBtn, { backgroundColor: colors.primary }]}>
-                                    <Text style={{ color: '#FFF', fontWeight: '900' }}>Use</Text>
+                                    <Text style={{ color: '#FFF', fontFamily: manrope('w800') }}>Use</Text>
                                 </TouchableOpacity>
                             </View>
                         )}
@@ -240,11 +240,11 @@ export default function QuotationScreen() {
                                 placeholder="Rate (blank = price list)" placeholderTextColor={colors.placeholder} keyboardType="decimal-pad"
                                 value={l.rate} onChangeText={v => update(l.key, { rate: v })} />
                         </View>
-                        {!!l.last && <Text style={{ color: colors.info, fontSize: 12, fontWeight: '700' }}>{l.last}</Text>}
+                        {!!l.last && <Text style={{ color: colors.info, fontSize: 12, fontFamily: manrope('w700') }}>{l.last}</Text>}
                     </View>
                 ))}
                 <TouchableOpacity onPress={() => setLines(cur => [...cur, { key: newKey(), description: '', item_code: '', item_name: '', qty: '', rate: '' }])}>
-                    <Text style={{ color: colors.primary, fontWeight: '800' }}>+ Add a line</Text>
+                    <Text style={{ color: colors.primary, fontFamily: manrope('w800') }}>+ Add a line</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity disabled={!ready || saving} onPress={create}
@@ -271,7 +271,7 @@ export default function QuotationScreen() {
 
 const styles = StyleSheet.create({
     center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-    label: { fontSize: 12, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1, marginTop: 6 },
+    label: { fontSize: 12, fontFamily: manrope('w800'), textTransform: 'uppercase', letterSpacing: 1, marginTop: 6 },
     wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     pill: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1 },
     option: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: 14, padding: 12 },
@@ -282,5 +282,5 @@ const styles = StyleSheet.create({
     useBtn: { borderRadius: 10, paddingVertical: 8, paddingHorizontal: 16 },
     input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
     create: { borderRadius: 16, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
-    createText: { color: '#FFF', fontWeight: '900', fontSize: 16 },
+    createText: { color: '#FFF', fontFamily: manrope('w800'), fontSize: 16 },
 });

@@ -23,7 +23,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 
 import { useTheme } from '@/context/ThemeContext';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SectionCard } from '@/components/ui/Midnight';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -483,22 +483,22 @@ const styles = StyleSheet.create({
     container: { flex: 1 },
     gradeSel: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#2A302C', borderRadius: 18, padding: 14 },
     gradeTile: { width: 44, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-    gradeSelLabel: { fontSize: 11, fontWeight: '700', color: '#A79C8E' },
-    gradeSelValue: { fontSize: 17, fontWeight: '800', color: '#FFF', marginTop: 2 },
+    gradeSelLabel: { fontSize: 11, fontFamily: manrope('w700'), color: '#A79C8E' },
+    gradeSelValue: { fontSize: 17, fontFamily: manrope('w800'), color: '#FFF', marginTop: 2 },
     gradeSelSub: { fontSize: 11, color: '#A79C8E', marginTop: 1 },
     qtyRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: Radius.md, height: 50, paddingHorizontal: 6 },
     qtyBtn: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-    qtyInput: { flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '800' },
+    qtyInput: { flex: 1, textAlign: 'center', fontSize: 16, fontFamily: manrope('w800') },
     result: { borderRadius: 24, padding: 18, overflow: 'hidden' },
     resultGlow: { position: 'absolute', width: 160, height: 160, borderRadius: 80, right: -50, top: -60, backgroundColor: 'rgba(127,209,168,0.12)' },
     resultTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-    resultLabel: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1 },
+    resultLabel: { fontSize: 10.5, fontFamily: manrope('w800'), letterSpacing: 1 },
     catPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 },
-    catPillText: { fontSize: 11, fontWeight: '800' },
+    catPillText: { fontSize: 11, fontFamily: manrope('w800') },
     resultItem: { fontSize: 12, marginTop: 2 },
     resultRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 9, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
     resultRowLabel: { fontSize: 13.5 },
-    resultRowValue: { fontSize: 13.5, fontWeight: '800', color: '#FFF' },
+    resultRowValue: { fontSize: 13.5, fontFamily: manrope('w800'), color: '#FFF' },
     scrollView: { flex: 1 },
     card: {
         borderRadius: Radius.lg,
@@ -508,9 +508,9 @@ const styles = StyleSheet.create({
         marginTop: 8,
     },
     cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 16, gap: 8 },
-    cardTitle: { fontSize: 14, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+    cardTitle: { fontSize: 14, fontFamily: manrope('w700'), textTransform: 'uppercase', letterSpacing: 0.5 },
     inputGroup: { marginBottom: 14 },
-    label: { fontSize: 12, fontWeight: '600', marginBottom: 6, opacity: 0.8 },
+    label: { fontSize: 12, fontFamily: manrope('w600'), marginBottom: 6, opacity: 0.8 },
     dropdown: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         height: 50,
     },
-    dropdownText: { fontSize: 15, fontWeight: '500' },
+    dropdownText: { fontSize: 15, fontFamily: manrope('w500') },
     dropdownSubtext: { fontSize: 10, marginTop: 1 },
     staticField: {
         borderWidth: 1,
@@ -529,7 +529,7 @@ const styles = StyleSheet.create({
         height: 50,
         justifyContent: 'center',
     },
-    staticText: { fontSize: 14, fontWeight: '600' },
+    staticText: { fontSize: 14, fontFamily: manrope('w600') },
     row: { flexDirection: 'row', justifyContent: 'space-between' },
     textInput: {
         borderWidth: 1,
@@ -537,10 +537,10 @@ const styles = StyleSheet.create({
         height: 50,
         paddingHorizontal: 12,
         fontSize: 15,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
     },
     loadingContainer: { alignItems: 'center', justifyContent: 'center', padding: 20, flexDirection: 'row', gap: 10 },
-    calculatingText: { fontSize: 13, fontWeight: '500' },
+    calculatingText: { fontSize: 13, fontFamily: manrope('w500') },
     detailsBox: {
         backgroundColor: 'rgba(139, 148, 158, 0.08)',
         borderRadius: Radius.md,
@@ -549,11 +549,11 @@ const styles = StyleSheet.create({
     },
     detailRow: { marginBottom: 8 },
     detailLabel: { fontSize: 10, textTransform: 'uppercase', marginBottom: 2 },
-    detailValue: { fontSize: 13, fontWeight: '600' },
+    detailValue: { fontSize: 13, fontFamily: manrope('w600') },
     priceGrid: { flexDirection: 'row', marginBottom: 12 },
     priceItem: { flex: 1 },
     priceLabel: { fontSize: 11, marginBottom: 2 },
-    priceValue: { fontSize: 15, fontWeight: '700' },
+    priceValue: { fontSize: 15, fontFamily: manrope('w700') },
     totalContainer: {
         marginTop: 8,
         borderRadius: Radius.md,
@@ -562,8 +562,8 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderStyle: 'dashed',
     },
-    totalLabel: { fontSize: 11, fontWeight: '800', marginBottom: 4, letterSpacing: 1 },
-    totalValue: { fontSize: 36, fontWeight: '800', letterSpacing: -0.5, marginTop: 6 },
+    totalLabel: { fontSize: 11, fontFamily: manrope('w800'), marginBottom: 4, letterSpacing: 1 },
+    totalValue: { fontSize: 36, fontFamily: manrope('w800'), letterSpacing: -0.5, marginTop: 6 },
     infoBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 20, gap: 8 },
     infoText: { fontSize: 13 },
     modalContent: {
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
         padding: 20,
     },
     modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 },
-    modalTitle: { fontSize: 20, fontWeight: '800' },
+    modalTitle: { fontSize: 20, fontFamily: manrope('w800') },
     modalSubtitle: { fontSize: 12, marginTop: 2 },
     modalClose: { padding: 4 },
     searchBox: {
@@ -596,17 +596,17 @@ const styles = StyleSheet.create({
         paddingVertical: 14,
         borderBottomWidth: StyleSheet.hairlineWidth,
     },
-    gradeName: { fontSize: 16, fontWeight: '700' },
+    gradeName: { fontSize: 16, fontFamily: manrope('w700') },
     gradeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     miniTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 0.5, borderColor: 'transparent' },
-    miniTagText: { fontSize: 9, fontWeight: '700' },
+    miniTagText: { fontSize: 9, fontFamily: manrope('w700') },
     jointTypeRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-    jointTypeTagText: { fontSize: 10, fontWeight: '500' },
+    jointTypeTagText: { fontSize: 10, fontFamily: manrope('w500') },
     gradeId: { fontSize: 11, marginTop: 2 },
     uomTag: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-    uomTagText: { fontSize: 10, fontWeight: '800' },
+    uomTagText: { fontSize: 10, fontFamily: manrope('w800') },
     errorBox: { borderWidth: 1, borderRadius: 14, padding: 12, alignItems: 'center' },
     retryBtn: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-    retryText: { color: '#FFF', fontWeight: '800', fontSize: 13 },
+    retryText: { color: '#FFF', fontFamily: manrope('w800'), fontSize: 13 },
     gradesFailed: { alignItems: 'center', gap: 12, paddingTop: 40, paddingHorizontal: 24 },
 });

@@ -1,4 +1,4 @@
-import { Colors, Gradients, Radius, Shadow } from '@/constants/theme';
+import { Colors, Gradients, Radius, Shadow, manrope } from '@/constants/theme';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { apiGet, apiPut, uploadFile } from '@/utils/api';
@@ -817,7 +817,7 @@ export default function MaintenanceDetailScreen() {
         return (
             <View style={[styles.center, { backgroundColor: colors.background }]}>
                 <ActivityIndicator size="large" color={colors.primary} />
-                <Text style={{ marginTop: 12, color: colors.textSecondary, fontWeight: '600' }}>Loading Details...</Text>
+                <Text style={{ marginTop: 12, color: colors.textSecondary, fontFamily: manrope('w600') }}>Loading Details...</Text>
             </View>
         );
     }
@@ -1012,7 +1012,7 @@ export default function MaintenanceDetailScreen() {
                                             {showResults && searchQuery.length > 2 && !isSearching && (customers.length === 0 || searchError) && (
                                                 <View style={[styles.resultsContainer, { backgroundColor: colors.surface, paddingVertical: 24, alignItems: 'center', gap: 12 }]}>
                                                     <Ionicons name={searchError ? "alert-circle-outline" : "business-outline"} size={24} color={searchError ? colors.danger : colors.textSecondary} />
-                                                    <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>{searchError ? "Search failed" : "No match found"}</Text>
+                                                    <Text style={{ color: colors.text, fontSize: 15, fontFamily: manrope('w700') }}>{searchError ? "Search failed" : "No match found"}</Text>
                                                 </View>
                                             )}
                                             {showResults && customers.length > 0 && (
@@ -1061,7 +1061,7 @@ export default function MaintenanceDetailScreen() {
                                                     </View>
                                                     {showAuthorityResults && authorityQuery.length > 2 && !isSearchingAuthority && (authorities.length === 0 || searchError) && (
                                                         <View style={[styles.resultsContainer, { backgroundColor: colors.surface, paddingVertical: 24, alignItems: 'center', gap: 12 }]}>
-                                                            <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>{searchError ? "Search failed" : "No match found"}</Text>
+                                                            <Text style={{ color: colors.text, fontSize: 15, fontFamily: manrope('w700') }}>{searchError ? "Search failed" : "No match found"}</Text>
                                                             <Text style={{ color: colors.textSecondary, fontSize: 13, textAlign: 'center', paddingHorizontal: 32 }}>
                                                                 {searchError || `We couldn't find any authorities matching "${authorityQuery}"`}
                                                             </Text>
@@ -2026,7 +2026,7 @@ export default function MaintenanceDetailScreen() {
                         elevation: 20,
                     }}>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{selectionModal.title}</Text>
+                            <Text style={{ fontSize: 18, fontFamily: manrope('w800'), color: colors.text }}>{selectionModal.title}</Text>
                             <TouchableOpacity onPress={() => setSelectionModal({ ...selectionModal, visible: false })}>
                                 <Ionicons name="close" size={24} color={colors.textSecondary} />
                             </TouchableOpacity>
@@ -2050,7 +2050,7 @@ export default function MaintenanceDetailScreen() {
                                 >
                                     <Text style={{
                                         fontSize: 15,
-                                        fontWeight: '600',
+                                        fontFamily: manrope('w600'),
                                         color: selectionModal.selectedValue === option ? colors.primary : colors.text
                                     }}>
                                         {option}
@@ -2160,11 +2160,11 @@ const styles = StyleSheet.create({
     },
     idBadgeText: {
         fontSize: 10,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
     },
     headerSubtitle: {
         fontSize: 13,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
         marginTop: 2,
     },
     premiumEditBtn: {
@@ -2183,7 +2183,7 @@ const styles = StyleSheet.create({
     premiumEditBtnText: {
         color: '#FFF',
         fontSize: 13,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     heroCard: {
         borderRadius: Radius.lg,
@@ -2210,14 +2210,14 @@ const styles = StyleSheet.create({
     },
     heroLabel: {
         fontSize: 10,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
         color: 'rgba(255,255,255,0.7)',
         textTransform: 'uppercase',
         letterSpacing: 0.5,
     },
     heroValue: {
         fontSize: 18,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
         color: '#FFF',
     },
     heroBadge: {
@@ -2229,7 +2229,7 @@ const styles = StyleSheet.create({
     },
     heroBadgeText: {
         fontSize: 11,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
         color: '#FFF',
     },
     followUpAlert: {
@@ -2253,12 +2253,12 @@ const styles = StyleSheet.create({
     },
     alertTitle: {
         fontSize: 13,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
         color: '#991B1B',
     },
     alertSubtitle: {
         fontSize: 11,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
         color: '#B91C1C',
         marginTop: 1,
     },
@@ -2286,7 +2286,7 @@ const styles = StyleSheet.create({
     },
     tabText: {
         fontSize: 13,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     container: {
         flex: 1,
@@ -2298,7 +2298,7 @@ const styles = StyleSheet.create({
     },
     headerTitle: {
         fontSize: 18,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
         letterSpacing: -0.5,
     },
     editBtn: {
@@ -2340,7 +2340,7 @@ const styles = StyleSheet.create({
     },
     idText: {
         fontSize: 14,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
     },
     statusBadge: {
         flexDirection: 'row',
@@ -2358,7 +2358,7 @@ const styles = StyleSheet.create({
     },
     statusText: {
         fontSize: 11,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
         textTransform: 'uppercase',
     },
     section: {
@@ -2382,7 +2382,7 @@ const styles = StyleSheet.create({
     },
     sectionTitle: {
         fontSize: 16,
-        fontWeight: '900',
+        fontFamily: manrope('w800'),
         letterSpacing: -0.3,
     },
     sectionContent: {
@@ -2398,14 +2398,14 @@ const styles = StyleSheet.create({
     },
     detailLabel: {
         fontSize: 10,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
         textTransform: 'uppercase',
         letterSpacing: 0.6,
         marginBottom: 3,
     },
     detailValue: {
         fontSize: 15,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
         lineHeight: 22,
     },
     inputWrapper: {
@@ -2413,7 +2413,7 @@ const styles = StyleSheet.create({
     },
     inputLabel: {
         fontSize: 11,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
         textTransform: 'uppercase',
         letterSpacing: 0.5,
         marginLeft: 4,
@@ -2422,7 +2422,7 @@ const styles = StyleSheet.create({
         borderRadius: Radius.md,
         padding: 16,
         fontSize: 15,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
         borderWidth: 1,
     },
     searchBox: {
@@ -2441,7 +2441,7 @@ const styles = StyleSheet.create({
         flex: 1,
         marginLeft: 12,
         fontSize: 15,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
     },
     resultsContainer: {
         borderBottomLeftRadius: 24,
@@ -2475,13 +2475,13 @@ const styles = StyleSheet.create({
     },
     resultName: {
         fontSize: 16,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
         letterSpacing: -0.4,
     },
     resultId: {
         fontSize: 12,
         opacity: 0.6,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
     },
     tag: {
         paddingHorizontal: 8,
@@ -2490,7 +2490,7 @@ const styles = StyleSheet.create({
     },
     tagText: {
         fontSize: 10,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
         textTransform: 'uppercase',
     },
     chipRow: {
@@ -2506,7 +2506,7 @@ const styles = StyleSheet.create({
     },
     chipText: {
         fontSize: 13,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     itemCard: {
         padding: 20,
@@ -2527,7 +2527,7 @@ const styles = StyleSheet.create({
     },
     itemLabel: {
         fontSize: 10,
-        fontWeight: '900',
+        fontFamily: manrope('w800'),
         letterSpacing: 1,
     },
     editItemCard: {
@@ -2549,7 +2549,7 @@ const styles = StyleSheet.create({
     },
     addBtnText: {
         fontSize: 15,
-        fontWeight: '900',
+        fontFamily: manrope('w800'),
         letterSpacing: 0.2,
     },
     gridContainer: {
@@ -2573,7 +2573,7 @@ const styles = StyleSheet.create({
         flex: 1,
         fontSize: 13,
         lineHeight: 18,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
     },
     followupCard: {
         borderRadius: 20,
@@ -2602,7 +2602,7 @@ const styles = StyleSheet.create({
     saveButtonText: {
         color: '#FFF',
         fontSize: 16,
-        fontWeight: '900',
+        fontFamily: manrope('w800'),
         letterSpacing: 0.5,
     },
     row: {
@@ -2625,14 +2625,14 @@ const styles = StyleSheet.create({
     },
     totalLabel: {
         fontSize: 14,
-        fontWeight: '900',
+        fontFamily: manrope('w800'),
         textTransform: 'uppercase',
         letterSpacing: 2.5,
         opacity: 0.8,
     },
     totalValue: {
         fontSize: 48,
-        fontWeight: '900',
+        fontFamily: manrope('w800'),
         letterSpacing: -2,
     },
     imagePreviewContainer: {
@@ -2662,11 +2662,11 @@ const styles = StyleSheet.create({
     imageOverlayText: {
         color: '#FFF',
         fontSize: 10,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     billSum: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 8 },
-    billSumLabel: { fontSize: 13, fontWeight: '800' },
-    billSumText: { fontSize: 12, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
+    billSumLabel: { fontSize: 13, fontFamily: manrope('w800') },
+    billSumText: { fontSize: 12, fontFamily: manrope('w700'), flexShrink: 1, textAlign: 'right' },
     billRow: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, gap: 6 },
     attachmentRow: {
         flexDirection: 'row',
@@ -2685,7 +2685,7 @@ const styles = StyleSheet.create({
     },
     cameraButtonText: {
         fontSize: 13,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     removeImageBtn: {
         position: 'absolute',

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useNotifications } from '@/context/NotificationsContext';
 
@@ -76,13 +76,13 @@ const styles = StyleSheet.create({
     },
     title: {
         fontSize: 13,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
         color: '#FFF',
         marginBottom: 2,
     },
     body: {
         fontSize: 11,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
         color: 'rgba(255,255,255,0.9)',
     },
 });

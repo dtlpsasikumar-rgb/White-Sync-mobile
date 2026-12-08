@@ -5,7 +5,7 @@ import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { CustomerSearchResults, useCustomerSearch } from '@/components/CustomerSearch';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 /**
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     input: {
         flex: 1,
         fontSize: 14.5,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
         color: '#1F2421',
         paddingVertical: 4,
     },

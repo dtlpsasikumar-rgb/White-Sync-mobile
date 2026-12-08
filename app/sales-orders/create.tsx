@@ -7,7 +7,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SectionCard } from '@/components/ui/Midnight';
 import { apiGet, apiPost, apiPut, uploadFile } from '@/utils/api';
@@ -492,7 +492,7 @@ export default function CreateSalesOrderScreen() {
                                     <Text style={[styles.lineTitle, { color: colors.text }]}>Item {idx + 1}</Text>
                                     {lines.length > 1 && (
                                         <TouchableOpacity onPress={() => removeLine(l.key)} hitSlop={8}>
-                                            <Text style={{ color: colors.danger, fontWeight: '800', fontSize: 12 }}>Remove</Text>
+                                            <Text style={{ color: colors.danger, fontFamily: manrope('w800'), fontSize: 12 }}>Remove</Text>
                                         </TouchableOpacity>
                                     )}
                                 </View>
@@ -566,28 +566,28 @@ const styles = StyleSheet.create({
     center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
     pad: { padding: 16, gap: 12 },
     saveBtn: { minWidth: 44, height: 40, paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: 'rgba(255,255,255,0.2)', justifyContent: 'center', alignItems: 'center' },
-    saveText: { fontWeight: '900', fontSize: 14, color: '#FFF' },
-    sub: { fontSize: 12, fontWeight: '700', marginTop: 6 },
-    hint: { fontSize: 12, fontWeight: '600' },
+    saveText: { fontFamily: manrope('w800'), fontSize: 14, color: '#FFF' },
+    sub: { fontSize: 12, fontFamily: manrope('w700'), marginTop: 6 },
+    hint: { fontSize: 12, fontFamily: manrope('w600') },
     longText: { minHeight: 110 },
     input: { borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, borderWidth: 1 },
     selected: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12 },
-    selectedText: { fontSize: 14, fontWeight: '700', flex: 1 },
+    selectedText: { fontSize: 14, fontFamily: manrope('w700'), flex: 1 },
     resultRow: { paddingVertical: 10, borderBottomWidth: 1, gap: 2 },
-    resultText: { fontSize: 14, fontWeight: '600' },
+    resultText: { fontSize: 14, fontFamily: manrope('w600') },
     row: { flexDirection: 'row', gap: 10 },
     addBox: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: Radius.md, paddingVertical: 12 },
-    addText: { fontSize: 14, fontWeight: '800' },
+    addText: { fontSize: 14, fontFamily: manrope('w800') },
     fileRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 10, paddingVertical: 8 },
     fileTile: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-    fileName: { flex: 1, fontSize: 13, fontWeight: '600' },
+    fileName: { flex: 1, fontSize: 13, fontFamily: manrope('w600') },
     dateBox: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12 },
-    dateText: { fontSize: 15, fontWeight: '700' },
+    dateText: { fontSize: 15, fontFamily: manrope('w700') },
     lineBox: { borderWidth: 1, borderRadius: Radius.md, padding: 10, gap: 6, marginTop: 6 },
     lineHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    lineTitle: { fontSize: 14, fontWeight: '800' },
+    lineTitle: { fontSize: 14, fontFamily: manrope('w800') },
     dropdown: { maxHeight: 220, borderWidth: 1, borderRadius: Radius.md },
     addItemBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: Radius.md, paddingVertical: 12, marginTop: 6 },
     saveWide: { borderRadius: 16, height: 54, alignItems: 'center', justifyContent: 'center', marginTop: 4, shadowColor: '#E4572E', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
-    saveWideText: { color: '#FFF', fontSize: 16, fontWeight: '800' },
+    saveWideText: { color: '#FFF', fontSize: 16, fontFamily: manrope('w800') },
 });

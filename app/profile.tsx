@@ -7,7 +7,7 @@ import * as Notifications from 'expo-notifications';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/ThemeContext';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { BandChips, SectionCard } from '@/components/ui/Midnight';
 import Animated from 'react-native-reanimated';
@@ -260,9 +260,9 @@ const styles = StyleSheet.create({
 
     identity: { flexDirection: 'row', alignItems: 'center', gap: 14 },
     avatar: { width: 60, height: 60, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-    avatarText: { fontSize: 26, fontWeight: '900' },
-    userName: { color: '#FFFFFF', fontSize: 20, fontWeight: '800', letterSpacing: -0.2 },
-    userRole: { fontSize: 13, fontWeight: '600', marginTop: 2 },
+    avatarText: { fontSize: 26, fontFamily: manrope('w800') },
+    userName: { color: '#FFFFFF', fontSize: 20, fontFamily: manrope('w800'), letterSpacing: -0.2 },
+    userRole: { fontSize: 13, fontFamily: manrope('w600'), marginTop: 2 },
     sessionPill: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -275,16 +275,16 @@ const styles = StyleSheet.create({
         backgroundColor: 'rgba(255,255,255,0.1)',
     },
     onlineDot: { width: 7, height: 7, borderRadius: 4 },
-    sessionText: { fontSize: 11.5, fontWeight: '700' },
+    sessionText: { fontSize: 11.5, fontFamily: manrope('w700') },
 
     infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, gap: 12 },
     infoLabelContainer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    infoLabel: { fontSize: 13.5, fontWeight: '600' },
-    infoValue: { fontSize: 13.5, fontWeight: '800', flexShrink: 1, textAlign: 'right' },
+    infoLabel: { fontSize: 13.5, fontFamily: manrope('w600') },
+    infoValue: { fontSize: 13.5, fontFamily: manrope('w800'), flexShrink: 1, textAlign: 'right' },
 
     settingItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12 },
     iconBox: { width: 38, height: 38, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-    settingLabel: { fontSize: 14.5, fontWeight: '700' },
+    settingLabel: { fontSize: 14.5, fontFamily: manrope('w700') },
     settingSub: { fontSize: 12, marginTop: 1 },
 
     logout: {
@@ -296,9 +296,9 @@ const styles = StyleSheet.create({
         borderRadius: 16,
         borderWidth: 1.5,
     },
-    logoutText: { fontSize: 16, fontWeight: '800' },
+    logoutText: { fontSize: 16, fontFamily: manrope('w800') },
 
     footer: { alignItems: 'center', marginTop: 12, gap: 4 },
-    footerText: { fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1, opacity: 0.6 },
-    versionText: { fontSize: 11, fontWeight: '500', opacity: 0.6 },
+    footerText: { fontSize: 12, fontFamily: manrope('w800'), textTransform: 'uppercase', letterSpacing: 1, opacity: 0.6 },
+    versionText: { fontSize: 11, fontFamily: manrope('w500'), opacity: 0.6 },
 });

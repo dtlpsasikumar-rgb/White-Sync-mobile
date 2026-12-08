@@ -12,7 +12,7 @@ import { apiUrl } from '@/constants/config';
 import { AiBubble, AiSearchBar } from '@/components/AiSearchBar';
 import { KpiCard } from '@/components/dashboard/KpiCard';
 import { SectionHeader } from '@/components/dashboard/SectionHeader';
-import { Colors, Gradients } from '@/constants/theme';
+import { Colors, Gradients, manrope } from '@/constants/theme';
 import { enterItem } from '@/constants/motion';
 import { clearSessionCaches, sessionCache } from '@/utils/sessionCache';
 import { signOut } from '@/utils/signOut';
@@ -108,8 +108,8 @@ const DonutChart = ({ data, colors, centerText, strokeWidth = 12 }: { data: numb
                     />
                 </Svg>
                 <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', alignItems: 'center' }]}>
-                    <Text style={{ fontSize: ms(24), fontWeight: '900', color: isDark ? '#FFF' : '#263238' }}>0</Text>
-                    <Text style={{ fontSize: ms(10), color: isDark ? '#94A3B8' : '#78909C', fontWeight: '700', textTransform: 'uppercase' }}>Total</Text>
+                    <Text style={{ fontSize: ms(24), fontFamily: manrope('w800'), color: isDark ? '#FFF' : '#263238' }}>0</Text>
+                    <Text style={{ fontSize: ms(10), color: isDark ? '#94A3B8' : '#78909C', fontFamily: manrope('w700'), textTransform: 'uppercase' }}>Total</Text>
                 </View>
             </View>
         );
@@ -145,8 +145,8 @@ const DonutChart = ({ data, colors, centerText, strokeWidth = 12 }: { data: numb
                 </G>
             </Svg>
             <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', alignItems: 'center' }]}>
-                <Text style={{ fontSize: ms(28), fontWeight: '900', color: isDark ? '#FFF' : '#263238' }}>{centerText ?? total}</Text>
-                <Text style={{ fontSize: ms(10), color: isDark ? '#94A3B8' : '#78909C', fontWeight: '700', textTransform: 'uppercase' }}>Total Quotes</Text>
+                <Text style={{ fontSize: ms(28), fontFamily: manrope('w800'), color: isDark ? '#FFF' : '#263238' }}>{centerText ?? total}</Text>
+                <Text style={{ fontSize: ms(10), color: isDark ? '#94A3B8' : '#78909C', fontFamily: manrope('w700'), textTransform: 'uppercase' }}>Total Quotes</Text>
             </View>
         </View>
     );
@@ -633,24 +633,24 @@ function getStyles(theme: 'light' | 'dark', { s, vs, ms }: any) {
         scrollContent: { flex: 1 },
         loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
         header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: Platform.OS === 'android' ? vs(50) : vs(20), paddingHorizontal: s(24), marginBottom: vs(12) },
-        welcomeText: { fontSize: ms(12), color: '#00BFA5', fontWeight: '900', letterSpacing: 1.5, marginBottom: vs(2), textTransform: 'uppercase' },
+        welcomeText: { fontSize: ms(12), color: '#00BFA5', fontFamily: manrope('w800'), letterSpacing: 1.5, marginBottom: vs(2), textTransform: 'uppercase' },
         liveIndicatorContainer: { flexDirection: 'row', alignItems: 'center', marginTop: vs(4), gap: s(6) },
         liveDot: { width: ms(6), height: ms(6), borderRadius: ms(3), backgroundColor: '#7FD1A8' },
-        liveText: { fontSize: ms(10), color: colors.textSecondary, fontWeight: '500' },
+        liveText: { fontSize: ms(10), color: colors.textSecondary, fontFamily: manrope('w500') },
         deniedContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: vs(150), paddingHorizontal: s(24) },
         deniedContent: { backgroundColor: colors.surface, borderRadius: ms(32), padding: ms(32), alignItems: 'center', elevation: 5 },
-        deniedTitle: { fontSize: ms(22), fontWeight: '900', color: colors.text, marginBottom: vs(12) },
+        deniedTitle: { fontSize: ms(22), fontFamily: manrope('w800'), color: colors.text, marginBottom: vs(12) },
         deniedSubtitle: { fontSize: ms(14), color: colors.textSecondary, textAlign: 'center', marginBottom: vs(32) },
         deniedButton: { backgroundColor: colors.primary, paddingVertical: vs(14), paddingHorizontal: s(32), borderRadius: ms(16) },
-        deniedButtonText: { color: '#FFF', fontSize: ms(15), fontWeight: '900' },
-        userNameText: { fontSize: ms(24), fontWeight: 'bold', color: colors.text },
+        deniedButtonText: { color: '#FFF', fontSize: ms(15), fontFamily: manrope('w800') },
+        userNameText: { fontSize: ms(24), fontFamily: manrope('w700'), color: colors.text },
         profileButton: { elevation: 4 },
         avatar: { width: ms(48), height: ms(48), borderRadius: ms(16), backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center' },
-        avatarText: { fontSize: ms(20), fontWeight: '900', color: '#FFF' },
+        avatarText: { fontSize: ms(20), fontFamily: manrope('w800'), color: '#FFF' },
         topActions: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: s(24), gap: s(8) },
         iconButton: { width: ms(40), height: ms(40), borderRadius: ms(20), backgroundColor: colors.surface, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: colors.border, position: 'relative' as const },
         notificationBadge: { position: 'absolute', top: -6, right: -6, width: ms(20), height: ms(20), borderRadius: ms(10), justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: colors.background },
-        notificationBadgeText: { fontSize: ms(10), fontWeight: '900', color: '#FFF' },
+        notificationBadgeText: { fontSize: ms(10), fontFamily: manrope('w800'), color: '#FFF' },
         aiSearchWrap: {
         paddingHorizontal: 20,
         marginTop: -ms(28),
@@ -660,21 +660,21 @@ function getStyles(theme: 'light' | 'dark', { s, vs, ms }: any) {
     kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: s(16), paddingBottom: s(16), gap: s(16) },
         donutCard: { margin: s(16), backgroundColor: colors.surface, borderRadius: ms(32), padding: ms(24), elevation: 5 },
         donutHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: vs(24) },
-        donutTitle: { fontSize: ms(20), fontWeight: '900', color: colors.text },
+        donutTitle: { fontSize: ms(20), fontFamily: manrope('w800'), color: colors.text },
         donutSubtitle: { fontSize: ms(12), color: colors.textSecondary, marginTop: vs(2) },
         detailsButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, paddingVertical: vs(6), paddingHorizontal: s(12), borderRadius: ms(10), gap: s(4) },
-        detailsButtonText: { color: '#FFF', fontSize: ms(12), fontWeight: '800' },
+        detailsButtonText: { color: '#FFF', fontSize: ms(12), fontFamily: manrope('w800') },
         chartWrapper: { alignItems: 'center', marginBottom: vs(24) },
         donutStatsRow: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: vs(20) },
         donutStat: { flex: 1, alignItems: 'center' },
         donutStatBorder: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.border },
-        donutStatValue: { fontSize: ms(16), fontWeight: '900', color: colors.text },
-        donutStatLabel: { fontSize: ms(10), color: colors.textSecondary, marginTop: vs(4), fontWeight: '700' },
+        donutStatValue: { fontSize: ms(16), fontFamily: manrope('w800'), color: colors.text },
+        donutStatLabel: { fontSize: ms(10), color: colors.textSecondary, marginTop: vs(4), fontFamily: manrope('w700') },
         metricsContainer: { padding: s(16), gap: vs(12) },
         metricCard: { flexDirection: 'row', alignItems: 'center', padding: ms(16), borderRadius: ms(24), gap: s(16) },
         metricIcon: { width: ms(40), height: ms(40), borderRadius: ms(16), justifyContent: 'center', alignItems: 'center' },
-        metricLabel: { fontSize: ms(12), color: colors.textSecondary, fontWeight: '700' },
-        metricValue: { fontSize: ms(18), fontWeight: '900' },
+        metricLabel: { fontSize: ms(12), color: colors.textSecondary, fontFamily: manrope('w700') },
+        metricValue: { fontSize: ms(18), fontFamily: manrope('w800') },
         bgTint: { position: 'absolute', top: 0, left: 0, right: 0, height: vs(430) },
         heroDeco: { ...StyleSheet.absoluteFill, borderBottomLeftRadius: ms(32), borderBottomRightRadius: ms(32), overflow: 'hidden' },
         heroCircle: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(228,87,46,0.18)' },
@@ -698,8 +698,8 @@ function getStyles(theme: 'light' | 'dark', { s, vs, ms }: any) {
             justifyContent: 'center',
             alignItems: 'center',
         },
-        navRowTitle: { fontSize: ms(13), fontWeight: '800', letterSpacing: 0.3 },
-        navRowSub: { fontSize: ms(11), fontWeight: '500', marginTop: 2 },
+        navRowTitle: { fontSize: ms(13), fontFamily: manrope('w800'), letterSpacing: 0.3 },
+        navRowSub: { fontSize: ms(11), fontFamily: manrope('w500'), marginTop: 2 },
         navRowChevron: { width: ms(30), height: ms(30), borderRadius: ms(10), justifyContent: 'center', alignItems: 'center' },
         statGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: s(16), paddingBottom: s(20), gap: s(10) },
         statCell: { width: '48.4%' },
@@ -708,8 +708,8 @@ function getStyles(theme: 'light' | 'dark', { s, vs, ms }: any) {
         statBgIcon: { position: 'absolute', right: -ms(8), bottom: -ms(10) },
         statTop: { flexDirection: 'row', alignItems: 'center' },
         statIconChip: { width: ms(30), height: ms(30), borderRadius: ms(10), backgroundColor: 'rgba(255,255,255,0.25)', justifyContent: 'center', alignItems: 'center' },
-        statValue: { fontSize: ms(25), fontWeight: '900', color: '#FFF', letterSpacing: -0.5 },
-        statLabel: { fontSize: ms(10), fontWeight: '800', color: 'rgba(255,255,255,0.85)', letterSpacing: 0.9, marginTop: 2 },
+        statValue: { fontSize: ms(25), fontFamily: manrope('w800'), color: '#FFF', letterSpacing: -0.5 },
+        statLabel: { fontSize: ms(10), fontFamily: manrope('w800'), color: 'rgba(255,255,255,0.85)', letterSpacing: 0.9, marginTop: 2 },
         hero: {
             borderBottomLeftRadius: ms(32),
             borderBottomRightRadius: ms(32),
@@ -723,7 +723,7 @@ function getStyles(theme: 'light' | 'dark', { s, vs, ms }: any) {
         },
         heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(18) },
         heroBrand: { flexDirection: 'row', alignItems: 'center' },
-        heroBrandText: { fontSize: ms(15), fontWeight: '900', color: '#FFF', letterSpacing: 0.3 },
+        heroBrandText: { fontSize: ms(15), fontFamily: manrope('w800'), color: '#FFF', letterSpacing: 0.3 },
         heroAvatar: {
             width: ms(44),
             height: ms(44),
@@ -732,11 +732,11 @@ function getStyles(theme: 'light' | 'dark', { s, vs, ms }: any) {
             justifyContent: 'center',
             alignItems: 'center',
         },
-        heroAvatarText: { fontSize: ms(18), fontWeight: '900', color: '#1F2421' },
-        heroWelcome: { fontSize: ms(14), fontWeight: '600', color: '#E9DFCF' },
-        heroName: { fontSize: ms(26), fontWeight: '900', color: '#FFF', marginTop: vs(2) },
+        heroAvatarText: { fontSize: ms(18), fontFamily: manrope('w800'), color: '#1F2421' },
+        heroWelcome: { fontSize: ms(14), fontFamily: manrope('w600'), color: '#E9DFCF' },
+        heroName: { fontSize: ms(26), fontFamily: manrope('w800'), color: '#FFF', marginTop: vs(2) },
         heroUpdated: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: s(6), marginTop: vs(12), backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999 },
-        heroUpdatedText: { fontSize: ms(11), color: '#E9DFCF', fontWeight: '700' },
+        heroUpdatedText: { fontSize: ms(11), color: '#E9DFCF', fontFamily: manrope('w700') },
     });
 }
 

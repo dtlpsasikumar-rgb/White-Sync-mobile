@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Colors } from '@/constants/theme';
+import { Colors, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export interface PickOption { value: string; label: string; hint?: string }
@@ -32,7 +32,7 @@ export function PickerSheet({ visible, title, options, selected, onPick, onClose
                                 style={[styles.row, { borderColor: colors.border, backgroundColor: on ? colors.surfaceSecondary : 'transparent' }]}
                             >
                                 <View style={{ flex: 1 }}>
-                                    <Text style={{ color: colors.text, fontSize: 16, fontWeight: on ? '800' : '600' }}>{o.label}</Text>
+                                    <Text style={{ color: colors.text, fontSize: 16, fontFamily: manrope(on ? 'w800' : 'w600') }}>{o.label}</Text>
                                     {!!o.hint && <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>{o.hint}</Text>}
                                 </View>
                                 {on && <Ionicons name="checkmark" size={22} color={colors.primary} />}
@@ -49,6 +49,6 @@ const styles = StyleSheet.create({
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
     sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 36 },
     head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-    title: { fontSize: 18, fontWeight: '900' },
+    title: { fontSize: 18, fontFamily: manrope('w800') },
     row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 8, borderBottomWidth: 1, borderRadius: 10 },
 });

@@ -1,7 +1,7 @@
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { BandStats, SectionCard, StatusPill } from '@/components/ui/Midnight';
 import { quoteStatusColor } from '@/components/QuotationList';
-import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
+import { Colors, Radius, Shadow, toneFor, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { apiPost } from '@/utils/api';
 import { Ionicons } from '@expo/vector-icons';
@@ -353,39 +353,39 @@ const getStyles = (theme: 'light' | 'dark') => {
     return StyleSheet.create({
         center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
         statusRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
-        company: { flexShrink: 1, fontSize: 12.5, color: c.onInkMuted, fontWeight: '700' },
+        company: { flexShrink: 1, fontSize: 12.5, color: c.onInkMuted, fontFamily: manrope('w700') },
         body: { padding: 16, gap: 14 },
 
         kv: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 11, borderTopWidth: 1, borderTopColor: c.border, gap: 12 },
-        kvLabel: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
-        kvValue: { fontSize: 13, fontWeight: '800', color: c.text, maxWidth: '60%', textAlign: 'right' },
+        kvLabel: { fontSize: 13, fontFamily: manrope('w600'), color: c.textSecondary },
+        kvValue: { fontSize: 13, fontFamily: manrope('w800'), color: c.text, maxWidth: '60%', textAlign: 'right' },
 
         item: { borderWidth: 1, borderColor: c.border, borderRadius: Radius.md, padding: 12, gap: 10, backgroundColor: c.surface },
         itemTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
         itemNo: { width: 28, height: 28, borderRadius: 8, backgroundColor: c.surfaceSecondary, justifyContent: 'center', alignItems: 'center' },
-        itemNoText: { fontSize: 11, fontWeight: '900', color: c.textSecondary },
-        itemName: { fontSize: 14, fontWeight: '800', color: c.text },
-        itemCode: { fontSize: 11, color: c.textSecondary, fontWeight: '600', marginTop: 1 },
+        itemNoText: { fontSize: 11, fontFamily: manrope('w800'), color: c.textSecondary },
+        itemName: { fontSize: 14, fontFamily: manrope('w800'), color: c.text },
+        itemCode: { fontSize: 11, color: c.textSecondary, fontFamily: manrope('w600'), marginTop: 1 },
         itemMath: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: c.surfaceSecondary, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
-        itemQty: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
-        itemAmt: { fontSize: 15, fontWeight: '800', color: c.text },
+        itemQty: { fontSize: 13, fontFamily: manrope('w600'), color: c.textSecondary },
+        itemAmt: { fontSize: 15, fontFamily: manrope('w800'), color: c.text },
         itemFoot: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-        footChip: { fontSize: 11, fontWeight: '700', color: c.textSecondary, backgroundColor: c.background, borderWidth: 1, borderColor: c.border, borderRadius: Radius.pill, paddingHorizontal: 9, paddingVertical: 3, maxWidth: '100%' },
+        footChip: { fontSize: 11, fontFamily: manrope('w700'), color: c.textSecondary, backgroundColor: c.background, borderWidth: 1, borderColor: c.border, borderRadius: Radius.pill, paddingHorizontal: 9, paddingVertical: 3, maxWidth: '100%' },
         footChipGood: { color: c.success, borderColor: c.success + '55' },
 
         total: { backgroundColor: c.inkDeep, borderRadius: 24, padding: 18, overflow: 'hidden', ...Shadow.raised(theme), ...(theme === 'dark' ? { borderWidth: 1, borderColor: c.border } : null) },
         totalGlow: { position: 'absolute', width: 170, height: 170, borderRadius: 85, right: -50, top: -60, backgroundColor: 'rgba(127,209,168,0.12)' },
-        totalLabel: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1, color: c.onInkMuted },
-        totalValue: { fontSize: 34, fontWeight: '800', color: c.mint, letterSpacing: -0.5, marginTop: 4 },
+        totalLabel: { fontSize: 10.5, fontFamily: manrope('w800'), letterSpacing: 1, color: c.onInkMuted },
+        totalValue: { fontSize: 34, fontFamily: manrope('w800'), color: c.mint, letterSpacing: -0.5, marginTop: 4 },
         totalRows: { marginTop: 10 },
         totalRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 9, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
         totalRowLabel: { fontSize: 13.5, color: c.onInk },
-        totalRowValue: { fontSize: 13.5, fontWeight: '800', color: '#FFF' },
+        totalRowValue: { fontSize: 13.5, fontFamily: manrope('w800'), color: '#FFF' },
 
-        payTerm: { fontSize: 13, fontWeight: '800', color: c.text },
+        payTerm: { fontSize: 13, fontFamily: manrope('w800'), color: c.text },
         payDue: { fontSize: 12, color: c.textSecondary, marginTop: 2 },
-        payAmt: { fontSize: 14, fontWeight: '800', color: c.text },
-        payPct: { fontSize: 10.5, fontWeight: '800', color: c.primaryVariant, backgroundColor: c.primarySoft, borderRadius: Radius.sm, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+        payAmt: { fontSize: 14, fontFamily: manrope('w800'), color: c.text },
+        payPct: { fontSize: 10.5, fontFamily: manrope('w800'), color: c.primaryVariant, backgroundColor: c.primarySoft, borderRadius: Radius.sm, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
 
         actionFooter: {
             position: 'absolute',
@@ -408,6 +408,6 @@ const getStyles = (theme: 'light' | 'dark') => {
         },
         actionButton: { flex: 1, flexDirection: 'row', height: 54, borderRadius: Radius.md, justifyContent: 'center', alignItems: 'center', gap: 8 },
         rejectButton: { borderWidth: 1.5, borderColor: c.danger, backgroundColor: c.surface },
-        actionButtonText: { color: '#FFF', fontSize: 16, fontWeight: '800' },
+        actionButtonText: { color: '#FFF', fontSize: 16, fontFamily: manrope('w800') },
     });
 };

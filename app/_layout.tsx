@@ -1,6 +1,16 @@
 // Expo Router 58 carries its own React Navigation; the theme must come from it to reach its screens.
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationProvider, useRouter } from 'expo-router';
 import { useEffect } from 'react';
+import { useFonts } from 'expo-font';
+import {
+  Manrope_200ExtraLight,
+  Manrope_300Light,
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  Manrope_800ExtraBold,
+} from '@expo-google-fonts/manrope';
 import { setSessionExpiredHandler } from '@/utils/api';
 import { signOut } from '@/utils/signOut';
 import { StatusBar } from 'expo-status-bar';
@@ -62,6 +72,18 @@ function RootLayoutContent() {
 }
 
 export default function RootLayout() {
+  // Screens use Manrope everywhere, so wait for the bundled font files (fast, no network) before drawing.
+  const [fontsLoaded] = useFonts({
+    Manrope_200ExtraLight,
+    Manrope_300Light,
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
+  });
+  if (!fontsLoaded) return null;
+
   return (
     <ThemeProvider>
       <NotificationsProvider>

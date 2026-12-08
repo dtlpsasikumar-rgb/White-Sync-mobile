@@ -24,7 +24,7 @@ import { JobRow } from '@/components/team/JobRow';
 import { SelectionBar } from '@/components/team/SelectionBar';
 import { shareMessages } from '@/components/team/shareMessage';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { notificationService } from '@/services/NotificationService';
@@ -240,7 +240,7 @@ export default function TeamScreen() {
                     <Ionicons name="alert-circle-outline" size={22} color={colors.danger} />
                     <Text style={[styles.noticeText, { color: colors.text }]}>{error}</Text>
                     <TouchableOpacity onPress={() => { setLoading(true); refresh(); }}>
-                        <Text style={{ color: colors.primary, fontWeight: '800' }}>Retry</Text>
+                        <Text style={{ color: colors.primary, fontFamily: manrope('w800') }}>Retry</Text>
                     </TouchableOpacity>
                 </View>
             ) : tab === 'chat' ? (
@@ -333,7 +333,7 @@ function EmptyList({ tab, colors, onChat }: { tab: Tab; colors: typeof Colors.li
             </View>
             <Text style={[styles.emptyTitle, { color: colors.text }]}>{text}</Text>
             <TouchableOpacity onPress={onChat} style={[styles.emptyBtn, { borderColor: colors.primary }]}>
-                <Text style={{ color: colors.primary, fontWeight: '800' }}>Go to the chat</Text>
+                <Text style={{ color: colors.primary, fontFamily: manrope('w800') }}>Go to the chat</Text>
             </TouchableOpacity>
         </View>
     );
@@ -416,19 +416,19 @@ const styles = StyleSheet.create({
         flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
         paddingVertical: 8, borderRadius: 10,
     },
-    tabText: { fontWeight: '700' },
+    tabText: { fontFamily: manrope('w700') },
     count: { minWidth: 18, height: 17, borderRadius: 9, paddingHorizontal: 5, justifyContent: 'center', alignItems: 'center' },
-    countText: { fontSize: 10, fontWeight: '800' },
+    countText: { fontSize: 10, fontFamily: manrope('w800') },
     banner: {
         flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginTop: 10,
         paddingHorizontal: 14, paddingVertical: 10, borderRadius: Radius.md, borderWidth: 1,
     },
-    bannerText: { flex: 1, fontSize: 13.5, fontWeight: '800' },
+    bannerText: { flex: 1, fontSize: 13.5, fontFamily: manrope('w800') },
     notice: { margin: 16, padding: 16, borderRadius: 16, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    noticeText: { flex: 1, fontSize: 14, fontWeight: '600' },
+    noticeText: { flex: 1, fontSize: 14, fontFamily: manrope('w600') },
     empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12, paddingVertical: 40 },
     emptyIcon: { width: 76, height: 76, borderRadius: 38, justifyContent: 'center', alignItems: 'center' },
-    emptyTitle: { fontSize: 18, fontWeight: '900', textAlign: 'center' },
-    emptyText: { fontSize: 14, lineHeight: 20, textAlign: 'center', fontWeight: '500' },
+    emptyTitle: { fontSize: 18, fontFamily: manrope('w800'), textAlign: 'center' },
+    emptyText: { fontSize: 14, lineHeight: 20, textAlign: 'center', fontFamily: manrope('w500') },
     emptyBtn: { borderWidth: 1.5, borderRadius: Radius.pill, paddingHorizontal: 18, paddingVertical: 9, marginTop: 4 },
 });

@@ -6,7 +6,7 @@ import * as SecureStore from 'expo-secure-store';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SectionCard } from '@/components/ui/Midnight';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Customer, searchCustomers } from '@/services/frappeSearch';
 import { saveVisit, syncVisitToErp, tellTeam } from '@/services/visitExtras';
@@ -119,7 +119,7 @@ export default function CustomerVisitScreen() {
                         <View style={[styles.searchBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
                             <Ionicons name="calendar-outline" size={18} color={colors.primary} />
                             <TextInput
-                                style={[styles.searchInput, { color: colors.text, fontWeight: '700' }]}
+                                style={[styles.searchInput, { color: colors.text, fontFamily: manrope('w700') }]}
                                 value={dateOfVisit}
                                 onChangeText={setDateOfVisit}
                                 placeholder="YYYY-MM-DD"
@@ -244,23 +244,23 @@ export default function CustomerVisitScreen() {
 const styles = StyleSheet.create({
     container: { flex: 1 },
     pad: { padding: 16, gap: 14, paddingBottom: 32 },
-    label: { fontSize: 12, fontWeight: '700' },
-    hint: { fontSize: 12, fontWeight: '600', marginTop: 6 },
+    label: { fontSize: 12, fontFamily: manrope('w700') },
+    hint: { fontSize: 12, fontFamily: manrope('w600'), marginTop: 6 },
     notes: { minHeight: 90 },
-    valueText: { fontSize: 15, fontWeight: '700' },
+    valueText: { fontSize: 15, fontFamily: manrope('w700') },
     input: { borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, borderWidth: 1 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: Radius.pill, borderWidth: 1 },
-    chipText: { fontSize: 13, fontWeight: '700' },
+    chipText: { fontSize: 13, fontFamily: manrope('w700') },
     selChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 12, paddingRight: 10, paddingVertical: 7, borderRadius: Radius.pill },
-    selChipText: { fontSize: 12.5, fontWeight: '800' },
+    selChipText: { fontSize: 12.5, fontFamily: manrope('w800') },
     searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Radius.md, paddingHorizontal: 14, borderWidth: 1 },
     searchInput: { flex: 1, fontSize: 15, paddingVertical: 12 },
     resultRow: { paddingVertical: 12, borderBottomWidth: 1 },
-    resultText: { fontSize: 14, fontWeight: '600' },
+    resultText: { fontSize: 14, fontFamily: manrope('w600') },
     addRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: Radius.md, padding: 12 },
-    addText: { fontSize: 14, fontWeight: '700' },
+    addText: { fontSize: 14, fontFamily: manrope('w700') },
     actBar: { borderTopWidth: 1, paddingHorizontal: 20, paddingTop: 14 },
     saveBtn: { flexDirection: 'row', gap: 8, height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', ...Shadow.raised('light'), shadowColor: '#E4572E' },
-    saveText: { color: '#FFF', fontSize: 16, fontWeight: '800' },
+    saveText: { color: '#FFF', fontSize: 16, fontFamily: manrope('w800') },
 });

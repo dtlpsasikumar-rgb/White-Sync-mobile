@@ -4,7 +4,7 @@ import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import {
     STOCK_BRANDS,
@@ -202,7 +202,7 @@ export default function StockListScreen() {
                                 <View style={{ flex: 1 }}>
                                     <Text style={[styles.itemName, { color: colors.text }]}>{b}</Text>
                                     <Text style={[styles.sub, { color: colors.textSecondary }]}>{c.all} items · {c.stock} with stock</Text>
-                                    <Text style={[styles.sub, { color: colors.danger, fontWeight: '800' }]}>Stock value ₹ {(c.value / 100000).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</Text>
+                                    <Text style={[styles.sub, { color: colors.danger, fontFamily: manrope('w800') }]}>Stock value ₹ {(c.value / 100000).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</Text>
                                 </View>
                                 <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
                             </TouchableOpacity>
@@ -254,8 +254,8 @@ function LotsSection({ data, code, colors }: { data: StockData; code: string; co
 function Row({ label, value, header, bold, negative, colors }: any) {
     return (
         <View style={[styles.row, { borderTopColor: colors.border, backgroundColor: header ? colors.primarySoft : 'transparent' }]}>
-            <Text style={[styles.cell, { color: colors.text, fontWeight: header || bold ? '800' : '600', flex: 1 }]} numberOfLines={2}>{label}</Text>
-            <Text style={[styles.cell, { color: negative ? colors.danger : colors.text, fontWeight: header || bold ? '800' : '700', textAlign: 'right' }]}>{value}</Text>
+            <Text style={[styles.cell, { color: colors.text, fontFamily: manrope(header || bold ? 'w800' : 'w600'), flex: 1 }]} numberOfLines={2}>{label}</Text>
+            <Text style={[styles.cell, { color: negative ? colors.danger : colors.text, fontFamily: manrope(header || bold ? 'w800' : 'w700'), textAlign: 'right' }]}>{value}</Text>
         </View>
     );
 }
@@ -264,29 +264,29 @@ const styles = StyleSheet.create({
     container: { flex: 1 },
     centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
     pad: { padding: 16, gap: 10 },
-    hint: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
+    hint: { fontSize: 14, fontFamily: manrope('w600'), textAlign: 'center' },
     button: { paddingHorizontal: 24, paddingVertical: 12, borderRadius: Radius.md },
-    buttonText: { color: '#FFF', fontWeight: '800', fontSize: 14 },
+    buttonText: { color: '#FFF', fontFamily: manrope('w800'), fontSize: 14 },
     searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 14 },
     searchInput: { flex: 1, fontSize: 15, paddingVertical: 10 },
     toggle: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
     brandCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.lg, padding: 16 },
     itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.md, padding: 12 },
-    itemCode: { fontSize: 11, fontWeight: '600' },
-    itemName: { fontSize: 14, fontWeight: '700' },
-    itemQty: { fontSize: 14, fontWeight: '800' },
-    sub: { fontSize: 12, fontWeight: '500' },
+    itemCode: { fontSize: 11, fontFamily: manrope('w600') },
+    itemName: { fontSize: 14, fontFamily: manrope('w700') },
+    itemQty: { fontSize: 14, fontFamily: manrope('w800') },
+    sub: { fontSize: 12, fontFamily: manrope('w500') },
     listPriceBox: { alignSelf: 'flex-start', backgroundColor: '#fde68a', borderRadius: 6, paddingHorizontal: 9, paddingVertical: 2, marginTop: 6 },
-    listPriceText: { color: '#78350f', fontWeight: '700', fontSize: 12.5 },
+    listPriceText: { color: '#78350f', fontFamily: manrope('w700'), fontSize: 12.5 },
     totalBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderRadius: Radius.md, padding: 14, marginTop: 6 },
-    code: { fontSize: 12, fontWeight: '700', letterSpacing: 0.4 },
-    name: { fontSize: 22, fontWeight: '800' },
+    code: { fontSize: 12, fontFamily: manrope('w700'), letterSpacing: 0.4 },
+    name: { fontSize: 22, fontFamily: manrope('w800') },
     table: { borderWidth: 1, borderRadius: Radius.lg, overflow: 'hidden', marginTop: 8 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1 },
     cell: { fontSize: 13 },
     lotRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: 'transparent' },
-    lotHead: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
+    lotHead: { fontSize: 11, fontFamily: manrope('w800'), textTransform: 'uppercase' },
     lotMain: { flex: 1, minWidth: 0 },
     lotNum: { width: 64, textAlign: 'right' },
-    lotNumText: { fontSize: 12, fontWeight: '700' },
+    lotNumText: { fontSize: 12, fontFamily: manrope('w700') },
 });

@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { BandChips, InkTile, SectionCard, StepTracker } from '@/components/ui/Midnight';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Customer, searchCustomers } from '@/services/frappeSearch';
 import {
@@ -385,24 +385,24 @@ function ItemLine({
 const styles = StyleSheet.create({
     container: { flex: 1 },
     pad: { padding: 16, gap: 14, paddingBottom: 32 },
-    question: { fontSize: 18, fontWeight: '800', marginTop: 4 },
+    question: { fontSize: 18, fontFamily: manrope('w800'), marginTop: 4 },
     option: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1, borderRadius: 22, padding: 16 },
-    optionTitle: { fontSize: 16, fontWeight: '800' },
+    optionTitle: { fontSize: 16, fontFamily: manrope('w800') },
     optionSub: { fontSize: 12.5, marginTop: 3 },
     brandGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
     brandCard: { width: '48%', flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.lg, padding: 12 },
-    brandText: { flex: 1, fontSize: 14, fontWeight: '800' },
-    label: { fontSize: 12, fontWeight: '700' },
+    brandText: { flex: 1, fontSize: 14, fontFamily: manrope('w800') },
+    label: { fontSize: 12, fontFamily: manrope('w700') },
     input: { borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, borderWidth: 1 },
     selected: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1.5, borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12, gap: 8 },
-    selectedText: { fontSize: 14, fontWeight: '800', flex: 1 },
+    selectedText: { fontSize: 14, fontFamily: manrope('w800'), flex: 1 },
     resultRow: { paddingVertical: 10, borderBottomWidth: 1, gap: 2 },
-    resultText: { fontSize: 14, fontWeight: '600' },
-    hint: { fontSize: 12, fontWeight: '700' },
+    resultText: { fontSize: 14, fontFamily: manrope('w600') },
+    hint: { fontSize: 12, fontFamily: manrope('w700') },
     lineBox: { gap: 8, borderWidth: 1, borderRadius: Radius.md, padding: 12 },
     lineHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     addItemBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: Radius.md, paddingVertical: 12 },
-    addItemText: { fontSize: 14, fontWeight: '800' },
+    addItemText: { fontSize: 14, fontFamily: manrope('w800') },
     saveBtn: { flexDirection: 'row', gap: 8, borderRadius: 16, height: 54, alignItems: 'center', justifyContent: 'center', marginTop: 4, shadowColor: '#E4572E', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
-    saveText: { color: '#FFF', fontSize: 16, fontWeight: '800' },
+    saveText: { color: '#FFF', fontSize: 16, fontFamily: manrope('w800') },
 });

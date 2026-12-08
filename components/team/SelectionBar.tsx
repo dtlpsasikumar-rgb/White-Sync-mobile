@@ -7,7 +7,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 
 export function SelectionBar({ count, colors, onShare, onClear }: {
     count: number; colors: typeof Colors.light; onShare: () => void; onClear: () => void;
@@ -28,7 +28,7 @@ export function SelectionBar({ count, colors, onShare, onClear }: {
 
 const styles = StyleSheet.create({
     bar: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-    count: { flex: 1, fontSize: 15, fontWeight: '800' },
+    count: { flex: 1, fontSize: 15, fontFamily: manrope('w800') },
     share: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: Radius.pill, paddingHorizontal: 16, paddingVertical: 8 },
-    shareText: { color: '#FFF', fontSize: 14, fontWeight: '800' },
+    shareText: { color: '#FFF', fontSize: 14, fontFamily: manrope('w800') },
 });

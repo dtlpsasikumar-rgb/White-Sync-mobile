@@ -16,7 +16,7 @@ import { useFocusEffect } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import {
     DailySummary,
@@ -170,9 +170,9 @@ function DailySalesTable({ rows, totals, display, colors, s, vs, ms, palette }: 
     const BODY_ROW_H = vs(48);
     const HEADER_TOTAL_H = HEADER_ROW1_H + HEADER_ROW2_H;
 
-    const headerCellStyle = { fontSize: ms(10.5), fontWeight: '800' as const, color: TABLE_HEADER_TEXT, textTransform: 'uppercase' as const, letterSpacing: 0.3, textAlign: 'center' as const };
-    const subheadCellStyle = { fontSize: ms(9), fontWeight: '700' as const, color: TABLE_SUBHEAD_TEXT, textTransform: 'uppercase' as const, textAlign: 'center' as const };
-    const numCellStyle = { fontSize: ms(11.5), fontWeight: '600' as const, textAlign: 'right' as const };
+    const headerCellStyle = { fontSize: ms(10.5), fontFamily: manrope('w800'), color: TABLE_HEADER_TEXT, textTransform: 'uppercase' as const, letterSpacing: 0.3, textAlign: 'center' as const };
+    const subheadCellStyle = { fontSize: ms(9), fontFamily: manrope('w700'), color: TABLE_SUBHEAD_TEXT, textTransform: 'uppercase' as const, textAlign: 'center' as const };
+    const numCellStyle = { fontSize: ms(11.5), fontFamily: manrope('w600'), textAlign: 'right' as const };
 
     return (
         <View style={{ flexDirection: 'row', borderWidth: 1, borderColor: colors.border, borderRadius: Radius.lg, overflow: 'hidden', marginHorizontal: s(18) }}>
@@ -192,7 +192,7 @@ function DailySalesTable({ rows, totals, display, colors, s, vs, ms, palette }: 
                             }}
                         >
                             <Text
-                                style={{ fontSize: ms(11.5), fontWeight: isUnassigned ? '500' : '700', fontStyle: isUnassigned ? 'italic' : 'normal', color: isUnassigned ? colors.textSecondary : colors.text }}
+                                style={{ fontSize: ms(11.5), fontFamily: manrope(isUnassigned ? 'w500' : 'w700'), fontStyle: isUnassigned ? 'italic' : 'normal', color: isUnassigned ? colors.textSecondary : colors.text }}
                                 numberOfLines={2}
                             >
                                 {brandLabel(row.brand).toUpperCase()}
@@ -201,7 +201,7 @@ function DailySalesTable({ rows, totals, display, colors, s, vs, ms, palette }: 
                     );
                 })}
                 <View style={{ height: BODY_ROW_H, justifyContent: 'center', paddingHorizontal: s(8), backgroundColor: totalBg }}>
-                    <Text style={{ fontSize: ms(11.5), fontWeight: '800', color: '#fff' }}>Total</Text>
+                    <Text style={{ fontSize: ms(11.5), fontFamily: manrope('w800'), color: '#fff' }}>Total</Text>
                 </View>
             </View>
 
@@ -272,7 +272,7 @@ function DailySalesTable({ rows, totals, display, colors, s, vs, ms, palette }: 
                                     borderLeftWidth: (i === 3 || i === 6) ? 2 : 0, borderLeftColor: '#5b55c7',
                                 }}
                             >
-                                <Text style={[numCellStyle, { color: '#fff', fontWeight: '800' }]} numberOfLines={1}>
+                                <Text style={[numCellStyle, { color: '#fff', fontFamily: manrope('w800') }]} numberOfLines={1}>
                                     {formatAmount(totals?.[col.key], display)}
                                 </Text>
                             </View>
@@ -566,7 +566,7 @@ export function DailySalesReportBody() {
                 <>
                     {outOfRange && (
                         <View style={[styles.warnBox, { backgroundColor: colors.danger + '18', borderColor: colors.danger }]}>
-                            <Text style={{ color: colors.danger, fontSize: ms(12), fontWeight: '700' }}>
+                            <Text style={{ color: colors.danger, fontSize: ms(12), fontFamily: manrope('w700') }}>
                                 The selected date ({ddmmyy(summary?.meta?.as_on || date)}) falls outside fiscal year {fiscalYear} ({ddmmyy(summary?.meta?.fy_start || '')} to {ddmmyy(summary?.meta?.fy_end || '')}). All figures are zero until the date is adjusted.
                             </Text>
                         </View>
@@ -691,7 +691,7 @@ export function DailySalesReportBody() {
                 >
                     <View style={{ width: '100%', maxHeight: '70%', backgroundColor: colors.surface, borderRadius: Radius.xl, padding: 24, gap: 16 }}>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{picker.title}</Text>
+                            <Text style={{ fontSize: 18, fontFamily: manrope('w800'), color: colors.text }}>{picker.title}</Text>
                             <TouchableOpacity onPress={() => setPicker(p => ({ ...p, visible: false }))}>
                                 <Ionicons name="close" size={24} color={colors.textSecondary} />
                             </TouchableOpacity>
@@ -707,7 +707,7 @@ export function DailySalesReportBody() {
                                     }}
                                     onPress={() => { picker.onSelect(option.value); setPicker(p => ({ ...p, visible: false })); }}
                                 >
-                                    <Text style={{ fontSize: 15, fontWeight: '600', color: picker.selectedValue === option.value ? colors.primary : colors.text }}>{option.label}</Text>
+                                    <Text style={{ fontSize: 15, fontFamily: manrope('w600'), color: picker.selectedValue === option.value ? colors.primary : colors.text }}>{option.label}</Text>
                                     {picker.selectedValue === option.value && <Ionicons name="checkmark-circle" size={20} color={colors.primary} />}
                                 </TouchableOpacity>
                             ))}
@@ -722,45 +722,45 @@ export function DailySalesReportBody() {
 function getStyles({ s, vs, ms }: { s: (n: number) => number; vs: (n: number) => number; ms: (n: number) => number }) {
     return StyleSheet.create({
         dateRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: s(18), paddingTop: vs(18) },
-        dateLabel: { fontSize: ms(11), fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: 4 },
-        dateValue: { fontSize: ms(23), fontWeight: '800' },
+        dateLabel: { fontSize: ms(11), fontFamily: manrope('w700'), letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: 4 },
+        dateValue: { fontSize: ms(23), fontFamily: manrope('w800') },
         filtersBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.md, paddingVertical: vs(9), paddingHorizontal: s(14) },
-        filtersBtnText: { fontSize: ms(13), fontWeight: '700' },
+        filtersBtnText: { fontSize: ms(13), fontFamily: manrope('w700') },
 
         chipScroll: { marginTop: vs(14), paddingLeft: s(18) },
         chip: { paddingHorizontal: s(16), paddingVertical: vs(8), borderRadius: Radius.pill },
-        chipText: { fontSize: ms(12.5), fontWeight: '700' },
-        chipTextActive: { fontSize: ms(12.5), fontWeight: '700', color: '#fff' },
+        chipText: { fontSize: ms(12.5), fontFamily: manrope('w700') },
+        chipTextActive: { fontSize: ms(12.5), fontFamily: manrope('w700'), color: '#fff' },
 
-        sectionLabel: { fontSize: ms(11), fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', marginHorizontal: s(18), marginTop: vs(22), marginBottom: vs(10) },
+        sectionLabel: { fontSize: ms(11), fontFamily: manrope('w700'), letterSpacing: 0.6, textTransform: 'uppercase', marginHorizontal: s(18), marginTop: vs(22), marginBottom: vs(10) },
 
         searchRow: { flexDirection: 'row', gap: s(10), paddingHorizontal: s(18), marginTop: vs(22), marginBottom: vs(14) },
         searchBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: s(16), paddingVertical: vs(4) },
-        searchInput: { flex: 1, fontSize: ms(14), fontWeight: '500', paddingVertical: vs(8) },
+        searchInput: { flex: 1, fontSize: ms(14), fontFamily: manrope('w500'), paddingVertical: vs(8) },
         sortBtn: { width: ms(44), height: ms(44), borderWidth: 1, borderRadius: Radius.md, justifyContent: 'center', alignItems: 'center' },
 
         warnBox: { marginHorizontal: s(18), marginTop: vs(14), padding: ms(12), borderRadius: ms(12), borderWidth: 1 },
         emptyState: { alignItems: 'center', paddingVertical: vs(50), gap: 12 },
-        emptyText: { fontSize: ms(13), fontWeight: '600' },
+        emptyText: { fontSize: ms(13), fontFamily: manrope('w600') },
 
         sheet: { borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, paddingHorizontal: s(22), paddingTop: vs(10), paddingBottom: vs(28) + 64 },
         handle: { width: 40, height: 4, borderRadius: 999, alignSelf: 'center', marginBottom: vs(18) },
         sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(16) },
-        sheetTitle: { fontSize: ms(20), fontWeight: '800' },
+        sheetTitle: { fontSize: ms(20), fontFamily: manrope('w800') },
         sheetDivider: { height: 1, marginHorizontal: -22, marginBottom: vs(18) },
 
         fieldGrid: { flexDirection: 'row', gap: s(14), marginBottom: vs(14) },
         fieldBlock: { flex: 1, gap: 8, marginBottom: vs(14) },
         fieldBlockFull: { gap: 8, marginBottom: vs(14) },
-        fieldLabel: { fontSize: ms(11), fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' },
+        fieldLabel: { fontSize: ms(11), fontFamily: manrope('w700'), letterSpacing: 0.5, textTransform: 'uppercase' },
         selectBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderRadius: Radius.md, paddingVertical: vs(12), paddingHorizontal: s(14) },
-        selectValue: { fontSize: ms(14.5), fontWeight: '600' },
+        selectValue: { fontSize: ms(14.5), fontFamily: manrope('w600') },
 
         segmented: { flexDirection: 'row', borderWidth: 1, borderRadius: Radius.md, padding: 4, gap: 4 },
         segment: { flex: 1, alignItems: 'center', paddingVertical: vs(9), borderRadius: ms(9) },
-        segmentText: { fontSize: ms(12.5), fontWeight: '700' },
+        segmentText: { fontSize: ms(12.5), fontFamily: manrope('w700') },
 
         applyBtn: { borderRadius: Radius.md, paddingVertical: vs(16), alignItems: 'center', marginTop: vs(6) },
-        applyBtnText: { color: '#fff', fontSize: ms(14.5), fontWeight: '800', letterSpacing: 0.4 },
+        applyBtnText: { color: '#fff', fontSize: ms(14.5), fontFamily: manrope('w800'), letterSpacing: 0.4 },
     });
 }

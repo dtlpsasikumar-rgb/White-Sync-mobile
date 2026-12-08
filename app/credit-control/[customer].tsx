@@ -14,7 +14,7 @@ import * as Clipboard from 'expo-clipboard';
 import { dmy, inr } from '@/components/orders/format';
 import { BandStats, SectionCard } from '@/components/ui/Midnight';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
+import { Colors, Radius, Shadow, toneFor, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { FollowUpSheet } from '@/components/credit/FollowUpSheet';
 import {
@@ -103,7 +103,7 @@ export default function CreditCustomerScreen() {
                 <View style={[styles.notice, { backgroundColor: colors.surface, borderColor: colors.danger }]}>
                     <Ionicons name="alert-circle-outline" size={22} color={colors.danger} />
                     <Text style={[styles.noticeText, { color: colors.text }]}>{error}</Text>
-                    <TouchableOpacity onPress={load}><Text style={{ color: colors.primary, fontWeight: '800' }}>Retry</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={load}><Text style={{ color: colors.primary, fontFamily: manrope('w800') }}>Retry</Text></TouchableOpacity>
                 </View>
             ) : loading && !chaser ? (
                 <ActivityIndicator style={{ marginTop: 40 }} size="large" color={colors.primary} />
@@ -155,7 +155,7 @@ export default function CreditCustomerScreen() {
                                             {dmy(i.posting_date)} · due {dmy(i.due_date || i.posting_date)}
                                         </Text>
                                         {i.interest && i.interest.interest > 0 && (
-                                            <Text style={[styles.meta, { color: toneFor(theme, '#D99A14'), fontWeight: '800' }]} numberOfLines={2}>
+                                            <Text style={[styles.meta, { color: toneFor(theme, '#D99A14'), fontFamily: manrope('w800') }]} numberOfLines={2}>
                                                 Interest so far {inr(i.interest.interest)} · {i.interest.effective_days} of {i.interest.days} days charged @ {i.interest.roi}%
                                             </Text>
                                         )}
@@ -257,21 +257,21 @@ const styles = StyleSheet.create({
     pad: { padding: 16, paddingBottom: 60, gap: 14 },
     bucket: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 },
     dot: { width: 10, height: 10, borderRadius: 5 },
-    bucketLabel: { flex: 1, fontSize: 13, fontWeight: '700' },
-    bucketValue: { fontSize: 13.5, fontWeight: '800' },
+    bucketLabel: { flex: 1, fontSize: 13, fontFamily: manrope('w700') },
+    bucketValue: { fontSize: 13.5, fontFamily: manrope('w800') },
     credit: { flexDirection: 'row', gap: 8, borderWidth: 1, borderRadius: Radius.md, padding: 10, marginTop: 8 },
-    creditText: { flex: 1, fontSize: 12, fontWeight: '600', lineHeight: 17 },
+    creditText: { flex: 1, fontSize: 12, fontFamily: manrope('w600'), lineHeight: 17 },
     bill: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 10 },
-    billNo: { fontSize: 13.5, fontWeight: '800' },
-    billAmount: { fontSize: 14, fontWeight: '900' },
-    meta: { fontSize: 11.5, fontWeight: '600', marginTop: 2 },
+    billNo: { fontSize: 13.5, fontFamily: manrope('w800') },
+    billAmount: { fontSize: 14, fontFamily: manrope('w800') },
+    meta: { fontSize: 11.5, fontFamily: manrope('w600'), marginTop: 2 },
     pill: { borderRadius: Radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
-    pillText: { fontSize: 10.5, fontWeight: '800' },
+    pillText: { fontSize: 10.5, fontFamily: manrope('w800') },
     letter: { borderWidth: 1, borderRadius: Radius.md, padding: 12 },
-    letterText: { fontSize: 12.5, lineHeight: 19, fontWeight: '500' },
+    letterText: { fontSize: 12.5, lineHeight: 19, fontFamily: manrope('w500') },
     actions: { flexDirection: 'row', gap: 10, marginTop: 10 },
     btn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: Radius.md, paddingVertical: 12 },
-    btnText: { color: '#FFF', fontSize: 14, fontWeight: '800' },
+    btnText: { color: '#FFF', fontSize: 14, fontFamily: manrope('w800') },
     notice: { margin: 16, borderWidth: 1, borderRadius: Radius.lg, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    noticeText: { flex: 1, fontSize: 13, fontWeight: '600' },
+    noticeText: { flex: 1, fontSize: 13, fontFamily: manrope('w600') },
 });

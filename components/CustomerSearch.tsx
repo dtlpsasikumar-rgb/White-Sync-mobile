@@ -18,7 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { searchCustomers, type CustomerSearchResult } from '@/services/smartopsApi';
 
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
     },
     centeredText: {
         fontSize: 12.5,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
         textAlign: 'center',
         lineHeight: 18,
     },
@@ -258,19 +258,19 @@ const styles = StyleSheet.create({
     avatarText: {
         color: '#FFF',
         fontSize: 12.5,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
     },
     rowName: {
         fontSize: 14,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
     },
     rowMeta: {
         fontSize: 11.5,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
     },
     tip: {
         fontSize: 11.5,
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
         lineHeight: 17,
         paddingHorizontal: 14,
         paddingVertical: 10,

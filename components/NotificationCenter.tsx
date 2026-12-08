@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
+import { Colors, Radius, Shadow, toneFor, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { InkTile } from '@/components/ui/Midnight';
@@ -148,7 +148,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                                     </View>
                                     {n.body ? <Text style={styles.body} numberOfLines={2}>{n.body}</Text> : null}
                                     <Text style={styles.meta}>
-                                        <Text style={{ color: tint, fontWeight: '800' }}>{kind.label}</Text>  ·  {timeLabel(n.timestamp)}
+                                        <Text style={{ color: tint, fontFamily: manrope('w800') }}>{kind.label}</Text>  ·  {timeLabel(n.timestamp)}
                                     </Text>
                                 </View>
                             </TouchableOpacity>
@@ -167,15 +167,15 @@ function getStyles(theme: 'light' | 'dark', ms: (n: number) => number) {
         toolbar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 },
         chip: { paddingVertical: 7, paddingHorizontal: 13, borderRadius: Radius.pill, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
         chipOn: { backgroundColor: c.ink, borderColor: c.ink },
-        chipText: { color: c.text, fontWeight: '700', fontSize: 12.5 },
+        chipText: { color: c.text, fontFamily: manrope('w700'), fontSize: 12.5 },
         chipTextOn: { color: '#FFF' },
-        chipCount: { fontWeight: '800', opacity: 0.6 },
-        markAll: { color: c.primaryVariant, fontWeight: '800', fontSize: 12.5 },
+        chipCount: { fontFamily: manrope('w800'), opacity: 0.6 },
+        markAll: { color: c.primaryVariant, fontFamily: manrope('w800'), fontSize: 12.5 },
         list: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 40, gap: 10 },
         day: {
             alignSelf: 'center',
             fontSize: 11,
-            fontWeight: '700',
+            fontFamily: manrope('w700'),
             color: c.textSecondary,
             backgroundColor: c.surfaceVariant,
             paddingHorizontal: 12,
@@ -199,13 +199,13 @@ function getStyles(theme: 'light' | 'dark', ms: (n: number) => number) {
         },
         edge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
         titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-        title: { flex: 1, fontSize: ms(14.5), fontWeight: '800', color: c.text },
-        titleRead: { fontWeight: '700', color: c.textSecondary },
+        title: { flex: 1, fontSize: ms(14.5), fontFamily: manrope('w800'), color: c.text },
+        titleRead: { fontFamily: manrope('w700'), color: c.textSecondary },
         dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: c.primary, marginTop: 5 },
         body: { fontSize: ms(13), color: c.textSecondary, marginTop: 3, lineHeight: ms(18) },
         meta: { fontSize: 11.5, color: c.textSecondary, marginTop: 6 },
         empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 32, paddingBottom: 60 },
-        emptyTitle: { fontSize: ms(16), fontWeight: '800', color: c.text, marginTop: 6 },
+        emptyTitle: { fontSize: ms(16), fontFamily: manrope('w800'), color: c.text, marginTop: 6 },
         emptyText: { fontSize: ms(13), color: c.textSecondary, textAlign: 'center' },
     });
 }

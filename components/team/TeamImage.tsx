@@ -9,7 +9,7 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors } from '@/constants/theme';
+import { Colors, manrope } from '@/constants/theme';
 import { Attachment, team } from '@/services/teamApi';
 import { isImageAttachment } from './chatUi';
 
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     photo: { borderRadius: 14, overflow: 'hidden', justifyContent: 'center', alignItems: 'center' },
     file: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, padding: 8 },
     fileIcon: { width: 40, height: 40, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-    fileName: { fontSize: 13, fontWeight: '700' },
+    fileName: { fontSize: 13, fontFamily: manrope('w700') },
     fileKind: { fontSize: 11, marginTop: 1 },
     viewer: { flex: 1, backgroundColor: '#000' },
     close: {

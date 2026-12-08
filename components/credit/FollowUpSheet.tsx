@@ -11,7 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { dmy } from '@/components/orders/format';
 import { Sheet } from '@/components/team/Sheet';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { addFollowUp, CHANNEL_LABELS, Channel, FollowUps, Outcome, OUTCOME_LABELS } from '@/services/creditApi';
 
@@ -142,13 +142,13 @@ export function FollowUpSheet({ customer, name, bills, disputed, onSaved, onClos
 }
 
 const styles = StyleSheet.create({
-    label: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.66 },
+    label: { fontSize: 11, fontFamily: manrope('w800'), textTransform: 'uppercase', letterSpacing: 0.66 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: { borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 8 },
-    chipText: { fontSize: 12.5, fontWeight: '700' },
+    chipText: { fontSize: 12.5, fontFamily: manrope('w700') },
     input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, minHeight: 46 },
     dateBox: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     long: { minHeight: 80 },
     save: { borderRadius: 16, height: 52, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-    saveText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
+    saveText: { color: '#FFF', fontSize: 15, fontFamily: manrope('w800') },
 });

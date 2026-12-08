@@ -10,7 +10,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 
-import { Colors } from '@/constants/theme';
+import { Colors, manrope } from '@/constants/theme';
 import { team, Voice } from '@/services/teamApi';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     play: { width: 34, height: 34, borderRadius: 17, justifyContent: 'center', alignItems: 'center' },
     track: { flex: 1, height: 4, borderRadius: 2, overflow: 'hidden' },
     fill: { height: 4 },
-    time: { fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+    time: { fontSize: 12, fontFamily: manrope('w700'), fontVariant: ['tabular-nums'] },
     note: { fontSize: 12, fontStyle: 'italic' },
     tamil: { fontSize: 15, lineHeight: 22 },
 });

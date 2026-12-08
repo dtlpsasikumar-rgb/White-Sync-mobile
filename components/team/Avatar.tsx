@@ -1,3 +1,4 @@
+import { manrope } from '@/constants/theme';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,5 +25,5 @@ export function Avatar({ name, size = 34, smartops = false }: { name?: string | 
 
 const styles = StyleSheet.create({
     circle: { justifyContent: 'center', alignItems: 'center' },
-    text: { color: '#FFF', fontWeight: '800' },
+    text: { color: '#FFF', fontFamily: manrope('w800') },
 });

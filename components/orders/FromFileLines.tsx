@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Radius, toneFor } from '@/constants/theme';
+import { Colors, Radius, toneFor, manrope } from '@/constants/theme';
 import { rupees, type FileRead } from '@/services/attachmentsApi';
 
 type Props = {
@@ -69,9 +69,9 @@ export function FromFileLines({ orderItems, reads, theme }: Props) {
 const styles = StyleSheet.create({
     box: { marginTop: 14, borderWidth: 1, borderStyle: 'dashed', borderRadius: Radius.md, padding: 12 },
     head: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
-    title: { fontSize: 12, fontWeight: '800', flex: 1 },
+    title: { fontSize: 12, fontFamily: manrope('w800'), flex: 1 },
     row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 10, borderTopWidth: 1 },
-    name: { fontSize: 14, fontWeight: '800' },
-    muted: { fontSize: 12, fontWeight: '600' },
-    amount: { fontSize: 14, fontWeight: '800' },
+    name: { fontSize: 14, fontFamily: manrope('w800') },
+    muted: { fontSize: 12, fontFamily: manrope('w600') },
+    amount: { fontSize: 14, fontFamily: manrope('w800') },
 });

@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { enterItem } from '@/constants/motion';
 
-import { Radius } from '@/constants/theme';
+import { Radius, manrope } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 
 export type KpiRow = { icon: keyof typeof Ionicons.glyphMap; label: string; value: string };
@@ -83,13 +83,13 @@ const styles = StyleSheet.create({
     },
     content: { flex: 1, justifyContent: 'space-between' },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 },
-    title: { fontWeight: '900', color: 'rgba(255,255,255,0.95)', letterSpacing: 0.6, flex: 1, marginRight: 8 },
+    title: { fontFamily: manrope('w800'), color: 'rgba(255,255,255,0.95)', letterSpacing: 0.6, flex: 1, marginRight: 8 },
     iconWrap: { backgroundColor: 'rgba(255,255,255,0.2)', justifyContent: 'center', alignItems: 'center', flexShrink: 0 },
     rowsWrap: { gap: 0 },
     row: { flexDirection: 'row', alignItems: 'center' },
-    rowLabel: { color: 'rgba(255,255,255,0.75)', fontWeight: '600', flex: 1 },
-    rowValue: { color: '#FFF', fontWeight: '900', textAlign: 'right', flexShrink: 0, maxWidth: '55%' },
+    rowLabel: { color: 'rgba(255,255,255,0.75)', fontFamily: manrope('w600'), flex: 1 },
+    rowValue: { color: '#FFF', fontFamily: manrope('w800'), textAlign: 'right', flexShrink: 0, maxWidth: '55%' },
     body: { flex: 1, justifyContent: 'flex-end', alignItems: 'flex-start' },
-    bigNumber: { fontWeight: '900', color: '#FFF', marginBottom: 4 },
-    sublabel: { color: 'rgba(255,255,255,0.8)', fontWeight: '700', letterSpacing: 0.3 },
+    bigNumber: { fontFamily: manrope('w800'), color: '#FFF', marginBottom: 4 },
+    sublabel: { color: 'rgba(255,255,255,0.8)', fontFamily: manrope('w700'), letterSpacing: 0.3 },
 });

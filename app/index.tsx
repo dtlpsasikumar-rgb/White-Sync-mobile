@@ -20,7 +20,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import Animated from 'react-native-reanimated';
 import { enterSection } from '@/constants/motion';
 import { useResponsive } from '../hooks/useResponsive';
@@ -276,12 +276,12 @@ function getStyles(theme: 'light' | 'dark', { s, vs, ms }: any) {
             elevation: 8,
         },
         logo: { width: ms(50), height: ms(50), borderRadius: ms(12) },
-        eyebrow: { fontSize: ms(13), fontWeight: '800', letterSpacing: 1.6, color: colors.amber, marginTop: vs(24) },
-        welcomeText: { fontSize: ms(32), fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.6, marginTop: vs(8) },
-        subText: { fontSize: ms(15), color: colors.onInkMuted, fontWeight: '500', marginTop: vs(6) },
+        eyebrow: { fontSize: ms(13), fontFamily: manrope('w800'), letterSpacing: 1.6, color: colors.amber, marginTop: vs(24) },
+        welcomeText: { fontSize: ms(32), fontFamily: manrope('w800'), color: '#FFFFFF', letterSpacing: -0.6, marginTop: vs(8) },
+        subText: { fontSize: ms(15), color: colors.onInkMuted, fontFamily: manrope('w500'), marginTop: vs(6) },
         pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: vs(20) },
         pill: { backgroundColor: colors.ink2, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
-        pillText: { color: colors.onInk, fontSize: 11.5, fontWeight: '700' },
+        pillText: { color: colors.onInk, fontSize: 11.5, fontFamily: manrope('w700') },
         formContainer: {
             width: '100%',
             backgroundColor: colors.background,
@@ -292,7 +292,7 @@ function getStyles(theme: 'light' | 'dark', { s, vs, ms }: any) {
             paddingBottom: vs(36),
         },
         inputWrapper: { marginBottom: 16 },
-        inputLabel: { fontSize: 12, fontWeight: '700', color: colors.textSecondary, marginBottom: 8 },
+        inputLabel: { fontSize: 12, fontFamily: manrope('w700'), color: colors.textSecondary, marginBottom: 8 },
         inputContainer: {
             flexDirection: 'row',
             alignItems: 'center',
@@ -304,9 +304,9 @@ function getStyles(theme: 'light' | 'dark', { s, vs, ms }: any) {
             borderColor: colors.border,
         },
         inputIcon: { marginRight: 10 },
-        input: { flex: 1, fontSize: 15, color: colors.text, fontWeight: '600' },
+        input: { flex: 1, fontSize: 15, color: colors.text, fontFamily: manrope('w600') },
         forgotPassword: { alignSelf: 'flex-end', marginBottom: 16 },
-        forgotPasswordText: { fontSize: 13.5, color: colors.primaryVariant, fontWeight: '800' },
+        forgotPasswordText: { fontSize: 13.5, color: colors.primaryVariant, fontFamily: manrope('w800') },
         loginButton: {
             backgroundColor: colors.primary,
             borderRadius: 16,
@@ -320,9 +320,9 @@ function getStyles(theme: 'light' | 'dark', { s, vs, ms }: any) {
             shadowRadius: 14,
             elevation: 6,
         },
-        loginButtonText: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
+        loginButtonText: { fontSize: 16, fontFamily: manrope('w800'), color: '#FFFFFF' },
         signupContainer: { flexDirection: 'row', justifyContent: 'center', marginTop: 16 },
         signupText: { fontSize: 13.5, color: colors.textSecondary },
-        signupLink: { fontSize: 13.5, color: colors.primaryVariant, fontWeight: '800' },
+        signupLink: { fontSize: 13.5, color: colors.primaryVariant, fontFamily: manrope('w800') },
     });
 }

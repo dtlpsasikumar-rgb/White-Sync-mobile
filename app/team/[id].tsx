@@ -29,7 +29,7 @@ import { SelectionBar } from '@/components/team/SelectionBar';
 import { shareMessages } from '@/components/team/shareMessage';
 import { Sheet } from '@/components/team/Sheet';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import {
     age, Filing, Job, JobDetail, JobKind, Payments, People, PickedFile, PickedVoice, Reply, team,
@@ -361,7 +361,7 @@ function ErpStepSheet({ visible, job, colors, busy, open, onClose, onDone }: {
                             <View key={c.name} style={[styles.receipt, { borderColor: colors.border, backgroundColor: colors.background }]}>
                                 <View style={{ flex: 1, gap: 2 }}>
                                     <Text style={[styles.receiptAmt, { color: colors.text }]}>₹{c.amount.toLocaleString('en-IN')}</Text>
-                                    <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>{c.customer}</Text>
+                                    <Text style={{ color: colors.text, fontFamily: manrope('w700') }} numberOfLines={1}>{c.customer}</Text>
                                     <Text style={[styles.small, { color: colors.textSecondary }]}>
                                         Voucher {c.voucher_no} · {c.date}{c.sales_invoice ? ` · ${c.sales_invoice}` : ''}
                                     </Text>
@@ -409,27 +409,27 @@ function ErpStepSheet({ visible, job, colors, busy, open, onClose, onDone }: {
 
 const styles = StyleSheet.create({
     center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-    err: { fontWeight: '700', padding: 24, textAlign: 'center' },
+    err: { fontFamily: manrope('w700'), padding: 24, textAlign: 'center' },
     bar: { paddingHorizontal: 14, paddingVertical: 10, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-    guess: { fontSize: 12, fontWeight: '600' },
+    guess: { fontSize: 12, fontFamily: manrope('w600') },
     stepBtn: {
         flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 11,
     },
-    stepText: { color: '#FFF', fontWeight: '900', fontSize: 14.5, flex: 1 },
-    stepErp: { color: 'rgba(255,255,255,0.85)', fontWeight: '800', fontSize: 11, letterSpacing: 0.6 },
+    stepText: { color: '#FFF', fontFamily: manrope('w800'), fontSize: 14.5, flex: 1 },
+    stepErp: { color: 'rgba(255,255,255,0.85)', fontFamily: manrope('w800'), fontSize: 11, letterSpacing: 0.6 },
     linked: {
         flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Radius.md, borderWidth: 1,
         paddingHorizontal: 12, paddingVertical: 9,
     },
-    linkedText: { flex: 1, fontWeight: '700', fontSize: 13.5 },
+    linkedText: { flex: 1, fontFamily: manrope('w700'), fontSize: 13.5 },
     input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
     save: { borderRadius: Radius.md, paddingVertical: 14, alignItems: 'center' },
-    saveText: { color: '#FFF', fontWeight: '900', fontSize: 15 },
-    facts: { fontSize: 13, fontWeight: '700' },
-    note: { fontSize: 13, fontWeight: '600' },
+    saveText: { color: '#FFF', fontFamily: manrope('w800'), fontSize: 15 },
+    facts: { fontSize: 13, fontFamily: manrope('w700') },
+    note: { fontSize: 13, fontFamily: manrope('w600') },
     receipt: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.md, padding: 12 },
-    receiptAmt: { fontSize: 17, fontWeight: '900' },
+    receiptAmt: { fontSize: 17, fontFamily: manrope('w800') },
     small: { fontSize: 12 },
     confirm: { borderRadius: Radius.sm, paddingHorizontal: 12, paddingVertical: 9 },
-    confirmText: { color: '#FFF', fontWeight: '900', fontSize: 13 },
+    confirmText: { color: '#FFF', fontFamily: manrope('w800'), fontSize: 13 },
 });

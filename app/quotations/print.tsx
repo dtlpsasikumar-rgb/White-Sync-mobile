@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { apiGet, apiPost } from '@/utils/api';
 import { apiUrl } from '@/constants/config';
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     },
     selectorText: {
         fontSize: 13,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
         flexShrink: 1,
     },
     previewContainer: {
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     loadingText: {
         marginTop: 16,
         fontSize: 15,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
         letterSpacing: 0.5,
     },
     errorIconBox: {
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     },
     errorText: {
         fontSize: 16,
-        fontWeight: '700',
+        fontFamily: manrope('w700'),
         textAlign: 'center',
         marginBottom: 24,
         lineHeight: 24,
@@ -235,6 +235,6 @@ const styles = StyleSheet.create({
     retryButtonText: {
         color: '#FFF',
         fontSize: 16,
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
     },
 });

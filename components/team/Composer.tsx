@@ -23,7 +23,7 @@ import {
 } from 'expo-audio';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { DocType, documentTypeChoices, Filing, PickedFile, PickedVoice, team } from '@/services/teamApi';
 import { takePhoto } from './Attach';
@@ -272,16 +272,16 @@ export function Composer({ onSend, placeholder, chips = [], chipsTitle, startWit
 
 const styles = StyleSheet.create({
     typeChip: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 8, paddingVertical: 2, maxWidth: '100%' },
-    typeChipText: { fontSize: 12, fontWeight: '800' },
+    typeChipText: { fontSize: 12, fontFamily: manrope('w800') },
     wrap: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12, borderTopWidth: 1, gap: 8 },
     chips: { gap: 8, paddingHorizontal: 2, alignItems: 'center' },
-    chipsTitle: { fontSize: 12, fontWeight: '700', marginRight: 2 },
+    chipsTitle: { fontSize: 12, fontFamily: manrope('w700'), marginRight: 2 },
     chip: { borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
-    chipText: { fontSize: 12, fontWeight: '700' },
+    chipText: { fontSize: 12, fontFamily: manrope('w700') },
     preview: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.md, padding: 8 },
     thumb: { width: 44, height: 44, borderRadius: 8 },
     pdf: { backgroundColor: '#E4572E', justifyContent: 'center', alignItems: 'center' },
-    previewName: { fontSize: 13, fontWeight: '600' },
+    previewName: { fontSize: 13, fontFamily: manrope('w600') },
     row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
     box: {
         flex: 1, flexDirection: 'row', alignItems: 'flex-end', borderRadius: 24, borderWidth: 1,
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     },
     recBox: { alignItems: 'center', borderWidth: 1.5 },
     recDot: { width: 10, height: 10, borderRadius: 5, marginHorizontal: 6 },
-    recText: { flex: 1, fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+    recText: { flex: 1, fontSize: 16, fontFamily: manrope('w700'), fontVariant: ['tabular-nums'] },
     lang: { height: 46, minWidth: 40, borderRadius: 24, borderWidth: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8 },
-    langText: { fontSize: 15, fontWeight: '900' },
+    langText: { fontSize: 15, fontFamily: manrope('w800') },
 });

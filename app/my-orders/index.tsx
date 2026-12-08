@@ -21,7 +21,7 @@ import { orderTone } from '@/components/orders/tones';
 import { PickerSheet } from '@/components/team/PickerSheet';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { BandStats } from '@/components/ui/Midnight';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { MyOrders, OrderRow, OrderStatus, team } from '@/services/teamApi';
 
@@ -131,7 +131,7 @@ export default function MyOrdersScreen() {
                     <Ionicons name="alert-circle-outline" size={22} color={colors.danger} />
                     <Text style={[styles.noticeText, { color: colors.text }]}>{error}</Text>
                     <TouchableOpacity onPress={() => { setLoading(true); load(status, salesperson, query); }}>
-                        <Text style={{ color: colors.primary, fontWeight: '800' }}>Retry</Text>
+                        <Text style={{ color: colors.primary, fontFamily: manrope('w800') }}>Retry</Text>
                     </TouchableOpacity>
                 </View>
             ) : loading && !data ? (
@@ -220,27 +220,27 @@ const styles = StyleSheet.create({
     container: { flex: 1 },
     top: { paddingHorizontal: 16, paddingTop: 14, gap: 12, paddingBottom: 2 },
     search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 14, height: 46 },
-    searchInput: { flex: 1, fontSize: 14, fontWeight: '600', paddingVertical: 0 },
+    searchInput: { flex: 1, fontSize: 14, fontFamily: manrope('w600'), paddingVertical: 0 },
     scope: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, paddingHorizontal: 12, height: 38, maxWidth: 110, backgroundColor: '#2A302C' },
-    scopeText: { fontSize: 12.5, fontWeight: '800', color: '#FFF', flexShrink: 1 },
+    scopeText: { fontSize: 12.5, fontFamily: manrope('w800'), color: '#FFF', flexShrink: 1 },
     chipBar: { marginHorizontal: -16, flexGrow: 0 },
     chips: { gap: 8, paddingHorizontal: 16, paddingBottom: 4 },
     chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
     chipDot: { width: 6, height: 6, borderRadius: 3 },
-    chipText: { fontSize: 12.5, fontWeight: '700' },
-    chipCount: { fontSize: 12, fontWeight: '800' },
+    chipText: { fontSize: 12.5, fontFamily: manrope('w700') },
+    chipCount: { fontSize: 12, fontFamily: manrope('w800') },
     list: { padding: 16, paddingTop: 10, gap: 10, paddingBottom: 40 },
     row: { flexDirection: 'row', borderWidth: 1, borderRadius: 18, overflow: 'hidden' },
     edge: { width: 4 },
     rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14 },
-    customer: { fontSize: 14.5, fontWeight: '800' },
-    meta: { fontSize: 12, fontWeight: '600' },
+    customer: { fontSize: 14.5, fontFamily: manrope('w800') },
+    meta: { fontSize: 12, fontFamily: manrope('w600') },
     tags: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
     tag: { borderRadius: Radius.pill, paddingHorizontal: 9, paddingVertical: 3 },
-    tagText: { fontSize: 11, fontWeight: '800' },
-    amount: { fontSize: 14, fontWeight: '800' },
+    tagText: { fontSize: 11, fontFamily: manrope('w800') },
+    amount: { fontSize: 14, fontFamily: manrope('w800') },
     empty: { alignItems: 'center', gap: 10, marginTop: 60 },
-    emptyText: { fontSize: 14, fontWeight: '600' },
+    emptyText: { fontSize: 14, fontFamily: manrope('w600') },
     notice: { flexDirection: 'row', alignItems: 'center', gap: 10, margin: 14, padding: 14, borderWidth: 1, borderRadius: Radius.md },
-    noticeText: { flex: 1, fontSize: 14, fontWeight: '600' },
+    noticeText: { flex: 1, fontSize: 14, fontFamily: manrope('w600') },
 });

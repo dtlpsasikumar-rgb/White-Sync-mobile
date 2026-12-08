@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { dmy, inr } from '@/components/orders/format';
 import { Sheet } from '@/components/team/Sheet';
-import { Colors, Radius, StatusColors } from '@/constants/theme';
+import { Colors, Radius, StatusColors, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import type { OrderRow } from '@/services/teamApi';
 
@@ -64,14 +64,14 @@ export function ConfirmDispatch({ visible, row, busy, onCancel, onConfirm }: {
 const styles = StyleSheet.create({
     card: { flexDirection: 'row', gap: 12, borderWidth: 1, borderRadius: Radius.md, padding: 14 },
     icon: { width: 44, height: 44, borderRadius: 14, justifyContent: 'center', alignItems: 'center' },
-    customer: { fontSize: 15.5, fontWeight: '800', lineHeight: 21 },
-    meta: { fontSize: 12.5, fontWeight: '600' },
-    amount: { fontSize: 17, fontWeight: '900', marginTop: 4 },
+    customer: { fontSize: 15.5, fontFamily: manrope('w800'), lineHeight: 21 },
+    meta: { fontSize: 12.5, fontFamily: manrope('w600') },
+    amount: { fontSize: 17, fontFamily: manrope('w800'), marginTop: 4 },
     hint: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 2 },
-    hintText: { flex: 1, fontSize: 12.5, fontWeight: '600' },
+    hintText: { flex: 1, fontSize: 12.5, fontFamily: manrope('w600') },
     actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
     button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 16 },
     cancel: { flex: 1, borderWidth: 1 },
     confirm: { flex: 1.5 },
-    buttonText: { fontSize: 15, fontWeight: '800' },
+    buttonText: { fontSize: 15, fontFamily: manrope('w800') },
 });

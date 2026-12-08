@@ -11,7 +11,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { enterItem } from '@/constants/motion';
 
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useResponsive } from '@/hooks/useResponsive';
 
@@ -83,6 +83,6 @@ const styles = StyleSheet.create({
         borderWidth: 1,
     },
     iconWrap: { justifyContent: 'center', alignItems: 'center' },
-    title: { fontWeight: '800' },
-    subtitle: { fontWeight: '500' },
+    title: { fontFamily: manrope('w800') },
+    subtitle: { fontFamily: manrope('w500') },
 });

@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, S
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Customer, searchCustomers } from '@/services/frappeSearch';
 import { CompletionEntry, CustomerVisit, getVisit, saveVisit, syncVisitToErp, tellTeam } from '@/services/visitExtras';
@@ -245,30 +245,30 @@ export default function CompletionReportScreen() {
 const styles = StyleSheet.create({
     container: { flex: 1 },
     pad: { padding: 16, gap: 12, paddingBottom: 32 },
-    hint: { fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 20 },
-    sectionTitle: { fontSize: 13, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1, marginTop: 8 },
+    hint: { fontSize: 14, fontFamily: manrope('w600'), textAlign: 'center', marginTop: 20 },
+    sectionTitle: { fontSize: 13, fontFamily: manrope('w800'), textTransform: 'uppercase', letterSpacing: 1, marginTop: 8 },
     recordCard: { borderWidth: 1, borderRadius: Radius.lg, padding: 14, gap: 6 },
-    label: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 4 },
-    value: { fontSize: 15, fontWeight: '700' },
+    label: { fontSize: 11, fontFamily: manrope('w800'), textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 4 },
+    value: { fontSize: 15, fontFamily: manrope('w700') },
     rowBetween: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
-    badgeText: { fontSize: 11, fontWeight: '800' },
+    badgeText: { fontSize: 11, fontFamily: manrope('w800') },
     editBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingVertical: 14, marginTop: 8 },
-    editText: { fontSize: 14, fontWeight: '800' },
+    editText: { fontSize: 14, fontFamily: manrope('w800') },
     card: { borderWidth: 1, borderRadius: Radius.lg, padding: 14, gap: 12 },
-    customer: { fontSize: 15, fontWeight: '800' },
+    customer: { fontSize: 15, fontFamily: manrope('w800') },
     yesNoRow: { flexDirection: 'row', gap: 10 },
     yesNo: { flex: 1, paddingVertical: 10, borderRadius: Radius.md, borderWidth: 1, alignItems: 'center' },
-    yesNoText: { fontSize: 14, fontWeight: '800' },
+    yesNoText: { fontSize: 14, fontFamily: manrope('w800') },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1 },
-    chipText: { fontSize: 13, fontWeight: '700' },
+    chipText: { fontSize: 13, fontFamily: manrope('w700') },
     addBox: { borderWidth: 1, borderRadius: Radius.lg, padding: 14, gap: 10 },
     resultRow: { paddingVertical: 10, borderBottomWidth: 1 },
-    resultText: { fontSize: 14, fontWeight: '600' },
+    resultText: { fontSize: 14, fontFamily: manrope('w600') },
     input: { borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, borderWidth: 1 },
     addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: Radius.md, paddingVertical: 12 },
-    addText: { fontSize: 14, fontWeight: '800' },
+    addText: { fontSize: 14, fontFamily: manrope('w800') },
     saveBtn: { borderRadius: Radius.md, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
-    saveText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
+    saveText: { color: '#FFF', fontSize: 15, fontFamily: manrope('w800') },
 });

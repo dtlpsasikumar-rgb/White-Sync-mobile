@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import QuotationList, { Quotation, quoteAmount, quoteFlags, quoteStatusColor } from '@/components/QuotationList';
 import { QuotationDashboardPanel } from '@/components/dashboard/QuotationDashboardPanel';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
+import { Colors, Radius, Shadow, toneFor, manrope } from '@/constants/theme';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { BandStats } from '@/components/ui/Midnight';
 import { useResponsive } from '../../hooks/useResponsive';
@@ -204,7 +204,7 @@ function getStyles(theme: 'light' | 'dark', ms: (n: number) => number) {
             height: 46,
             paddingHorizontal: 14,
         },
-        searchInput: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.text },
+        searchInput: { flex: 1, fontSize: 14, fontFamily: manrope('w600'), color: colors.text },
         chipBar: { marginHorizontal: -16, flexGrow: 0 },
         chips: { paddingHorizontal: 16, gap: 8 },
         chip: {
@@ -220,13 +220,13 @@ function getStyles(theme: 'light' | 'dark', ms: (n: number) => number) {
         },
         chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
         chipDot: { width: 6, height: 6, borderRadius: 3 },
-        chipText: { color: colors.text, fontWeight: '700', fontSize: 12.5 },
+        chipText: { color: colors.text, fontFamily: manrope('w700'), fontSize: 12.5 },
         chipTextOn: { color: '#FFF' },
         listContainer: { flex: 1 },
         modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
         modalSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '88%', paddingTop: 8, paddingBottom: 64 },
         modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
-        modalTitle: { fontSize: ms(18), fontWeight: '900' },
+        modalTitle: { fontSize: ms(18), fontFamily: manrope('w800') },
         modalClose: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surfaceSecondary, justifyContent: 'center', alignItems: 'center' },
     });
 }

@@ -7,7 +7,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { age, Job, KIND_ICONS, SMARTOPS_ICON } from '@/services/teamApi';
 import { Avatar } from './Avatar';
 import { displayName, kindTint } from './chatUi';
@@ -67,11 +67,11 @@ const styles = StyleSheet.create({
     },
     main: { flex: 1, paddingVertical: 12, paddingRight: 14, gap: 3 },
     top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    who: { flex: 1, fontSize: 14.5, fontWeight: '800' },
-    age: { fontSize: 12, fontWeight: '700' },
+    who: { flex: 1, fontSize: 14.5, fontFamily: manrope('w800') },
+    age: { fontSize: 12, fontFamily: manrope('w700') },
     bottom: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    kind: { fontSize: 13, fontWeight: '800' },
+    kind: { fontSize: 13, fontFamily: manrope('w800') },
     line: { fontSize: 13, marginTop: 1 },
     badge: { minWidth: 22, height: 22, borderRadius: Radius.pill, paddingHorizontal: 6, justifyContent: 'center', alignItems: 'center' },
-    badgeText: { fontSize: 12, fontWeight: '800' },
+    badgeText: { fontSize: 12, fontFamily: manrope('w800') },
 });

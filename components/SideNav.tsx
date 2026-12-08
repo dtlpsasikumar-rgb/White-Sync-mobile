@@ -1,4 +1,4 @@
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { Ionicons } from '@expo/vector-icons';
@@ -108,7 +108,7 @@ export const SideNav = ({ onDark = false }: { onDark?: boolean }) => {
                                         color={item.color}
                                     />
                                 </View>
-                                <Animated.Text style={[styles.menuLabel, { color: colors.text, fontWeight: isActive ? '800' : '600' }]}>
+                                <Animated.Text style={[styles.menuLabel, { color: colors.text, fontFamily: manrope(isActive ? 'w800' : 'w600') }]}>
                                     {item.label}
                                 </Animated.Text>
                             </TouchableOpacity>

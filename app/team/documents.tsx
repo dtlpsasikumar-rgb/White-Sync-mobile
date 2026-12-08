@@ -16,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { displayName, docTint } from '@/components/team/chatUi';
 import { FileTypeSheet } from '@/components/team/FileTypeSheet';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { age, DocType, Filing, team, TeamFile } from '@/services/teamApi';
 
@@ -140,7 +140,7 @@ export default function DocumentsScreen() {
                     <Ionicons name="alert-circle-outline" size={22} color={colors.danger} />
                     <Text style={[styles.noticeText, { color: colors.text }]}>{error}</Text>
                     <TouchableOpacity onPress={() => { setLoading(true); load(filter, query); }}>
-                        <Text style={{ color: colors.primary, fontWeight: '800' }}>Retry</Text>
+                        <Text style={{ color: colors.primary, fontFamily: manrope('w800') }}>Retry</Text>
                     </TouchableOpacity>
                 </View>
             ) : loading && !files.length ? (
@@ -221,8 +221,8 @@ const styles = StyleSheet.create({
     searchInput: { flex: 1, fontSize: 14, paddingVertical: 0 },
     chips: { gap: 8, paddingBottom: 4 },
     chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
-    chipText: { fontSize: 12, fontWeight: '700' },
-    chipCount: { fontSize: 12, fontWeight: '800', opacity: 0.6 },
+    chipText: { fontSize: 12, fontFamily: manrope('w700') },
+    chipCount: { fontSize: 12, fontFamily: manrope('w800'), opacity: 0.6 },
     list: { paddingHorizontal: 16, paddingTop: 12, gap: 12, paddingBottom: 40 },
     row: {
         flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, borderLeftWidth: 4,
@@ -230,14 +230,14 @@ const styles = StyleSheet.create({
         shadowColor: '#1F2421', shadowOpacity: 0.05, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1,
     },
     icon: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-    type: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.66 },
-    facts: { fontSize: 14, fontWeight: '700' },
-    meta: { fontSize: 12, fontWeight: '500' },
+    type: { fontSize: 11, fontFamily: manrope('w800'), textTransform: 'uppercase', letterSpacing: 0.66 },
+    facts: { fontSize: 14, fontFamily: manrope('w700') },
+    meta: { fontSize: 12, fontFamily: manrope('w500') },
     small: { fontSize: 11 },
     fileBtn: { borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
-    fileBtnText: { fontSize: 11, fontWeight: '700' },
+    fileBtnText: { fontSize: 11, fontFamily: manrope('w700') },
     empty: { alignItems: 'center', gap: 10, marginTop: 60 },
-    emptyText: { fontSize: 14, fontWeight: '600' },
+    emptyText: { fontSize: 14, fontFamily: manrope('w600') },
     notice: { flexDirection: 'row', alignItems: 'center', gap: 10, margin: 14, padding: 14, borderWidth: 1, borderRadius: Radius.md },
-    noticeText: { flex: 1, fontSize: 14, fontWeight: '600' },
+    noticeText: { flex: 1, fontSize: 14, fontFamily: manrope('w600') },
 });

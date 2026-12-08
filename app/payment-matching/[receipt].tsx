@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { dmy, inr } from '@/components/orders/format';
 import { SectionCard } from '@/components/ui/Midnight';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Colors, Radius, toneFor } from '@/constants/theme';
+import { Colors, Radius, toneFor, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { CONFIDENCE, Match, RULE_LABEL, decide, findMatch, loadRecon } from '@/services/reconApi';
 
@@ -149,7 +149,7 @@ export default function PaymentMatchScreen() {
                             </Text>
                             {!!d.note && <Text style={[styles.why, { color: colors.text }]}>“{d.note}”</Text>}
                             {!d.current && (
-                                <Text style={[styles.why, { color: toneFor(theme, '#D99A14'), fontWeight: '800' }]}>
+                                <Text style={[styles.why, { color: toneFor(theme, '#D99A14'), fontFamily: manrope('w800') }]}>
                                     The proposal has changed since then. Please decide again.
                                 </Text>
                             )}
@@ -197,20 +197,20 @@ const styles = StyleSheet.create({
     center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
     pad: { padding: 16, paddingBottom: 80, gap: 14 },
     line: { flexDirection: 'row', gap: 10, paddingVertical: 3 },
-    lineKey: { width: 82, fontSize: 12, fontWeight: '700' },
-    lineValue: { flex: 1, fontSize: 13, fontWeight: '700' },
+    lineKey: { width: 82, fontSize: 12, fontFamily: manrope('w700') },
+    lineValue: { flex: 1, fontSize: 13, fontFamily: manrope('w700') },
     link: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
-    linkText: { fontSize: 12.5, fontWeight: '800' },
-    rule: { fontSize: 14, fontWeight: '800' },
-    why: { fontSize: 12, fontWeight: '500', lineHeight: 17 },
+    linkText: { fontSize: 12.5, fontFamily: manrope('w800') },
+    rule: { fontSize: 14, fontFamily: manrope('w800') },
+    why: { fontSize: 12, fontFamily: manrope('w500'), lineHeight: 17 },
     pill: { borderRadius: Radius.pill, paddingHorizontal: 9, paddingVertical: 3 },
-    pillText: { fontSize: 10.5, fontWeight: '800' },
+    pillText: { fontSize: 10.5, fontFamily: manrope('w800') },
     bill: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 10 },
-    billNo: { fontSize: 13.5, fontWeight: '800' },
+    billNo: { fontSize: 13.5, fontFamily: manrope('w800') },
     decided: { borderWidth: 1, borderRadius: Radius.md, padding: 10, gap: 4, marginBottom: 6 },
-    decidedTitle: { fontSize: 12.5, fontWeight: '800' },
+    decidedTitle: { fontSize: 12.5, fontFamily: manrope('w800') },
     note: { borderWidth: 1, borderRadius: Radius.md, padding: 10, minHeight: 60, fontSize: 13, textAlignVertical: 'top' },
     actions: { flexDirection: 'row', gap: 10, marginVertical: 8 },
     btn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: Radius.md, paddingVertical: 12 },
-    btnText: { color: '#FFF', fontSize: 14, fontWeight: '800' },
+    btnText: { color: '#FFF', fontSize: 14, fontFamily: manrope('w800') },
 });

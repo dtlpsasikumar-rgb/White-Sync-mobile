@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Colors, Radius, Shadow, StatusColors, toneFor } from '@/constants/theme';
+import { Colors, Radius, Shadow, StatusColors, toneFor, manrope } from '@/constants/theme';
 import { useResponsive } from '../hooks/useResponsive';
 import Animated from 'react-native-reanimated';
 import { enterRow } from '@/constants/motion';
@@ -365,18 +365,18 @@ function getStyles(theme: 'light' | 'dark', { s, vs, ms }: any) {
         edge: { width: 4 },
         cardBody: { flex: 1, paddingVertical: 14, paddingHorizontal: 14, gap: 6 },
         topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-        qid: { flexShrink: 1, fontSize: 11, fontWeight: '800', color: colors.primaryVariant, letterSpacing: 0.2 },
+        qid: { flexShrink: 1, fontSize: 11, fontFamily: manrope('w800'), color: colors.primaryVariant, letterSpacing: 0.2 },
         pill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 3, borderRadius: Radius.pill, flexShrink: 1, maxWidth: '65%' },
         pillDot: { width: 6, height: 6, borderRadius: 3 },
-        pillText: { fontSize: ms(11), fontWeight: '800', flexShrink: 1 },
+        pillText: { fontSize: ms(11), fontFamily: manrope('w800'), flexShrink: 1 },
         midRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-        customerName: { fontSize: ms(15), fontWeight: '800', color: colors.text, letterSpacing: -0.2 },
-        metaText: { fontSize: 12, color: colors.textSecondary, fontWeight: '500', marginTop: 2 },
-        amountText: { fontSize: ms(16), fontWeight: '800', color: colors.text },
+        customerName: { fontSize: ms(15), fontFamily: manrope('w800'), color: colors.text, letterSpacing: -0.2 },
+        metaText: { fontSize: 12, color: colors.textSecondary, fontFamily: manrope('w500'), marginTop: 2 },
+        amountText: { fontSize: ms(16), fontFamily: manrope('w800'), color: colors.text },
         marginRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3 },
-        marginText: { fontSize: 11, fontWeight: '800' },
+        marginText: { fontSize: 11, fontFamily: manrope('w800') },
         validRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-        validText: { fontSize: 11.5, fontWeight: '700' },
-        emptyText: { color: colors.textSecondary, fontSize: 15, marginTop: 12, fontWeight: '600' },
+        validText: { fontSize: 11.5, fontFamily: manrope('w700') },
+        emptyText: { color: colors.textSecondary, fontSize: 15, marginTop: 12, fontFamily: manrope('w600') },
     });
 }

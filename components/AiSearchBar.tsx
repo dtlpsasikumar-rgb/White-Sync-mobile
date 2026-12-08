@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { CustomerSearchResults, useCustomerSearch } from '@/components/CustomerSearch';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export function AiSearchBar() {
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     input: {
         flex: 1,
         fontSize: 14.5,
-        fontWeight: '600',
+        fontFamily: manrope('w600'),
         padding: 0,
     },
     bubble: {

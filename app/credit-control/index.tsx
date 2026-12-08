@@ -13,7 +13,7 @@ import Animated from 'react-native-reanimated';
 import { dmy, inr } from '@/components/orders/format';
 import { BandStats } from '@/components/ui/Midnight';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
+import { Colors, Radius, Shadow, toneFor, manrope } from '@/constants/theme';
 import { enterRow } from '@/constants/motion';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Ageing, BUCKETS, Credit, loadCredit } from '@/services/creditApi';
@@ -131,7 +131,7 @@ export default function CreditControlScreen() {
                     <Ionicons name="alert-circle-outline" size={22} color={colors.danger} />
                     <Text style={[styles.noticeText, { color: colors.text }]}>{error}</Text>
                     <TouchableOpacity onPress={() => { setLoading(true); load(); }}>
-                        <Text style={{ color: colors.primary, fontWeight: '800' }}>Retry</Text>
+                        <Text style={{ color: colors.primary, fontFamily: manrope('w800') }}>Retry</Text>
                     </TouchableOpacity>
                 </View>
             ) : loading && !data ? (
@@ -188,18 +188,18 @@ function Row({ a, colors, theme, onPress }: { a: Ageing; colors: typeof Colors.l
                     <View style={styles.amounts}>
                         <Text style={[styles.amount, { color: colors.text }]} numberOfLines={1}>{inr(a.outstanding).replace('.00', '')}</Text>
                         {a.net_overdue > 1 ? (
-                            <Text style={[styles.meta, { color: toneFor(theme, '#E4572E'), fontWeight: '800' }]} numberOfLines={1}>
+                            <Text style={[styles.meta, { color: toneFor(theme, '#E4572E'), fontFamily: manrope('w800') }]} numberOfLines={1}>
                                 {inr(a.net_overdue).replace('.00', '')} still owed
                             </Text>
                         ) : (
-                            <Text style={[styles.meta, { color: toneFor(theme, '#2F7D5B'), fontWeight: '800' }]}>nothing overdue</Text>
+                            <Text style={[styles.meta, { color: toneFor(theme, '#2F7D5B'), fontFamily: manrope('w800') }]}>nothing overdue</Text>
                         )}
                     </View>
                 </View>
                 <FollowUpLine a={a} colors={colors} theme={theme} />
                 {(a.interest_running ?? 0) > 1 && (
                     <Text style={[styles.meta, { marginTop: 0 }]} numberOfLines={1}>
-                        Credit is costing <Text style={{ color: toneFor(theme, '#D99A14'), fontWeight: '800' }}>{inr(a.interest_running ?? 0).replace('.00', '')}</Text> in interest so far
+                        Credit is costing <Text style={{ color: toneFor(theme, '#D99A14'), fontFamily: manrope('w800') }}>{inr(a.interest_running ?? 0).replace('.00', '')}</Text> in interest so far
                     </Text>
                 )}
                 {/* How the unpaid money splits by lateness */}
@@ -235,7 +235,7 @@ function FollowUpLine({ a, colors, theme }: { a: Ageing; colors: typeof Colors.l
     return (
         <Text style={[styles.meta, { marginTop: 0 }]} numberOfLines={1}>
             {parts.map((p, i) => (
-                <Text key={p.text} style={{ color: toneFor(theme, p.hex), fontWeight: '800' }}>{i ? '  ·  ' : ''}{p.text}</Text>
+                <Text key={p.text} style={{ color: toneFor(theme, p.hex), fontFamily: manrope('w800') }}>{i ? '  ·  ' : ''}{p.text}</Text>
             ))}
         </Text>
     );
@@ -245,28 +245,28 @@ const styles = StyleSheet.create({
     container: { flex: 1 },
     top: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },
     search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, height: 44 },
-    searchInput: { flex: 1, fontSize: 14, fontWeight: '600', paddingVertical: 0 },
+    searchInput: { flex: 1, fontSize: 14, fontFamily: manrope('w600'), paddingVertical: 0 },
     matchCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: Radius.lg, padding: 12 },
     matchIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-    matchTitle: { fontSize: 14, fontWeight: '800' },
-    matchSub: { fontSize: 11.5, fontWeight: '600', marginTop: 1 },
+    matchTitle: { fontSize: 14, fontFamily: manrope('w800') },
+    matchSub: { fontSize: 11.5, fontFamily: manrope('w600'), marginTop: 1 },
     chips: { flexDirection: 'row', gap: 8 },
     chip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1, borderRadius: Radius.pill, paddingVertical: 8, paddingHorizontal: 6 },
-    chipText: { fontSize: 12, fontWeight: '800', flexShrink: 1 },
-    chipCount: { fontSize: 11, fontWeight: '700' },
+    chipText: { fontSize: 12, fontFamily: manrope('w800'), flexShrink: 1 },
+    chipCount: { fontSize: 11, fontFamily: manrope('w700') },
     list: { padding: 16, paddingBottom: 60, gap: 10 },
     row: { borderWidth: 1, borderRadius: Radius.lg, overflow: 'hidden', flexDirection: 'row' },
     edge: { width: 4 },
     rowBody: { flex: 1, padding: 14, gap: 10 },
     rowTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    customer: { fontSize: 14.5, fontWeight: '800' },
-    meta: { fontSize: 11.5, fontWeight: '600', marginTop: 2 },
+    customer: { fontSize: 14.5, fontFamily: manrope('w800') },
+    meta: { fontSize: 11.5, fontFamily: manrope('w600'), marginTop: 2 },
     amounts: { alignItems: 'flex-end', maxWidth: '45%' },
-    amount: { fontSize: 15, fontWeight: '900' },
+    amount: { fontSize: 15, fontFamily: manrope('w800') },
     bar: { flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', gap: 2 },
     notice: { margin: 16, borderWidth: 1, borderRadius: Radius.lg, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    noticeText: { flex: 1, fontSize: 13, fontWeight: '600' },
+    noticeText: { flex: 1, fontSize: 13, fontFamily: manrope('w600') },
     empty: { alignItems: 'center', gap: 10, paddingTop: 50 },
-    emptyText: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
-    footer: { textAlign: 'center', fontSize: 11.5, fontWeight: '600', paddingTop: 8 },
+    emptyText: { fontSize: 14, fontFamily: manrope('w600'), textAlign: 'center' },
+    footer: { textAlign: 'center', fontSize: 11.5, fontFamily: manrope('w600'), paddingTop: 8 },
 });

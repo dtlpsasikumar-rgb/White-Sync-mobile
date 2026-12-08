@@ -5,7 +5,7 @@ import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { Customer, getEnabledCustomerNames } from '@/services/frappeSearch';
@@ -327,20 +327,20 @@ const styles = StyleSheet.create({
     container: { flex: 1 },
     headerActions: { flexDirection: 'row', gap: 8 },
     fyBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.2)', justifyContent: 'center' },
-    fyBtnText: { color: '#FFF', fontWeight: '800', fontSize: 13 },
+    fyBtnText: { color: '#FFF', fontFamily: manrope('w800'), fontSize: 13 },
     fyOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', justifyContent: 'center', alignItems: 'center' },
     fyMenu: { width: 240, borderRadius: Radius.md, borderWidth: 1, padding: 8 },
-    fyMenuTitle: { fontSize: 12, fontWeight: '800', padding: 8, textTransform: 'uppercase' },
+    fyMenuTitle: { fontSize: 12, fontFamily: manrope('w800'), padding: 8, textTransform: 'uppercase' },
     fyOption: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12 },
-    fyOptionText: { fontSize: 15, fontWeight: '700' },
+    fyOptionText: { fontSize: 15, fontFamily: manrope('w700') },
     headerBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.2)', justifyContent: 'center', alignItems: 'center' },
     centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
-    hint: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
+    hint: { fontSize: 14, fontFamily: manrope('w600'), textAlign: 'center' },
     button: { paddingHorizontal: 24, paddingVertical: 12, borderRadius: Radius.md },
-    buttonText: { color: '#FFF', fontWeight: '800', fontSize: 14 },
+    buttonText: { color: '#FFF', fontFamily: manrope('w800'), fontSize: 14 },
     searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 4 },
-    searchInput: { flex: 1, fontSize: 15, fontWeight: '500', paddingVertical: 10 },
+    searchInput: { flex: 1, fontSize: 15, fontFamily: manrope('w500'), paddingVertical: 10 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.md, padding: 14 },
-    rowTitle: { fontSize: 15, fontWeight: '700' },
-    rowSub: { fontSize: 12, fontWeight: '500', marginTop: 2 },
+    rowTitle: { fontSize: 15, fontFamily: manrope('w700') },
+    rowSub: { fontSize: 12, fontFamily: manrope('w500'), marginTop: 2 },
 });

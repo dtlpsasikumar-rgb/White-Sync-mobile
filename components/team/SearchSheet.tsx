@@ -4,7 +4,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Colors } from '@/constants/theme';
+import { Colors, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { PickOption } from './PickerSheet';
 
@@ -51,7 +51,7 @@ export function SearchSheet({ visible, title, initial, search, onPick, onClose }
                     {results.map(o => (
                         <TouchableOpacity key={o.value} onPress={() => { onPick(o); onClose(); }}
                             style={[styles.row, { borderColor: colors.border }]}>
-                            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15 }}>{o.label}</Text>
+                            <Text style={{ color: colors.text, fontFamily: manrope('w700'), fontSize: 15 }}>{o.label}</Text>
                             {!!o.hint && <Text style={{ color: colors.textSecondary, fontSize: 12 }} numberOfLines={2}>{o.hint}</Text>}
                         </TouchableOpacity>
                     ))}
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
     sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 36 },
     head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-    title: { fontSize: 18, fontWeight: '900' },
+    title: { fontSize: 18, fontFamily: manrope('w800') },
     box: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, paddingHorizontal: 12, height: 48, marginBottom: 8 },
     input: { flex: 1, fontSize: 16 },
     row: { paddingVertical: 12, paddingHorizontal: 6, borderBottomWidth: 1, gap: 2 },

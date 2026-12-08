@@ -13,7 +13,7 @@ import Svg, { Circle, G } from 'react-native-svg';
 import * as SecureStore from 'expo-secure-store';
 
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { apiUrl } from '@/constants/config';
@@ -82,8 +82,8 @@ const DonutChart = ({ data, colors, centerText, strokeWidth = 12 }: { data: numb
                     />
                 </Svg>
                 <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', alignItems: 'center' }]}>
-                    <Text style={{ fontSize: ms(24), fontWeight: '900', color: t.text }}>0</Text>
-                    <Text style={{ fontSize: ms(10), color: t.textSecondary, fontWeight: '700', textTransform: 'uppercase' }}>Total</Text>
+                    <Text style={{ fontSize: ms(24), fontFamily: manrope('w800'), color: t.text }}>0</Text>
+                    <Text style={{ fontSize: ms(10), color: t.textSecondary, fontFamily: manrope('w700'), textTransform: 'uppercase' }}>Total</Text>
                 </View>
             </View>
         );
@@ -119,8 +119,8 @@ const DonutChart = ({ data, colors, centerText, strokeWidth = 12 }: { data: numb
                 </G>
             </Svg>
             <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', alignItems: 'center' }]}>
-                <Text style={{ fontSize: ms(28), fontWeight: '900', color: t.text }}>{centerText ?? total}</Text>
-                <Text style={{ fontSize: ms(10), color: t.textSecondary, fontWeight: '700', textTransform: 'uppercase' }}>Total Quotes</Text>
+                <Text style={{ fontSize: ms(28), fontFamily: manrope('w800'), color: t.text }}>{centerText ?? total}</Text>
+                <Text style={{ fontSize: ms(10), color: t.textSecondary, fontFamily: manrope('w700'), textTransform: 'uppercase' }}>Total Quotes</Text>
             </View>
         </View>
     );
@@ -342,22 +342,22 @@ function getStyles(theme: 'light' | 'dark', { s, vs, ms }: any) {
         kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: s(16), paddingBottom: s(16), gap: s(16) },
         donutCard: { margin: s(16), backgroundColor: colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: colors.border, padding: ms(24), ...Shadow.card(theme) },
         donutHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: vs(24) },
-        donutTitle: { fontSize: ms(20), fontWeight: '900', color: colors.text },
+        donutTitle: { fontSize: ms(20), fontFamily: manrope('w800'), color: colors.text },
         donutSubtitle: { fontSize: ms(12), color: colors.textSecondary, marginTop: vs(2) },
         chartWrapper: { alignItems: 'center', marginBottom: vs(24) },
         donutStatsRow: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: vs(20) },
         donutStat: { flex: 1, alignItems: 'center', minWidth: 0, paddingHorizontal: s(4) },
         donutStatBorder: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.border },
-        donutStatValue: { fontSize: ms(16), fontWeight: '900', color: colors.text },
-        donutStatLabel: { fontSize: ms(10), color: colors.textSecondary, marginTop: vs(4), fontWeight: '700' },
+        donutStatValue: { fontSize: ms(16), fontFamily: manrope('w800'), color: colors.text },
+        donutStatLabel: { fontSize: ms(10), color: colors.textSecondary, marginTop: vs(4), fontFamily: manrope('w700') },
         metricsContainer: { padding: s(16), gap: vs(12) },
         metricCard: { flexDirection: 'row', alignItems: 'center', padding: ms(16), borderRadius: Radius.lg, gap: s(16) },
         metricIcon: { width: ms(40), height: ms(40), borderRadius: Radius.md, justifyContent: 'center', alignItems: 'center' },
-        metricLabel: { fontSize: ms(12), color: colors.textSecondary, fontWeight: '700' },
-        metricValue: { fontSize: ms(18), fontWeight: '900' },
+        metricLabel: { fontSize: ms(12), color: colors.textSecondary, fontFamily: manrope('w700') },
+        metricValue: { fontSize: ms(18), fontFamily: manrope('w800') },
         errorState: { alignItems: 'center', paddingVertical: vs(50), gap: 12, paddingHorizontal: s(24) },
-        errorText: { fontSize: ms(13), fontWeight: '600', textAlign: 'center' },
+        errorText: { fontSize: ms(13), fontFamily: manrope('w600'), textAlign: 'center' },
         retryBtn: { paddingHorizontal: s(16), paddingVertical: vs(8), borderRadius: ms(999), marginTop: vs(4) },
-        retryText: { fontSize: ms(12), fontWeight: '700' },
+        retryText: { fontSize: ms(12), fontFamily: manrope('w700') },
     });
 }

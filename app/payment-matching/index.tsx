@@ -13,7 +13,7 @@ import Animated from 'react-native-reanimated';
 import { dmy, inr } from '@/components/orders/format';
 import { BandStats } from '@/components/ui/Midnight';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
+import { Colors, Radius, Shadow, toneFor, manrope } from '@/constants/theme';
 import { enterRow } from '@/constants/motion';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { CONFIDENCE, Confidence, Match, Reconciliation, loadRecon } from '@/services/reconApi';
@@ -92,7 +92,7 @@ export default function PaymentMatchingScreen() {
                     <Ionicons name="alert-circle-outline" size={22} color={colors.danger} />
                     <Text style={[styles.noticeText, { color: colors.text }]}>{error}</Text>
                     <TouchableOpacity onPress={() => { setLoading(true); load(); }}>
-                        <Text style={{ color: colors.primary, fontWeight: '800' }}>Retry</Text>
+                        <Text style={{ color: colors.primary, fontFamily: manrope('w800') }}>Retry</Text>
                     </TouchableOpacity>
                 </View>
             ) : loading && !data ? (
@@ -212,31 +212,31 @@ const styles = StyleSheet.create({
     container: { flex: 1 },
     top: { paddingHorizontal: 16, paddingTop: 12, gap: 8 },
     search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, height: 44 },
-    searchInput: { flex: 1, fontSize: 14, fontWeight: '600', paddingVertical: 0 },
+    searchInput: { flex: 1, fontSize: 14, fontFamily: manrope('w600'), paddingVertical: 0 },
     chips: { flexDirection: 'row', gap: 8 },
     chip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1, borderRadius: Radius.pill, paddingVertical: 8, paddingHorizontal: 6 },
-    chipText: { fontSize: 12, fontWeight: '800', flexShrink: 1 },
-    chipCount: { fontSize: 11, fontWeight: '700' },
-    hint: { fontSize: 11.5, fontWeight: '600' },
+    chipText: { fontSize: 12, fontFamily: manrope('w800'), flexShrink: 1 },
+    chipCount: { fontSize: 11, fontFamily: manrope('w700') },
+    hint: { fontSize: 11.5, fontFamily: manrope('w600') },
     list: { padding: 16, paddingBottom: 60, gap: 10 },
     row: { borderWidth: 1, borderRadius: Radius.lg, overflow: 'hidden', flexDirection: 'row' },
     edge: { width: 4 },
     rowBody: { flex: 1, padding: 14, gap: 8 },
     rowTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    customer: { fontSize: 14.5, fontWeight: '800' },
-    meta: { fontSize: 11.5, fontWeight: '600', marginTop: 2 },
-    amount: { fontSize: 15, fontWeight: '900', maxWidth: '38%' },
-    why: { fontSize: 12, fontWeight: '500', lineHeight: 17 },
+    customer: { fontSize: 14.5, fontFamily: manrope('w800') },
+    meta: { fontSize: 11.5, fontFamily: manrope('w600'), marginTop: 2 },
+    amount: { fontSize: 15, fontFamily: manrope('w800'), maxWidth: '38%' },
+    why: { fontSize: 12, fontFamily: manrope('w500'), lineHeight: 17 },
     tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     pill: { borderRadius: Radius.pill, paddingHorizontal: 9, paddingVertical: 3 },
-    pillText: { fontSize: 10.5, fontWeight: '800' },
+    pillText: { fontSize: 10.5, fontFamily: manrope('w800') },
     notice: { margin: 16, borderWidth: 1, borderRadius: Radius.lg, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    noticeText: { flex: 1, fontSize: 13, fontWeight: '600' },
+    noticeText: { flex: 1, fontSize: 13, fontFamily: manrope('w600') },
     empty: { alignItems: 'center', gap: 10, paddingTop: 50 },
-    emptyText: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
+    emptyText: { fontSize: 14, fontFamily: manrope('w600'), textAlign: 'center' },
     noMatch: { borderWidth: 1, borderRadius: Radius.lg, padding: 14, gap: 6, marginTop: 6 },
-    noMatchTitle: { fontSize: 13.5, fontWeight: '800' },
+    noMatchTitle: { fontSize: 13.5, fontFamily: manrope('w800') },
     noMatchRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-    noMatchLabel: { flex: 1, fontSize: 12, fontWeight: '600' },
-    noMatchCount: { fontSize: 13, fontWeight: '800' },
+    noMatchLabel: { flex: 1, fontSize: 12, fontFamily: manrope('w600') },
+    noMatchCount: { fontSize: 13, fontFamily: manrope('w800') },
 });

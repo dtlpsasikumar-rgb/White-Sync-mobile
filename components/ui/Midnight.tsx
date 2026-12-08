@@ -8,7 +8,7 @@ import React from 'react';
 import { StyleProp, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 const INK2 = '#2A302C';
@@ -160,8 +160,8 @@ const styles = StyleSheet.create({
     stats: { flexDirection: 'row', gap: 10 },
     stat: { backgroundColor: INK2, borderRadius: 16, padding: 12, minWidth: 0 },
     statCompact: { padding: 10, borderRadius: 14 },
-    statLabel: { fontSize: 11, fontWeight: '600', color: ON_INK_MUTED },
-    statValue: { fontSize: 22, fontWeight: '800', marginTop: 4, letterSpacing: -0.3 },
+    statLabel: { fontSize: 11, fontFamily: manrope('w600'), color: ON_INK_MUTED },
+    statValue: { fontSize: 22, fontFamily: manrope('w800'), marginTop: 4, letterSpacing: -0.3 },
     statNote: { fontSize: 10.5, color: ON_INK_MUTED, marginTop: 2 },
 
     steps: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -169,23 +169,23 @@ const styles = StyleSheet.create({
     stepDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: INK2, alignItems: 'center', justifyContent: 'center' },
     stepDotOn: { backgroundColor: '#E4572E' },
     stepDotDone: { backgroundColor: '#2F7D5B' },
-    stepNum: { fontSize: 11, fontWeight: '800', color: ON_INK_MUTED },
-    stepText: { fontSize: 11.5, fontWeight: '700', color: ON_INK_MUTED },
+    stepNum: { fontSize: 11, fontFamily: manrope('w800'), color: ON_INK_MUTED },
+    stepText: { fontSize: 11.5, fontFamily: manrope('w700'), color: ON_INK_MUTED },
     stepLine: { flex: 1, height: 2, borderRadius: 1, backgroundColor: INK3 },
 
     bandChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
     bandChip: { backgroundColor: INK2, borderRadius: Radius.pill, paddingHorizontal: 11, paddingVertical: 6 },
-    bandChipText: { color: ON_INK, fontSize: 11.5, fontWeight: '700' },
+    bandChipText: { color: ON_INK, fontSize: 11.5, fontFamily: manrope('w700') },
 
     tile: { backgroundColor: '#1F2421', alignItems: 'center', justifyContent: 'center' },
-    tileText: { color: '#FFF', fontWeight: '800', fontSize: 14 },
+    tileText: { color: '#FFF', fontFamily: manrope('w800'), fontSize: 14 },
 
     card: { borderRadius: Radius.lg, borderWidth: 1, padding: 16, gap: 12 },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    cardTitle: { fontSize: 15, fontWeight: '800' },
-    cardSub: { fontSize: 12, marginTop: 1, fontWeight: '500' },
+    cardTitle: { fontSize: 15, fontFamily: manrope('w800') },
+    cardSub: { fontSize: 12, marginTop: 1, fontFamily: manrope('w500') },
 
     pill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: Radius.pill, alignSelf: 'flex-start' },
     pillDot: { width: 6, height: 6, borderRadius: 3 },
-    pillText: { fontSize: 11, fontWeight: '800' },
+    pillText: { fontSize: 11, fontFamily: manrope('w800') },
 });

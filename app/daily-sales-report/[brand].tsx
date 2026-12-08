@@ -4,7 +4,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-rou
 import { Ionicons } from '@expo/vector-icons';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { DailySummaryRow, brandLabel, getDailySummary } from '@/services/dailySalesReportApi';
@@ -122,25 +122,25 @@ function getStyles({ s, vs, ms }: { s: (n: number) => number; vs: (n: number) =>
         container: { flex: 1 },
 
         emptyState: { alignItems: 'center', paddingTop: vs(80), gap: 12, paddingHorizontal: s(24) },
-        emptyText: { fontSize: ms(13), fontWeight: '600', textAlign: 'center' },
+        emptyText: { fontSize: ms(13), fontFamily: manrope('w600'), textAlign: 'center' },
 
         scrollContent: { padding: 18, paddingBottom: 40 },
 
         statCard: { borderWidth: 1, borderRadius: Radius.lg, padding: ms(16), marginBottom: vs(12) },
         statTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-        statLabel: { fontSize: ms(11), fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase' },
+        statLabel: { fontSize: ms(11), fontFamily: manrope('w700'), letterSpacing: 0.6, textTransform: 'uppercase' },
         statIconCircle: { width: ms(32), height: ms(32), borderRadius: 999, justifyContent: 'center', alignItems: 'center' },
-        statValue: { fontSize: ms(24), fontWeight: '800', marginTop: vs(12), marginBottom: 4 },
-        statCaption: { fontSize: ms(12.5), fontWeight: '600' },
+        statValue: { fontSize: ms(24), fontFamily: manrope('w800'), marginTop: vs(12), marginBottom: 4 },
+        statCaption: { fontSize: ms(12.5), fontFamily: manrope('w600') },
 
         sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: Radius.md, padding: ms(11), marginTop: vs(20) },
-        sectionHeaderText: { fontSize: ms(13.5), fontWeight: '800' },
+        sectionHeaderText: { fontSize: ms(13.5), fontFamily: manrope('w800') },
 
         breakdownList: { borderWidth: 1, borderTopWidth: 0, borderBottomLeftRadius: Radius.lg, borderBottomRightRadius: Radius.lg, overflow: 'hidden' },
         bRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: ms(14) },
-        bRowLabel: { fontSize: ms(12.5), fontWeight: '800', letterSpacing: 0.3, marginBottom: 2 },
-        bRowCaption: { fontSize: ms(11.5), fontWeight: '600' },
-        bRowValue: { fontSize: ms(16), fontWeight: '800' },
+        bRowLabel: { fontSize: ms(12.5), fontFamily: manrope('w800'), letterSpacing: 0.3, marginBottom: 2 },
+        bRowCaption: { fontSize: ms(11.5), fontFamily: manrope('w600') },
+        bRowValue: { fontSize: ms(16), fontFamily: manrope('w800') },
 
     });
 }

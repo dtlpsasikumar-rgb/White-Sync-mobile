@@ -8,7 +8,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Colors, StatusColors } from '@/constants/theme';
+import { Colors, StatusColors, manrope } from '@/constants/theme';
 import type { OrderStatus } from '@/services/teamApi';
 
 const STEPS: { key: OrderStatus; label: string }[] = [
@@ -44,5 +44,5 @@ const styles = StyleSheet.create({
     steps: { flexDirection: 'row', justifyContent: 'space-between' },
     step: { alignItems: 'center', gap: 6, flex: 1 },
     dot: { width: 26, height: 26, borderRadius: 13, justifyContent: 'center', alignItems: 'center' },
-    stepText: { fontSize: 10.5, fontWeight: '700', textAlign: 'center' },
+    stepText: { fontSize: 10.5, fontFamily: manrope('w700'), textAlign: 'center' },
 });

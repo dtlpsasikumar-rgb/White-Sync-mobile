@@ -10,7 +10,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useResponsive } from '@/hooks/useResponsive';
 
@@ -76,10 +76,10 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     title: {
-        fontWeight: '900',
+        fontFamily: manrope('w800'),
     },
     subtitle: {
-        fontWeight: '500',
+        fontFamily: manrope('w500'),
         marginTop: 2,
     },
     action: {
@@ -88,6 +88,6 @@ const styles = StyleSheet.create({
         gap: 2,
     },
     actionText: {
-        fontWeight: '800',
+        fontFamily: manrope('w800'),
     },
 });

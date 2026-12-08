@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { apiPost } from '@/utils/api';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
+import { Colors, Radius, Shadow, toneFor, manrope } from '@/constants/theme';
 import { API_BASE_URL, apiUrl } from '@/constants/config';
 import { useResponsive } from '@/hooks/useResponsive';
 import Animated from 'react-native-reanimated';
@@ -173,7 +173,7 @@ export default function SalesOrderList({ filter = 'All', searchQuery = '', scrol
                             {fileCount ? (
                                 <>
                                     <Ionicons name="attach" size={13} color={colors.primaryVariant} />
-                                    <Text style={[styles.metaText, { color: colors.primaryVariant, fontWeight: '700' }]}>
+                                    <Text style={[styles.metaText, { color: colors.primaryVariant, fontFamily: manrope('w700') }]}>
                                         {fileCount} file{fileCount === 1 ? '' : 's'}
                                     </Text>
                                 </>
@@ -248,14 +248,14 @@ function getStyles(theme: 'light' | 'dark', { s, vs, ms }: any) {
         },
         edge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
         avatar: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-        avatarText: { color: '#FFF', fontWeight: '800', fontSize: 13 },
-        customerName: { fontSize: ms(14.5), fontWeight: '800', color: colors.text },
+        avatarText: { color: '#FFF', fontFamily: manrope('w800'), fontSize: 13 },
+        customerName: { fontSize: ms(14.5), fontFamily: manrope('w800'), color: colors.text },
         metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-        metaText: { fontSize: 11.5, color: colors.textSecondary, fontWeight: '500', marginTop: 1 },
+        metaText: { fontSize: 11.5, color: colors.textSecondary, fontFamily: manrope('w500'), marginTop: 1 },
         right: { alignItems: 'flex-end', gap: 6, maxWidth: '38%' },
-        amountText: { fontSize: ms(15), fontWeight: '800', color: colors.text },
+        amountText: { fontSize: ms(15), fontFamily: manrope('w800'), color: colors.text },
         pill: { borderRadius: Radius.pill, paddingHorizontal: 9, paddingVertical: 3 },
-        pillText: { fontSize: 10.5, fontWeight: '800' },
-        emptyText: { marginTop: 16, fontSize: 16, fontWeight: '600', color: colors.textSecondary },
+        pillText: { fontSize: 10.5, fontFamily: manrope('w800') },
+        emptyText: { marginTop: 16, fontSize: 16, fontFamily: manrope('w600'), color: colors.textSecondary },
     });
 }

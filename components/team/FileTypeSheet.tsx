@@ -16,7 +16,7 @@ import { ActivityIndicator, Alert, Image, Platform, Pressable, StyleSheet, Text,
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { SalesInvoiceHit, searchCustomers, searchSalesInvoices, searchSuppliers } from '@/services/frappeSearch';
 import { DocField, DocType, FileRead, Filing, PickedFile, team } from '@/services/teamApi';
@@ -502,32 +502,32 @@ function DateInput({ value, onChange, colors, input }: {
 }
 
 const styles = StyleSheet.create({
-    label: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.66, marginBottom: 6 },
+    label: { fontSize: 11, fontFamily: manrope('w800'), textTransform: 'uppercase', letterSpacing: 0.66, marginBottom: 6 },
     types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     type: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 8 },
-    typeText: { fontSize: 12.5, fontWeight: '700' },
+    typeText: { fontSize: 12.5, fontFamily: manrope('w700') },
     field: { gap: 0 },
     row: { flexDirection: 'row', alignItems: 'center' },
     input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, minHeight: 46 },
     long: { minHeight: 90 },
-    rupee: { fontSize: 16, fontWeight: '800', marginRight: 8 },
+    rupee: { fontSize: 16, fontFamily: manrope('w800'), marginRight: 8 },
     dateBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
     picked: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderWidth: 1.5, borderRadius: Radius.md, paddingHorizontal: 14, minHeight: 46, paddingVertical: 10 },
-    pickedText: { flex: 1, fontSize: 14, fontWeight: '800' },
+    pickedText: { flex: 1, fontSize: 14, fontFamily: manrope('w800') },
     result: { paddingVertical: 10, paddingHorizontal: 4, borderBottomWidth: StyleSheet.hairlineWidth },
-    resultText: { fontSize: 14, fontWeight: '600' },
-    hint: { fontSize: 12, fontWeight: '600' },
+    resultText: { fontSize: 14, fontFamily: manrope('w600') },
+    hint: { fontSize: 12, fontFamily: manrope('w600') },
     note: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, padding: 10 },
-    noteText: { flex: 1, fontSize: 12.5, fontWeight: '600' },
+    noteText: { flex: 1, fontSize: 12.5, fontFamily: manrope('w600') },
     read: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, padding: 10, marginTop: 8 },
-    retry: { fontSize: 12.5, fontWeight: '800' },
+    retry: { fontSize: 12.5, fontFamily: manrope('w800') },
     sources: { flexDirection: 'row', gap: 10 },
     source: { flex: 1, height: 72, alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 16 },
-    sourceText: { fontSize: 12, fontWeight: '800' },
+    sourceText: { fontSize: 12, fontFamily: manrope('w800') },
     fileRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: Radius.md, padding: 8 },
     thumb: { width: 40, height: 40, borderRadius: 8 },
     pdf: { backgroundColor: '#E4572E', justifyContent: 'center', alignItems: 'center' },
-    fileName: { flex: 1, fontSize: 14, fontWeight: '700' },
+    fileName: { flex: 1, fontSize: 14, fontFamily: manrope('w700') },
     save: { borderRadius: 16, height: 52, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-    saveText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
+    saveText: { color: '#FFF', fontSize: 15, fontFamily: manrope('w800') },
 });

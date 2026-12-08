@@ -8,7 +8,7 @@ import * as Sharing from 'expo-sharing';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors, Radius, Shadow } from '@/constants/theme';
+import { Colors, Radius, Shadow, manrope } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { FloatingNotifications } from '@/modules/floating-notifications';
 import { localTodayIso } from '@/services/customerStatements';
@@ -213,7 +213,7 @@ export default function PaymentDetailsScreen() {
                                     style={[styles.option, { borderBottomColor: colors.border }]}
                                     onPress={() => { setCustomer(o); setPickerOpen(false); }}
                                 >
-                                    <Text style={[styles.optionText, { color: colors.text, fontWeight: o === customer ? '800' : '600' }]}>{o}</Text>
+                                    <Text style={[styles.optionText, { color: colors.text, fontFamily: manrope(o === customer ? 'w800' : 'w600') }]}>{o}</Text>
                                 </TouchableOpacity>
                             ))}
                         </ScrollView>
@@ -262,9 +262,9 @@ const styles = StyleSheet.create({
     pad: { padding: 16, gap: 10 },
     headerActions: { flexDirection: 'row', gap: 8 },
     headerBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.2)', justifyContent: 'center', alignItems: 'center' },
-    label: { fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 4 },
+    label: { fontSize: 12, fontFamily: manrope('w800'), textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 4 },
     searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 14 },
-    searchInput: { flex: 1, fontSize: 15, fontWeight: '600', paddingVertical: 12 },
+    searchInput: { flex: 1, fontSize: 15, fontFamily: manrope('w600'), paddingVertical: 12 },
     menu: { borderWidth: 1, borderRadius: Radius.md, overflow: 'hidden' },
     option: { paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1 },
     optionText: { fontSize: 14 },
@@ -272,11 +272,11 @@ const styles = StyleSheet.create({
     dateField: { flex: 1, gap: 4 },
     dateBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 12 },
     arrowBtn: { width: 36, height: 44, justifyContent: 'center', alignItems: 'center' },
-    dateText: { flex: 1, fontSize: 14, fontWeight: '700' },
-    sub: { fontSize: 12, fontWeight: '600' },
+    dateText: { flex: 1, fontSize: 14, fontFamily: manrope('w700') },
+    sub: { fontSize: 12, fontFamily: manrope('w600') },
     card: { borderWidth: 1, borderRadius: Radius.md, padding: 12, gap: 4 },
     cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-    vch: { fontSize: 12, fontWeight: '700', flexShrink: 1 },
-    particulars: { fontSize: 14, fontWeight: '700' },
-    amount: { fontSize: 15, fontWeight: '800' },
+    vch: { fontSize: 12, fontFamily: manrope('w700'), flexShrink: 1 },
+    particulars: { fontSize: 14, fontFamily: manrope('w700') },
+    amount: { fontSize: 15, fontFamily: manrope('w800') },
 });
