@@ -79,6 +79,7 @@ export default function CreditControlScreen() {
                     { label: 'Outstanding', value: t ? inr(t.outstanding).replace('.00', '') : '—', flex: 1.2 },
                     { label: 'Overdue', value: t ? inr(t.overdue).replace('.00', '') : '—', color: colors.amber, flex: 1.2 },
                     { label: 'Still owed', value: t ? inr(t.net_overdue).replace('.00', '') : '—', color: '#F07A55', flex: 1.2 },
+                    { label: 'Interest', value: t?.interest_running !== undefined ? inr(t.interest_running).replace('.00', '') : '—', color: colors.amber, flex: 1 },
                 ]} />
             </ScreenHeader>
 
@@ -196,6 +197,11 @@ function Row({ a, colors, theme, onPress }: { a: Ageing; colors: typeof Colors.l
                     </View>
                 </View>
                 <FollowUpLine a={a} colors={colors} theme={theme} />
+                {(a.interest_running ?? 0) > 1 && (
+                    <Text style={[styles.meta, { marginTop: 0 }]} numberOfLines={1}>
+                        Credit is costing <Text style={{ color: toneFor(theme, '#D99A14'), fontWeight: '800' }}>{inr(a.interest_running ?? 0).replace('.00', '')}</Text> in interest so far
+                    </Text>
+                )}
                 {/* How the unpaid money splits by lateness */}
                 <View style={styles.bar}>
                     {BUCKETS.map(b => {

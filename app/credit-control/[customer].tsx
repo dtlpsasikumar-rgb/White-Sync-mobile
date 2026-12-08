@@ -130,6 +130,16 @@ export default function CreditCustomerScreen() {
                                     </Text>
                                 </View>
                             )}
+                            {(row.interest_running ?? 0) > 1 || (row.interest_booked ?? 0) > 1 ? (
+                                <View style={[styles.credit, { backgroundColor: toneFor(theme, '#D99A14') + '1A', borderColor: toneFor(theme, '#D99A14') + '55' }]}>
+                                    <Ionicons name="trending-up" size={16} color={toneFor(theme, '#D99A14')} />
+                                    <Text style={[styles.creditText, { color: colors.text }]}>
+                                        Unpaid bills have cost {inr(row.interest_running ?? 0)} in interest so far
+                                        {(row.interest_booked ?? 0) > 1 ? `; ${inr(row.interest_booked ?? 0)} was already booked on bills they paid` : ''}.
+                                        Interest = sales × ROI × days charged ÷ 365; the credit period, less transit time, is free.
+                                    </Text>
+                                </View>
+                            ) : null}
                         </SectionCard>
                     )}
 
@@ -144,6 +154,11 @@ export default function CreditCustomerScreen() {
                                         <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
                                             {dmy(i.posting_date)} · due {dmy(i.due_date || i.posting_date)}
                                         </Text>
+                                        {i.interest && i.interest.interest > 0 && (
+                                            <Text style={[styles.meta, { color: toneFor(theme, '#D99A14'), fontWeight: '800' }]} numberOfLines={2}>
+                                                Interest so far {inr(i.interest.interest)} · {i.interest.effective_days} of {i.interest.days} days charged @ {i.interest.roi}%
+                                            </Text>
+                                        )}
                                     </View>
                                     <View style={{ alignItems: 'flex-end', gap: 4 }}>
                                         <Text style={[styles.billAmount, { color: colors.text }]}>{inr(i.outstanding)}</Text>

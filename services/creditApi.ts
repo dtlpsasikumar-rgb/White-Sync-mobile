@@ -37,6 +37,23 @@ export interface Ageing {
     oldest_days_overdue: number;
     /** What has been done about it; null when nobody has chased this customer. */
     follow_up?: FollowUpState | null;
+    /** Interest so far on the unpaid bills (sales × ROI × chargeable days ÷ 365). Absent from an older SmartOps. */
+    interest_running?: number;
+    /** Interest already booked on bills paid since Credit Control began. */
+    interest_booked?: number;
+}
+
+/** One bill's interest with every number it was worked from. */
+export interface InvoiceInterest {
+    total_sales: number;
+    roi: number;
+    allowed_credit_days: number;
+    transit_days: number;
+    /** Invoice date to today (the bill is unpaid). */
+    days: number;
+    /** Days charged: after the credit period, less transit time, which is free. */
+    effective_days: number;
+    interest: number;
 }
 
 export interface Credit {
@@ -56,6 +73,8 @@ export interface ChaserInvoice {
     due_date: string | null;
     outstanding: number;
     days_overdue: number;
+    /** null where ERPNext holds no Incentive Calculation line for the bill; absent on an older SmartOps. */
+    interest?: InvoiceInterest | null;
 }
 
 export interface Chaser {
