@@ -94,6 +94,20 @@ export default function CreditControlScreen() {
                         </TouchableOpacity>
                     )}
                 </View>
+                {/* Everyone's incentive at risk -- not narrowed to your own customers. */}
+                <TouchableOpacity activeOpacity={0.85} onPress={() => router.push('/credit-control/incentive-risk' as any)}
+                    style={[styles.matchCard, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                    <View style={[styles.matchIcon, { backgroundColor: colors.ink }]}>
+                        <Ionicons name="hourglass" size={18} color="#F2B134" />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={[styles.matchTitle, { color: colors.text }]}>Incentive risk</Text>
+                        <Text style={[styles.matchSub, { color: colors.textSecondary }]} numberOfLines={1}>
+                            Unpaid invoices where the incentive is slipping away
+                        </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+                </TouchableOpacity>
                 {/* Matching payments to bills is accounts work: not offered to salespeople. */}
                 {data?.scope === 'all' && (
                     <TouchableOpacity activeOpacity={0.85} onPress={() => router.push('/payment-matching' as any)}
