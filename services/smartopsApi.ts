@@ -57,7 +57,8 @@ export interface InvoiceSummary {
 
 /** A tool's own structured result, when the tool is one of the `crm.customer.*` reads.
  * Other tools carry other shapes in `detail`; only the ones the chat screen renders as
- * real cards are typed. */
+ * real cards are typed. The `incentive.*` tools' results are read by
+ * `components/IncentiveCards.tsx`, which checks their shape itself. */
 export interface ChatStepDetail {
     quotes?: QuoteSummary[];
     invoices?: InvoiceSummary[];
