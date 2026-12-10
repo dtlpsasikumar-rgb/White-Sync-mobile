@@ -81,8 +81,8 @@ TaskManager.defineTask(BACKGROUND_NOTIFICATION_TASK, async ({ data, error }: any
 
         if (notification) {
             const content = notification.request?.content ?? (notification as any);
-            title = content?.title;
-            body = content?.body;
+            title = content?.title ?? undefined;
+            body = content?.body ?? undefined;
             customData = stringData(content?.data ?? {});
         } else if (rawData) {
             let payload: Record<string, any> = {};
@@ -116,7 +116,7 @@ TaskManager.defineTask(BACKGROUND_NOTIFICATION_TASK, async ({ data, error }: any
                 data: customData,
                 android: {
                     channelId: 'quotation-alerts',
-                    importance: mod.AndroidImportance.MAX,
+                    importance: mod.AndroidImportance.HIGH,
                     pressAction: {
                         id: 'default',
                     },
@@ -133,7 +133,6 @@ TaskManager.defineTask(BACKGROUND_NOTIFICATION_TASK, async ({ data, error }: any
                             pressAction: {
                                 id: 'dismiss',
                             },
-                            destructive: true,
                         },
                     ],
                     fullScreenAction: {

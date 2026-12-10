@@ -26,7 +26,9 @@ export const notifeeService = {
         try {
             const permission = await mod.default.requestPermission();
             console.log('[NotifeeService] Permission result:', permission);
-            return permission.granted;
+            // Notifee reports `authorizationStatus`; there is no `granted` field, so the old
+            // check was always undefined and this always answered "no".
+            return permission.authorizationStatus >= mod.AuthorizationStatus.AUTHORIZED;
         } catch (error) {
             console.error('[NotifeeService] Failed to request permission:', error);
             return false;
@@ -40,7 +42,7 @@ export const notifeeService = {
             await mod.default.createChannel({
                 id: 'quotation-alerts',
                 name: 'Quotation Alerts',
-                importance: mod.AndroidImportance.MAX,
+                importance: mod.AndroidImportance.HIGH,
                 sound: 'default',
                 vibration: true,
                 lights: true,
@@ -63,14 +65,14 @@ export const notifeeService = {
         try {
             const permission = await mod.default.requestPermission();
 
-            if (permission.granted) {
+            if (permission.authorizationStatus >= mod.AuthorizationStatus.AUTHORIZED) {
                 const notificationId = await mod.default.displayNotification({
                     title,
                     body,
                     data,
                     android: {
                         channelId: 'quotation-alerts',
-                        importance: mod.AndroidImportance.MAX,
+                        importance: mod.AndroidImportance.HIGH,
                         pressAction: {
                             id: 'default',
                         },
@@ -87,7 +89,6 @@ export const notifeeService = {
                                 pressAction: {
                                     id: 'dismiss',
                                 },
-                                destructive: true,
                             },
                         ],
                         style: {
@@ -144,8 +145,8 @@ export const notifeeService = {
                 const data = detail.notification?.data as Record<string, any> | undefined;
                 if (data) onOpen(data);
             } else if (detail.pressAction?.id === 'dismiss') {
-                if (detail.notification?.notificationId) {
-                    this.dismissNotification(detail.notification.notificationId);
+                if (detail.notification?.id) {
+                    this.dismissNotification(detail.notification.id);
                 }
             }
         });

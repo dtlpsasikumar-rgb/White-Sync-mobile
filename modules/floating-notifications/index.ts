@@ -37,7 +37,7 @@ function getNative(): FloatingNotificationsNativeModule | null {
         console.warn('[FloatingNotifications] Native module unavailable (Expo Go or no dev build yet).');
         native = null;
     }
-    return native;
+    return native ?? null;
 }
 
 export const FloatingNotifications = {
