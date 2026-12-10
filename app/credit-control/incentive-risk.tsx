@@ -92,7 +92,10 @@ export default function IncentiveRiskScreen() {
 
     useFocusEffect(useCallback(() => { load(); }, [load]));
 
-    const people = useMemo(() => [...new Set((data?.rows ?? []).map(r => r.salesperson))].sort(), [data]);
+    // Everyone with a flagged invoice or a paid-in-time one: the Gain tab filters by the latter too.
+    const people = useMemo(
+        () => [...new Set([...(data?.rows ?? []).map(r => r.salesperson), ...(data?.gain_salespeople ?? [])])].filter(Boolean).sort(),
+        [data]);
 
     // Gain: invoices paid in time. The server filters (search, executive) and pages them, 50 at a
     // time, so the phone never holds all of them; the totals are for the whole filtered set.
@@ -167,6 +170,8 @@ export default function IncentiveRiskScreen() {
     const gainInvoices = gainPage?.invoices ?? data?.gained_invoices ?? 0;
     const filtering = !!query || level !== 'All' || person !== 'All' || soon;
     const zeroOut = data?.zero_left_out ?? 0;
+    // A salesperson sees only their own sales-executive share; everyone else the whole slab.
+    const seOnly = data?.amount_basis === 'se' || gainPage?.amount_basis === 'se';
 
     const clear = () => { setQuery(''); setLevel('All'); setPerson('All'); setSoon(false); };
     const openCustomer = (name: string) =>
@@ -232,7 +237,9 @@ export default function IncentiveRiskScreen() {
                                 <Text style={[styles.segLabel, { color: on ? '#FFF' : colors.text }]} numberOfLines={1}>{l.label}</Text>
                             </View>
                             <Text style={[styles.segCount, { color: on ? 'rgba(255,255,255,0.7)' : colors.textSecondary }]}>
-                                {l.key === 'All' ? invoiceCount(base) : l.key === 'Gain' ? (gainOn ? gainInvoices : (data?.gained_invoices ?? 0)) : countLevel(l.key)}
+                                {l.key === 'All' ? invoiceCount(base)
+                                    : l.key === 'Gain' ? (gainOn ? gainInvoices : (query || person !== 'All' ? '–' : (data?.gained_invoices ?? 0)))
+                                    : countLevel(l.key)}
                             </Text>
                         </TouchableOpacity>
                     );
@@ -265,14 +272,14 @@ export default function IncentiveRiskScreen() {
 
     const footer = data ? (
         <Text style={[styles.footer, { color: colors.textSecondary }]}>
-            Warning from 60 days of credit, Critical from 75, Lost from 90 · Gain = paid in time · as of {dmy(data.as_of)} · from ERPNext
+            Warning from 60 days of credit, Critical from 75, Lost from 90 · Gain = paid in time{seOnly ? ' · amounts are your sales-executive share' : ''} · as of {dmy(data.as_of)} · from ERPNext
             {zeroOut > 0 ? `\n${zeroOut} flagged lines worth ₹0 are left out.` : ''}
         </Text>
     ) : undefined;
 
     const refresh = (
         <RefreshControl refreshing={refreshing} tintColor={colors.primary}
-            onRefresh={() => { setRefreshing(true); load(true); }} />
+            onRefresh={() => { setRefreshing(true); load(true); if (gainOn) fetchGains(0); }} />
     );
 
     return (
@@ -333,7 +340,7 @@ export default function IncentiveRiskScreen() {
                         </View>
                     )}
                     initialNumToRender={12}
-                    renderItem={({ item }) => <GainRow g={item} colors={colors} theme={theme} onCustomer={openCustomer} />}
+                    renderItem={({ item }) => <GainRow g={item} colors={colors} theme={theme} onCustomer={openCustomer} seOnly={seOnly} />}
                 />
             ) : view === 'customers' ? (
                 <FlatList
@@ -380,7 +387,7 @@ export default function IncentiveRiskScreen() {
                             </Pressable>
                         );
                     }}
-                    renderItem={({ item }) => <RiskRow r={item} colors={colors} theme={theme} onCustomer={openCustomer} />}
+                    renderItem={({ item }) => <RiskRow r={item} colors={colors} theme={theme} onCustomer={openCustomer} seOnly={seOnly} />}
                 />
             )}
 

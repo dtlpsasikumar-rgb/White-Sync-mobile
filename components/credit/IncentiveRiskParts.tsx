@@ -87,8 +87,10 @@ export function LevelBar({ parts, theme, colors, height = 8 }: {
 
 /** An invoice line: customer (tap to open that customer's dashboard), the incentive at risk, how
  * far along the 90-day cut-off, and — on tap — the full figures. */
-export function RiskRow({ r, colors, theme, onCustomer, title = 'customer' }: {
+export function RiskRow({ r, colors, theme, onCustomer, title = 'customer', seOnly = false }: {
     r: IncentiveRiskRow; colors: ThemeColors; theme: 'light' | 'dark';
+    /** A salesperson: the amount is their own sales-executive share, and no HOS share is shown. */
+    seOnly?: boolean;
     /** Present on the list; the customer's own dashboard does not need to link to itself. */
     onCustomer?: (name: string) => void;
     /** Which line leads: the customer (list) or the invoice number (a customer's own page). */
@@ -121,7 +123,7 @@ export function RiskRow({ r, colors, theme, onCustomer, title = 'customer' }: {
                 </View>
                 <View style={styles.amount}>
                     <Text style={[styles.amountValue, { color: tone }]} numberOfLines={1}>{money(r.incentive_at_risk)}</Text>
-                    <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>incentive</Text>
+                    <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>{seOnly ? 'your share' : 'incentive'}</Text>
                 </View>
             </View>
 
@@ -142,6 +144,11 @@ export function RiskRow({ r, colors, theme, onCustomer, title = 'customer' }: {
                     {title === 'invoice' && <Fact label="Level" value={`${lv.label} (${lv.rule})`} colors={colors} />}
                     {title === 'customer' && <Fact label="Product" value={r.product || '-'} colors={colors} />}
                     <Fact label="Sales" value={money(r.sales)} colors={colors} />
+                    {seOnly
+                        ? <Fact label="Your incentive (SE)" value={money(r.incentive_at_risk)} colors={colors} />
+                        : (r.hos_at_risk ?? 0) > 0 && (
+                            <Fact label="Incentive split" value={`HOS ${money(r.hos_at_risk ?? 0)} + SE ${money(r.se_at_risk ?? 0)}`} colors={colors} />
+                        )}
                     <Fact label="Days since invoice" value={`${r.days_elapsed}`} colors={colors} />
                     <Fact label="Days of credit used" value={`${r.effective_days}`} colors={colors} />
                     {title === 'customer' && <Fact label="Level" value={`${lv.label} (${lv.rule})`} colors={colors} />}
@@ -160,8 +167,9 @@ export function RiskRow({ r, colors, theme, onCustomer, title = 'customer' }: {
 }
 
 /** An invoice paid in time: what it earned, and how quickly the customer paid. */
-export function GainRow({ g, colors, theme, onCustomer, title = 'customer' }: {
+export function GainRow({ g, colors, theme, onCustomer, title = 'customer', seOnly = false }: {
     g: IncentiveGainRow; colors: ThemeColors; theme: 'light' | 'dark';
+    seOnly?: boolean;
     onCustomer?: (name: string) => void;
     title?: 'customer' | 'invoice';
 }) {
@@ -184,7 +192,7 @@ export function GainRow({ g, colors, theme, onCustomer, title = 'customer' }: {
                 </View>
                 <View style={styles.amount}>
                     <Text style={[styles.amountValue, { color: tone }]} numberOfLines={1}>{money(g.incentive_earned)}</Text>
-                    <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>earned</Text>
+                    <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>{seOnly ? 'your share' : 'earned'}</Text>
                 </View>
             </View>
             <View style={styles.progressRow}>
@@ -197,7 +205,7 @@ export function GainRow({ g, colors, theme, onCustomer, title = 'customer' }: {
                     {title === 'customer' && <Fact label="Product" value={g.product || '-'} colors={colors} />}
                     <Fact label="Sales" value={money(g.sales)} colors={colors} />
                     <Fact label="Sales exec incentive" value={money(g.se_incentive)} colors={colors} />
-                    <Fact label="Head of sales incentive" value={money(g.hos_incentive)} colors={colors} />
+                    {!seOnly && <Fact label="Head of sales incentive" value={money(g.hos_incentive)} colors={colors} />}
                     <Fact label="Days of credit used" value={`${g.days_to_pay}`} colors={colors} />
                     {onCustomer && (
                         <Pressable onPress={() => onCustomer(g.customer)} style={[styles.drill, { backgroundColor: colors.primarySoft }]}

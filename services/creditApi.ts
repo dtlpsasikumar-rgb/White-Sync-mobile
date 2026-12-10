@@ -183,8 +183,12 @@ export interface IncentiveRiskRow {
     /** Days to the 90-day cut-off; negative once past it. */
     days_remaining: number;
     sales: number;
+    /** What this person may see: the whole slab, or only their own SE share (see amount_basis). */
     incentive_at_risk: number;
     risk_level: RiskLevel;
+    se_at_risk?: number;
+    /** 0 for a salesperson: the head-of-sales share is never sent to them. */
+    hos_at_risk?: number;
 }
 
 export interface IncentiveRisk {
@@ -208,7 +212,12 @@ export interface IncentiveRisk {
     gained?: IncentiveGainRow[];
     gained_invoices?: number;
     value_gained?: number;
+    /** Who the Gain list can be filtered to (people with paid-in-time invoices, flagged or not). */
+    gain_salespeople?: string[];
     scope?: 'mine' | 'team' | 'all' | 'none';
+    /** 'se': a salesperson, every amount is their own sales-executive share only. 'total': head
+     * of sales + sales executive (managers, credit control, admin). */
+    amount_basis?: 'total' | 'se';
 }
 
 /** An invoice paid in time: the incentive it earned, as ERPNext recorded it. */
@@ -250,6 +259,7 @@ export interface GainPage {
     /** Totals for everything matching the filters, not just this page. */
     invoices: number;
     value_gained: number;
+    amount_basis?: 'total' | 'se';
     offset: number;
     rows: IncentiveGainRow[];
     has_more: boolean;

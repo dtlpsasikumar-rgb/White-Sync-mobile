@@ -49,10 +49,13 @@ export default function IncentiveRiskCustomerScreen() {
     const [gainPage, setGainPage] = useState<GainPage | null>(null);
     useFocusEffect(useCallback(() => {
         if (!name) return;
-        loadGains({ customer: name, limit: 100 }).then(r => { if (r.ok) setGainPage(r.data); });
+        // A failed read counts as "none" so the page never waits on it forever.
+        loadGains({ customer: name, limit: 100 }).then(r => setGainPage(
+            r.ok ? r.data : { invoices: 0, value_gained: 0, offset: 0, rows: [], has_more: false }));
     }, [name]));
     const gains = gainPage?.rows ?? [];
     const valueGained = gainPage?.value_gained ?? 0;
+    const seOnly = data?.amount_basis === 'se' || gainPage?.amount_basis === 'se';
 
     // Products by incentive at risk (the money), biggest first; falls back to invoice count when
     // every amount is nil (long-lost lines often are).
@@ -107,6 +110,8 @@ export default function IncentiveRiskCustomerScreen() {
                 </View>
             ) : loading && !data ? (
                 <ActivityIndicator style={{ marginTop: 40 }} size="large" color={colors.primary} />
+            ) : mine.length === 0 && !gainPage ? (
+                <ActivityIndicator style={{ marginTop: 40 }} size="large" color={colors.primary} />
             ) : mine.length === 0 && gains.length === 0 ? (
                 <View style={styles.empty}>
                     <Ionicons name="shield-checkmark-outline" size={44} color={colors.textSecondary} />
@@ -129,7 +134,7 @@ export default function IncentiveRiskCustomerScreen() {
                                 <Text style={[styles.cardTitle, { color: toneFor(theme, GAIN_LEVEL.hex) }]}>{money(valueGained)}</Text>
                             </View>
                             {(allGains ? gains : gains.slice(0, 3)).map(g => (
-                                <GainRow key={g.id} g={g} colors={colors} theme={theme} title="invoice" />
+                                <GainRow key={g.id} g={g} colors={colors} theme={theme} title="invoice" seOnly={seOnly} />
                             ))}
                             {(gains.length > 3 || gainPage?.has_more) && (
                                 <TouchableOpacity onPress={() => setAllGains(v => !v)} hitSlop={8}>
@@ -236,10 +241,10 @@ export default function IncentiveRiskCustomerScreen() {
                             </TouchableOpacity>
                         )}
                     </View>}
-                    {shown.map(r => <RiskRow key={r.id} r={r} colors={colors} theme={theme} title="invoice" />)}
+                    {shown.map(r => <RiskRow key={r.id} r={r} colors={colors} theme={theme} title="invoice" seOnly={seOnly} />)}
 
                     <Text style={[styles.footer, { color: colors.textSecondary }]}>
-                        Warning from 60 days of credit, Critical from 75, Lost from {CUT_OFF} · from ERPNext
+                        Warning from 60 days of credit, Critical from 75, Lost from {CUT_OFF}{seOnly ? ' · amounts are your sales-executive share' : ''} · from ERPNext
                     </Text>
                 </ScrollView>
             )}
