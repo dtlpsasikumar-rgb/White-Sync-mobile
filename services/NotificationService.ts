@@ -70,20 +70,30 @@ export const notificationService = {
         // and the bridge calls getClass() on each value): "NullPointerException ... getClass()
         // on a null object reference". The channel exists by then, so that one error is not a
         // failure here; anything else is still reported.
-        try {
-            await Notifications.setNotificationChannelAsync('quotation-alerts', {
-                name: 'Quotation Alerts',
-                importance: Notifications.AndroidImportance.MAX,
-                vibrationPattern: [0, 250, 250, 250],
-                lightColor: '#7367F0',
-                showBadge: true,
-                bypassDnd: true,
-                enableVibrate: true,
-                enableLights: true,
-            });
-        } catch (e) {
-            if (!String(e).includes('getClass()')) {
-                console.warn('[NotificationService] Channel setup failed:', e);
+        // 'quotation-alerts' is the server's quotation push; 'team-chat' and 'incentive-risk' are
+        // the ones SmartOps sends (a post for you, a reply, a direct message; invoices about to
+        // lose their incentive). Separate channels let each person silence one without the rest.
+        const channels = [
+            { id: 'quotation-alerts', name: 'Quotation Alerts', bypassDnd: true },
+            { id: 'team-chat', name: 'Team Chat', bypassDnd: false },
+            { id: 'incentive-risk', name: 'Incentive Risk', bypassDnd: false },
+        ];
+        for (const c of channels) {
+            try {
+                await Notifications.setNotificationChannelAsync(c.id, {
+                    name: c.name,
+                    importance: Notifications.AndroidImportance.MAX,
+                    vibrationPattern: [0, 250, 250, 250],
+                    lightColor: '#7367F0',
+                    showBadge: true,
+                    bypassDnd: c.bypassDnd,
+                    enableVibrate: true,
+                    enableLights: true,
+                });
+            } catch (e) {
+                if (!String(e).includes('getClass()')) {
+                    console.warn('[NotificationService] Channel setup failed:', e);
+                }
             }
         }
 
