@@ -23,9 +23,9 @@ export function SelectionBar({ count, colors, onShare, onClear, onDelete }: {
             <Text style={[styles.count, { color: colors.primaryVariant }]}>{count === 1 ? '1 chosen' : `${count} chosen`}</Text>
             {onDelete && (
                 <TouchableOpacity onPress={onDelete} activeOpacity={0.85} accessibilityLabel="Delete chosen messages"
-                    style={[styles.delete, { borderColor: colors.danger }]}>
-                    <Ionicons name="trash-outline" size={17} color={colors.danger} />
-                    <Text style={[styles.deleteText, { color: colors.danger }]}>Delete</Text>
+                    style={[styles.delete, { backgroundColor: colors.danger }]}>
+                    <Ionicons name="trash" size={20} color="#FFF" />
+                    <Text style={styles.deleteText}>Delete</Text>
                 </TouchableOpacity>
             )}
             <TouchableOpacity onPress={onShare} activeOpacity={0.85} style={[styles.share, { backgroundColor: colors.primary }]}>
@@ -41,6 +41,6 @@ const styles = StyleSheet.create({
     count: { flex: 1, fontSize: 15, fontWeight: '800' },
     share: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: Radius.pill, paddingHorizontal: 16, paddingVertical: 8 },
     shareText: { color: '#FFF', fontSize: 14, fontWeight: '800' },
-    delete: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: Radius.pill, borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 7 },
-    deleteText: { fontSize: 14, fontWeight: '800' },
+    delete: { flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: Radius.pill, paddingHorizontal: 18, paddingVertical: 10 },
+    deleteText: { color: '#FFF', fontSize: 15.5, fontWeight: '800' },
 });
