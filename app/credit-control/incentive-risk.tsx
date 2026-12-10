@@ -349,7 +349,7 @@ function CustomerCard({ c, colors, theme, onPress }: {
                     {ORDER.filter(k => c.count[k] > 0).map(k => `${c.count[k]} ${levelOf(k).label}`).join(' · ')}
                 </Text>
                 <Text style={[styles.cardNext, { color: c.next ? tone : colors.textSecondary }]} numberOfLines={1}>
-                    {c.next ? `${c.next.invoice}: ${daysLeftText(c.next.days_remaining)}` : 'All lost'}
+                    {c.next ? `Next: ${daysLeftText(c.next.days_remaining)}` : 'All lost'}
                 </Text>
                 <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
             </View>
