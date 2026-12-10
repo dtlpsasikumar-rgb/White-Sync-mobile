@@ -413,7 +413,12 @@ async function announceNew(mineJobs: Job[]): Promise<void> {
             return;
         }
         const seen = new Set<string>(kept.ids);
-        for (const job of mineJobs.filter(j => !seen.has(j.id))) {
+        // A job the server already pushed to this phone is in the tray: do not say it twice.
+        const pushed = new Set<string>(
+            (await Notifications.getPresentedNotificationsAsync().catch(() => []))
+                .map(n => n.request.content.data?.teamJobId)
+                .filter((id): id is string => typeof id === 'string'));
+        for (const job of mineJobs.filter(j => !seen.has(j.id) && !pushed.has(j.id))) {
             await notificationService.postLocalNotification(
                 `${job.kind_label} — from ${displayName(job.author.name)}`,
                 job.body || job.customer_hint || 'A new job for you', { teamJobId: job.id });
