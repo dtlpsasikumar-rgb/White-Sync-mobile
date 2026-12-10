@@ -2,7 +2,8 @@
  * creditApi.ts — Credit Control from SmartOps: who owes what, and a reminder to copy.
  *
  * SmartOps works it out from ERPNext (app/agents/payments). A salesperson gets their own
- * customers only; managers and the desk get everyone's. Nothing here changes anything: the
+ * customers only; managers and the desk get everyone's. (Incentive risk is the exception: it is
+ * the same table for everybody.) Nothing here changes anything: the
  * reminder is text for a person to copy or share, never sent by the app.
  */
 
@@ -164,3 +165,49 @@ export const BUCKETS = [
     { key: 'd61_90', label: '61–90 days late', hex: '#C8423B' },
     { key: 'd90_plus', label: 'Over 90 days late', hex: '#8C2A25' },
 ] as const;
+
+// ─────────────────────────── Incentive risk ───────────────────────────
+
+export type RiskLevel = 'Warning' | 'Critical' | 'Lost';
+
+/** One unpaid invoice line the incentive is slipping away on (the rule ERPNext's Sales Analytics applies). */
+export interface IncentiveRiskRow {
+    id: string;
+    invoice: string;
+    customer: string;
+    salesperson: string;
+    product: string;
+    days_elapsed: number;
+    /** Interest days today: after the credit period, less transit time. */
+    effective_days: number;
+    /** Days to the 90-day cut-off; negative once past it. */
+    days_remaining: number;
+    sales: number;
+    incentive_at_risk: number;
+    risk_level: RiskLevel;
+}
+
+export interface IncentiveRisk {
+    fetched_at: string;
+    as_of: string;
+    /** Lines invoiced from this day on (1 April = this financial year). */
+    from_date: string;
+    flagged: number;
+    lost: number;
+    value_at_risk: number;
+    rows: IncentiveRiskRow[];
+}
+
+/** Warning from 60 effective days, Critical from 75, Lost from 90 (the incentive is gone past it). */
+export const RISK_LEVELS: { key: RiskLevel; label: string; hex: string; rule: string }[] = [
+    { key: 'Lost', label: 'Lost', hex: '#C8423B', rule: '90+ days' },
+    { key: 'Critical', label: 'Critical', hex: '#E4572E', rule: '75–89 days' },
+    { key: 'Warning', label: 'Warning', hex: '#D99A14', rule: '60–74 days' },
+];
+
+/** Everyone's flagged invoices -- not narrowed to the caller's customers. Read-only. */
+export async function loadIncentiveRisk(fresh = false): Promise<CreditResult<IncentiveRisk>> {
+    if (fresh) await smartopsAs.post('/bff/v1/payments/refresh');
+    const r = await smartopsAs.get<IncentiveRisk>('/bff/v1/payments/incentive-risk');
+    return r.ok ? { ok: true, data: r.data } : { ok: false, error: r.error };
+}

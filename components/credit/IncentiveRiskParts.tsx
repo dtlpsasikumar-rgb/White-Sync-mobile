@@ -1,0 +1,187 @@
+/**
+ * Shared pieces of the Incentive Risk screens: one invoice row that opens for its figures, the
+ * level bar, and the per-customer sums. Everything is worked out from the rows SmartOps sends
+ * (nothing is estimated here); read-only.
+ */
+
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { inr } from '@/components/orders/format';
+import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
+import { IncentiveRiskRow, RISK_LEVELS, RiskLevel } from '@/services/creditApi';
+
+export const money = (n: number) => inr(n).replace('.00', '');
+export const levelOf = (l: RiskLevel) => RISK_LEVELS.find(x => x.key === l) ?? RISK_LEVELS[2];
+
+/** Days of credit after which the incentive is gone (the "Lost" cut-off). */
+export const CUT_OFF = 90;
+
+/** Chase order: Critical, then Warning, then Lost (already gone, so last). */
+export const ORDER: RiskLevel[] = ['Critical', 'Warning', 'Lost'];
+
+type ThemeColors = typeof Colors.light;
+
+// ─────────────────────────── per-customer sums ───────────────────────────
+
+export interface CustomerSummary {
+    customer: string;
+    rows: IncentiveRiskRow[];
+    atRisk: number;
+    count: Record<RiskLevel, number>;
+    atRiskBy: Record<RiskLevel, number>;
+    /** The flagged invoice closest to the cut-off that is not already lost. */
+    next: IncentiveRiskRow | null;
+    executives: string[];
+}
+
+const zero = (): Record<RiskLevel, number> => ({ Warning: 0, Critical: 0, Lost: 0 });
+
+export function summarise(customer: string, rows: IncentiveRiskRow[]): CustomerSummary {
+    const count = zero();
+    const atRiskBy = zero();
+    for (const r of rows) {
+        count[r.risk_level] += 1;
+        atRiskBy[r.risk_level] += r.incentive_at_risk;
+    }
+    const next = rows.filter(r => r.risk_level !== 'Lost').sort((a, b) => a.days_remaining - b.days_remaining)[0] ?? null;
+    return {
+        customer, rows, count, atRiskBy, next,
+        atRisk: rows.reduce((s, r) => s + r.incentive_at_risk, 0),
+        executives: [...new Set(rows.map(r => r.salesperson).filter(Boolean))].sort(),
+    };
+}
+
+export function byCustomer(rows: IncentiveRiskRow[]): CustomerSummary[] {
+    const map = new Map<string, IncentiveRiskRow[]>();
+    for (const r of rows) map.set(r.customer, [...(map.get(r.customer) ?? []), r]);
+    return [...map.entries()].map(([name, list]) => summarise(name, list));
+}
+
+export const daysLeftText = (days: number) => (days >= 0
+    ? (days === 0 ? 'Lost today' : `${days} ${days === 1 ? 'day' : 'days'} left`)
+    : `Lost ${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'} ago`);
+
+// ─────────────────────────── level bar ───────────────────────────
+
+/** A stacked bar split Critical / Warning / Lost by the given weights. */
+export function LevelBar({ parts, theme, colors, height = 8 }: {
+    parts: Record<RiskLevel, number>; theme: 'light' | 'dark'; colors: ThemeColors; height?: number;
+}) {
+    const total = ORDER.reduce((s, k) => s + parts[k], 0);
+    return (
+        <View style={[styles.levelBar, { height, backgroundColor: colors.border }]}>
+            {total > 0 && ORDER.map(k => parts[k] > 0 && (
+                <View key={k} style={{ flex: parts[k], backgroundColor: toneFor(theme, levelOf(k).hex) }} />
+            ))}
+        </View>
+    );
+}
+
+// ─────────────────────────── one invoice row ───────────────────────────
+
+/** An invoice line: customer (tap to open that customer's dashboard), the incentive at risk, how
+ * far along the 90-day cut-off, and — on tap — the full figures. */
+export function RiskRow({ r, colors, theme, onCustomer, title = 'customer' }: {
+    r: IncentiveRiskRow; colors: ThemeColors; theme: 'light' | 'dark';
+    /** Present on the list; the customer's own dashboard does not need to link to itself. */
+    onCustomer?: (name: string) => void;
+    /** Which line leads: the customer (list) or the invoice number (a customer's own page). */
+    title?: 'customer' | 'invoice';
+}) {
+    const [open, setOpen] = useState(false);
+    const lv = levelOf(r.risk_level);
+    const tone = toneFor(theme, lv.hex);
+    const pct = Math.max(0, Math.min(1, r.effective_days / CUT_OFF));
+    return (
+        <Pressable onPress={() => setOpen(v => !v)}
+            style={[styles.row, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.rowTop}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                    {title === 'customer' ? (
+                        <>
+                            <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>{r.customer}</Text>
+                            <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
+                                {r.invoice} · {r.salesperson}
+                            </Text>
+                        </>
+                    ) : (
+                        <>
+                            <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>{r.invoice}</Text>
+                            <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
+                                {[r.product, r.salesperson].filter(Boolean).join(' · ')}
+                            </Text>
+                        </>
+                    )}
+                </View>
+                <View style={styles.amount}>
+                    <Text style={[styles.amountValue, { color: tone }]} numberOfLines={1}>{money(r.incentive_at_risk)}</Text>
+                    <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>incentive</Text>
+                </View>
+            </View>
+
+            {/* How far along the 90-day cut-off, with the 60 and 75-day marks. */}
+            <View style={[styles.track, { backgroundColor: colors.border }]}>
+                <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: tone }]} />
+                <View style={[styles.tick, { left: `${(60 / CUT_OFF) * 100}%`, backgroundColor: colors.surface }]} />
+                <View style={[styles.tick, { left: `${(75 / CUT_OFF) * 100}%`, backgroundColor: colors.surface }]} />
+            </View>
+            <View style={styles.progressRow}>
+                <Text style={[styles.left, { color: r.days_remaining < 0 ? colors.textSecondary : tone }]}>{daysLeftText(r.days_remaining)}</Text>
+                <Text style={[styles.meta, { color: colors.textSecondary, marginTop: 0 }]}>{r.effective_days} / {CUT_OFF} days</Text>
+                <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} />
+            </View>
+
+            {open && (
+                <View style={[styles.more, { borderTopColor: colors.border }]}>
+                    {title === 'invoice' && <Fact label="Level" value={`${lv.label} (${lv.rule})`} colors={colors} />}
+                    {title === 'customer' && <Fact label="Product" value={r.product || '-'} colors={colors} />}
+                    <Fact label="Sales" value={money(r.sales)} colors={colors} />
+                    <Fact label="Days since invoice" value={`${r.days_elapsed}`} colors={colors} />
+                    <Fact label="Days of credit used" value={`${r.effective_days}`} colors={colors} />
+                    {title === 'customer' && <Fact label="Level" value={`${lv.label} (${lv.rule})`} colors={colors} />}
+                    {onCustomer && (
+                        <Pressable onPress={() => onCustomer(r.customer)} style={[styles.drill, { backgroundColor: colors.primarySoft }]}
+                            accessibilityRole="button">
+                            <Ionicons name="stats-chart" size={15} color={colors.primary} />
+                            <Text style={[styles.drillText, { color: colors.primary }]}>Open {r.customer}</Text>
+                            <Ionicons name="chevron-forward" size={15} color={colors.primary} />
+                        </Pressable>
+                    )}
+                </View>
+            )}
+        </Pressable>
+    );
+}
+
+function Fact({ label, value, colors }: { label: string; value: string; colors: ThemeColors }) {
+    return (
+        <View style={styles.fact}>
+            <Text style={[styles.factLabel, { color: colors.textSecondary }]}>{label}</Text>
+            <Text style={[styles.factValue, { color: colors.text }]} numberOfLines={2}>{value}</Text>
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    levelBar: { flexDirection: 'row', borderRadius: 4, overflow: 'hidden' },
+    row: { borderWidth: 1, borderRadius: Radius.lg, padding: 14, gap: 10, marginBottom: 10 },
+    rowTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+    title: { fontSize: 14.5, fontWeight: '800' },
+    meta: { fontSize: 11.5, fontWeight: '600', marginTop: 2 },
+    amount: { alignItems: 'flex-end', maxWidth: '42%' },
+    amountValue: { fontSize: 17, fontWeight: '800' },
+    amountLabel: { fontSize: 10.5, fontWeight: '700' },
+    track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+    fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 3 },
+    tick: { position: 'absolute', top: 0, bottom: 0, width: 2 },
+    progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    left: { flex: 1, fontSize: 12.5, fontWeight: '800' },
+    more: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, gap: 8 },
+    fact: { flexDirection: 'row', gap: 10 },
+    factLabel: { width: 128, fontSize: 12, fontWeight: '600' },
+    factValue: { flex: 1, fontSize: 12.5, fontWeight: '700' },
+    drill: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Radius.md, paddingVertical: 10, paddingHorizontal: 12, marginTop: 2 },
+    drillText: { flex: 1, fontSize: 13, fontWeight: '800' },
+});
