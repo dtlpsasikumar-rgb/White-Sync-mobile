@@ -186,6 +186,26 @@ export default function JobScreen() {
 
     // Messages chosen for sharing: hold one to start, tap to add or remove, then Share.
     const toggle = (mid: string) => setChosen(c => (c.includes(mid) ? c.filter(x => x !== mid) : [...c, mid]));
+    // Delete: offered when every chosen message is my own and still there.
+    const chosenMessages = messages.filter(m => chosen.includes(m.id));
+    const canDeleteChosen = !!me && chosenMessages.length > 0
+        && chosenMessages.every(m => !m.deleted && m.author?.id === me);
+    const deleteChosen = () => {
+        const n = chosenMessages.length;
+        Alert.alert(n === 1 ? 'Delete message?' : `Delete ${n} messages?`,
+            'They are deleted for everyone. Deleting the post itself also cancels the job; replies stay.', [
+            { text: 'Cancel', style: 'cancel' },
+            {
+                text: 'Delete', style: 'destructive', onPress: async () => {
+                    for (const m of chosenMessages) {
+                        const ok = await act(() => (m.id === post.id ? team.deletePost(job.id) : team.deleteReply(job.id, m.id)));
+                        if (!ok) break;
+                    }
+                    setChosen([]);
+                },
+            },
+        ]);
+    };
     const shareChosen = async () => {
         await shareMessages(messages.filter(m => chosen.includes(m.id) && !m.deleted)); // oldest first, as they read
         setChosen([]);
@@ -203,7 +223,8 @@ export default function JobScreen() {
             />
 
             {chosen.length > 0 && (
-                <SelectionBar count={chosen.length} colors={colors} onShare={shareChosen} onClear={() => setChosen([])} />
+                <SelectionBar count={chosen.length} colors={colors} onShare={shareChosen} onClear={() => setChosen([])}
+                    onDelete={canDeleteChosen ? deleteChosen : undefined} />
             )}
 
             {/* What the job is, whom it is for, and its ERPNext step */}
