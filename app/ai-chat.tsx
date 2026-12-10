@@ -534,6 +534,15 @@ function cardSummary(cardSteps: ChatStep[]): string {
     return parts.join(' · ') || 'Here you go:';
 }
 
+/** A customer's invoices/quotes card: only the `crm.customer.*` reads, and only when every row has
+ * a `ref`. Other tools (the incentive ones) also return an `invoices` list, with different fields;
+ * treating those as customer invoices drew a column of "-" rows and a key warning. */
+function isCustomerCard(s: ChatStep): boolean {
+    if (!s.ok || !s.tool.startsWith('crm.customer.')) return false;
+    const rows: { ref?: unknown }[] | undefined = s.detail.invoices ?? s.detail.quotes;
+    return Array.isArray(rows) && rows.every((r) => typeof r?.ref === 'string');
+}
+
 function Bubble({
     message,
     speakers,
@@ -554,7 +563,7 @@ function Bubble({
     // Steps carrying a recognised structured result get a real card; everything else
     // (searches, writes, anything that didn't resolve a list) keeps its badge, so no step
     // silently disappears from the trace.
-    const cardSteps = message.steps.filter((s) => s.ok && (s.detail.invoices || s.detail.quotes));
+    const cardSteps = message.steps.filter(isCustomerCard);
     // Incentive Risk results get their own cards (components/IncentiveCards.tsx). The model's
     // prose stays above them — unlike invoices/quotes, the cards don't repeat it.
     const incentiveSteps = message.steps.filter(isIncentiveCard);
@@ -616,7 +625,7 @@ function ToolResultCard({ step }: { step: ChatStep }) {
         <View style={[styles.resultCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             {visible.map((row, i) => (
                 <View
-                    key={row.ref}
+                    key={`${row.ref}-${i}`}
                     style={[
                         styles.resultRow,
                         i > 0 && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
