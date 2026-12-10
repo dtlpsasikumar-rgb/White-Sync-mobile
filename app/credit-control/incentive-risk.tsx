@@ -3,11 +3,13 @@
  * as ERPNext's Sales Analytics > Incentive Risk. Everyone sees every row (it is the team's
  * incentive, not one customer's money).
  *
- * Laid out for deciding what to chase, not for browsing a table:
- *   - grouped by urgency: Critical (75-89 days) first, then Warning (60-74); Lost (90+) is
- *     listed last and collapsed, because that incentive is already gone;
- *   - inside a group, the ones closest to Lost (or the biggest) come first;
- *   - each row shows how far along the 90-day cut-off it is, and opens for the full figures;
+ * Laid out for deciding what to chase, not for browsing a table, and drillable all the way down:
+ *   - two views of the same rows: Invoices (grouped by urgency) and Customers (one card each);
+ *   - Invoices: Critical (75-89 days) first, then Warning (60-74); Lost (90+) last and collapsed,
+ *     because that incentive is already gone. Each row shows how far along the 90-day cut-off it
+ *     is and opens for its figures, and from there for the customer's own dashboard;
+ *   - Customers: ranked, with a level bar and what crosses the line next; tap one for its
+ *     dashboard (incentive-risk-customer.tsx);
  *   - "Lost within 7 days" is one tap, because that is the list worth chasing today.
  *
  * Flagged from 60 effective days of credit (Warning), Critical from 75, Lost from 90. The
@@ -18,6 +20,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
+    FlatList,
     Modal,
     Pressable,
     RefreshControl,
@@ -31,18 +34,16 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
-import { dmy, inr } from '@/components/orders/format';
+import {
+    CustomerSummary, LevelBar, ORDER, RiskRow, byCustomer, daysLeftText, levelOf, money,
+} from '@/components/credit/IncentiveRiskParts';
+import { dmy } from '@/components/orders/format';
 import { BandStats } from '@/components/ui/Midnight';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { IncentiveRisk, IncentiveRiskRow, RISK_LEVELS, RiskLevel, loadIncentiveRisk } from '@/services/creditApi';
 
-const money = (n: number) => inr(n).replace('.00', '');
-const levelOf = (l: RiskLevel) => RISK_LEVELS.find(x => x.key === l) ?? RISK_LEVELS[2];
-
-/** Days of credit after which the incentive is gone (the "Lost" cut-off). */
-const CUT_OFF = 90;
 const SOON_DAYS = 7;
 
 type Sort = 'soonest' | 'biggest';
@@ -51,8 +52,7 @@ const SORTS: { key: Sort; label: string }[] = [
     { key: 'biggest', label: 'Biggest incentive' },
 ];
 
-/** Chase order: Critical, then Warning, then Lost (already gone, so last). */
-const ORDER: RiskLevel[] = ['Critical', 'Warning', 'Lost'];
+type View_ = 'invoices' | 'customers';
 
 interface Group {
     key: RiskLevel;
@@ -75,6 +75,7 @@ export default function IncentiveRiskScreen() {
     const [person, setPerson] = useState<string>('All');
     const [sort, setSort] = useState<Sort>('soonest');
     const [soon, setSoon] = useState(false);
+    const [view, setView] = useState<View_>('invoices');
     const [lostOpen, setLostOpen] = useState(false);
     const [sheet, setSheet] = useState<'person' | 'sort' | null>(null);
 
@@ -122,11 +123,120 @@ export default function IncentiveRiskScreen() {
         }));
     }, [shown, sort, lostOpen, level]);
 
+    // The same rows, one card per customer; ranked by the same Sort.
+    const customers: CustomerSummary[] = useMemo(() => byCustomer(shown).sort((a, b) => (sort === 'biggest'
+        ? b.atRisk - a.atRisk || b.rows.length - a.rows.length
+        : (a.next?.days_remaining ?? 9999) - (b.next?.days_remaining ?? 9999) || b.atRisk - a.atRisk)), [shown, sort]);
+
     const lost = shown.filter(r => r.risk_level === 'Lost').length;
     const atRisk = shown.reduce((s, r) => s + r.incentive_at_risk, 0);
     const filtering = !!query || level !== 'All' || person !== 'All' || soon;
 
     const clear = () => { setQuery(''); setLevel('All'); setPerson('All'); setSoon(false); };
+    const openCustomer = (name: string) =>
+        router.push({ pathname: '/credit-control/incentive-risk-customer', params: { customer: name } } as any);
+
+    const header = (
+        <View style={styles.controls}>
+            <View style={[styles.search, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Ionicons name="search" size={18} color={colors.textSecondary} />
+                <TextInput style={[styles.searchInput, { color: colors.text }]} value={query} onChangeText={setQuery}
+                    placeholder="Invoice or customer" placeholderTextColor={colors.placeholder} autoCorrect={false} />
+                {!!query && (
+                    <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
+                        <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                )}
+            </View>
+
+            {/* The one list worth chasing today. */}
+            {soonRows.length > 0 && (
+                <TouchableOpacity activeOpacity={0.85} onPress={() => setSoon(v => !v)}
+                    style={[styles.soon, {
+                        backgroundColor: soon ? colors.ink : colors.surface,
+                        borderColor: soon ? colors.ink : colors.danger,
+                    }]}>
+                    <Ionicons name="time-outline" size={20} color={soon ? '#F2B134' : colors.danger} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={[styles.soonTitle, { color: soon ? '#FFF' : colors.text }]} numberOfLines={1}>
+                            {soonRows.length} {soonRows.length === 1 ? 'invoice reaches' : 'invoices reach'} Lost within {SOON_DAYS} days
+                        </Text>
+                        <Text style={[styles.soonSub, { color: soon ? 'rgba(255,255,255,0.7)' : colors.textSecondary }]} numberOfLines={1}>
+                            {money(soonRows.reduce((s, r) => s + r.incentive_at_risk, 0))} incentive · {soon ? 'tap to show all' : 'tap to show only these'}
+                        </Text>
+                    </View>
+                    <Ionicons name={soon ? 'close-circle' : 'chevron-forward'} size={18} color={soon ? 'rgba(255,255,255,0.7)' : colors.textSecondary} />
+                </TouchableOpacity>
+            )}
+
+            <View style={[styles.views, { backgroundColor: colors.surfaceSecondary }]}>
+                {([['invoices', 'Invoices', 'document-text-outline'], ['customers', 'Customers', 'people-outline']] as const).map(([k, label, icon]) => {
+                    const on = view === k;
+                    return (
+                        <TouchableOpacity key={k} onPress={() => setView(k)} activeOpacity={0.85}
+                            style={[styles.viewBtn, on && { backgroundColor: colors.surface }, on && Shadow.card(theme)]}>
+                            <Ionicons name={icon} size={16} color={on ? colors.primary : colors.textSecondary} />
+                            <Text style={[styles.viewText, { color: on ? colors.text : colors.textSecondary }]}>{label}</Text>
+                        </TouchableOpacity>
+                    );
+                })}
+            </View>
+
+            <View style={styles.segment}>
+                {([{ key: 'All' as const, label: 'All', hex: '' }, ...RISK_LEVELS.slice().reverse()]).map(l => {
+                    const on = l.key === level;
+                    const tone = l.hex ? toneFor(theme, l.hex) : colors.text;
+                    return (
+                        <TouchableOpacity key={l.key} onPress={() => setLevel(l.key)} activeOpacity={0.8}
+                            style={[styles.segBtn, on
+                                ? { backgroundColor: colors.ink, borderColor: colors.ink }
+                                : { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                            <View style={styles.segTop}>
+                                {!!l.hex && <View style={[styles.dot, { backgroundColor: tone }]} />}
+                                <Text style={[styles.segLabel, { color: on ? '#FFF' : colors.text }]} numberOfLines={1}>{l.label}</Text>
+                            </View>
+                            <Text style={[styles.segCount, { color: on ? 'rgba(255,255,255,0.7)' : colors.textSecondary }]}>
+                                {l.key === 'All' ? base.length : countLevel(l.key)}
+                            </Text>
+                        </TouchableOpacity>
+                    );
+                })}
+            </View>
+
+            <View style={styles.pickers}>
+                <Picker icon="swap-vertical" label={SORTS.find(s => s.key === sort)?.label ?? ''} onPress={() => setSheet('sort')} colors={colors} />
+                {people.length > 1 && (
+                    <Picker icon="person-outline" label={person === 'All' ? 'All executives' : person} active={person !== 'All'}
+                        onPress={() => setSheet('person')} colors={colors} />
+                )}
+            </View>
+        </View>
+    );
+
+    const empty = (
+        <View style={styles.empty}>
+            <Ionicons name="shield-checkmark-outline" size={44} color={colors.textSecondary} />
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                {filtering ? 'Nothing matches these filters.' : 'No invoice is within the incentive-risk window.'}
+            </Text>
+            {filtering && (
+                <TouchableOpacity onPress={clear} style={[styles.clearBtn, { borderColor: colors.primary }]}>
+                    <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 13 }}>Clear filters</Text>
+                </TouchableOpacity>
+            )}
+        </View>
+    );
+
+    const footer = data ? (
+        <Text style={[styles.footer, { color: colors.textSecondary }]}>
+            Warning from 60 days of credit, Critical from 75, Lost from 90 · as of {dmy(data.as_of)} · from ERPNext
+        </Text>
+    ) : undefined;
+
+    const refresh = (
+        <RefreshControl refreshing={refreshing} tintColor={colors.primary}
+            onRefresh={() => { setRefreshing(true); load(true); }} />
+    );
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -153,6 +263,18 @@ export default function IncentiveRiskScreen() {
                 </View>
             ) : loading && !data ? (
                 <ActivityIndicator style={{ marginTop: 40 }} size="large" color={colors.primary} />
+            ) : view === 'customers' ? (
+                <FlatList
+                    data={customers}
+                    keyExtractor={c => c.customer}
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={styles.list}
+                    refreshControl={refresh}
+                    ListHeaderComponent={header}
+                    ListEmptyComponent={empty}
+                    ListFooterComponent={footer}
+                    renderItem={({ item }) => <CustomerCard c={item} colors={colors} theme={theme} onPress={() => openCustomer(item.customer)} />}
+                />
             ) : (
                 <SectionList
                     sections={groups}
@@ -160,89 +282,10 @@ export default function IncentiveRiskScreen() {
                     stickySectionHeadersEnabled
                     keyboardShouldPersistTaps="handled"
                     contentContainerStyle={styles.list}
-                    refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary}
-                        onRefresh={() => { setRefreshing(true); load(true); }} />}
-                    ListHeaderComponent={
-                        <View style={styles.controls}>
-                            <View style={[styles.search, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                                <Ionicons name="search" size={18} color={colors.textSecondary} />
-                                <TextInput style={[styles.searchInput, { color: colors.text }]} value={query} onChangeText={setQuery}
-                                    placeholder="Invoice or customer" placeholderTextColor={colors.placeholder} autoCorrect={false} />
-                                {!!query && (
-                                    <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
-                                        <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
-                                    </TouchableOpacity>
-                                )}
-                            </View>
-
-                            {/* The one list worth chasing today. */}
-                            {soonRows.length > 0 && (
-                                <TouchableOpacity activeOpacity={0.85} onPress={() => setSoon(v => !v)}
-                                    style={[styles.soon, {
-                                        backgroundColor: soon ? colors.ink : colors.surface,
-                                        borderColor: soon ? colors.ink : colors.danger,
-                                    }]}>
-                                    <Ionicons name="time-outline" size={20} color={soon ? '#F2B134' : colors.danger} />
-                                    <View style={{ flex: 1, minWidth: 0 }}>
-                                        <Text style={[styles.soonTitle, { color: soon ? '#FFF' : colors.text }]} numberOfLines={1}>
-                                            {soonRows.length} {soonRows.length === 1 ? 'invoice reaches' : 'invoices reach'} Lost within {SOON_DAYS} days
-                                        </Text>
-                                        <Text style={[styles.soonSub, { color: soon ? 'rgba(255,255,255,0.7)' : colors.textSecondary }]} numberOfLines={1}>
-                                            {money(soonRows.reduce((s, r) => s + r.incentive_at_risk, 0))} incentive · {soon ? 'tap to show all' : 'tap to show only these'}
-                                        </Text>
-                                    </View>
-                                    <Ionicons name={soon ? 'close-circle' : 'chevron-forward'} size={18} color={soon ? 'rgba(255,255,255,0.7)' : colors.textSecondary} />
-                                </TouchableOpacity>
-                            )}
-
-                            <View style={styles.segment}>
-                                {([{ key: 'All' as const, label: 'All', hex: '' }, ...RISK_LEVELS.slice().reverse()]).map(l => {
-                                    const on = l.key === level;
-                                    const tone = l.hex ? toneFor(theme, l.hex) : colors.text;
-                                    return (
-                                        <TouchableOpacity key={l.key} onPress={() => setLevel(l.key)} activeOpacity={0.8}
-                                            style={[styles.segBtn, on
-                                                ? { backgroundColor: colors.ink, borderColor: colors.ink }
-                                                : { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                                            <View style={styles.segTop}>
-                                                {!!l.hex && <View style={[styles.dot, { backgroundColor: tone }]} />}
-                                                <Text style={[styles.segLabel, { color: on ? '#FFF' : colors.text }]} numberOfLines={1}>{l.label}</Text>
-                                            </View>
-                                            <Text style={[styles.segCount, { color: on ? 'rgba(255,255,255,0.7)' : colors.textSecondary }]}>
-                                                {l.key === 'All' ? base.length : countLevel(l.key)}
-                                            </Text>
-                                        </TouchableOpacity>
-                                    );
-                                })}
-                            </View>
-
-                            <View style={styles.pickers}>
-                                <Picker icon="swap-vertical" label={SORTS.find(s => s.key === sort)?.label ?? ''} onPress={() => setSheet('sort')} colors={colors} />
-                                {people.length > 1 && (
-                                    <Picker icon="person-outline" label={person === 'All' ? 'All executives' : person} active={person !== 'All'}
-                                        onPress={() => setSheet('person')} colors={colors} />
-                                )}
-                            </View>
-                        </View>
-                    }
-                    ListEmptyComponent={
-                        <View style={styles.empty}>
-                            <Ionicons name="shield-checkmark-outline" size={44} color={colors.textSecondary} />
-                            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                                {filtering ? 'Nothing matches these filters.' : 'No invoice is within the incentive-risk window.'}
-                            </Text>
-                            {filtering && (
-                                <TouchableOpacity onPress={clear} style={[styles.clearBtn, { borderColor: colors.primary }]}>
-                                    <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 13 }}>Clear filters</Text>
-                                </TouchableOpacity>
-                            )}
-                        </View>
-                    }
-                    ListFooterComponent={data ? (
-                        <Text style={[styles.footer, { color: colors.textSecondary }]}>
-                            Warning from 60 days of credit, Critical from 75, Lost from 90 · as of {dmy(data.as_of)} · from ERPNext
-                        </Text>
-                    ) : undefined}
+                    refreshControl={refresh}
+                    ListHeaderComponent={header}
+                    ListEmptyComponent={empty}
+                    ListFooterComponent={footer}
                     renderSectionHeader={({ section }) => {
                         const g = section as unknown as Group;
                         const lv = levelOf(g.key);
@@ -265,7 +308,7 @@ export default function IncentiveRiskScreen() {
                             </Pressable>
                         );
                     }}
-                    renderItem={({ item }) => <Row r={item} colors={colors} theme={theme} />}
+                    renderItem={({ item }) => <RiskRow r={item} colors={colors} theme={theme} onCustomer={openCustomer} />}
                 />
             )}
 
@@ -276,6 +319,41 @@ export default function IncentiveRiskScreen() {
                 options={[{ key: 'All', label: 'All executives' }, ...people.map(p => ({ key: p, label: p }))]} value={person}
                 onPick={k => { setPerson(k); setSheet(null); }} />
         </View>
+    );
+}
+
+/** One customer: how much is at risk, a level bar, and what crosses the line next. Tap to open. */
+function CustomerCard({ c, colors, theme, onPress }: {
+    c: CustomerSummary; colors: typeof Colors.light; theme: 'light' | 'dark'; onPress: () => void;
+}) {
+    const worst = c.count.Critical > 0 ? 'Critical' : c.count.Warning > 0 ? 'Warning' : 'Lost';
+    const tone = toneFor(theme, levelOf(worst).hex);
+    return (
+        <Pressable onPress={onPress} accessibilityRole="button"
+            style={[styles.card, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.cardTop}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>{c.customer}</Text>
+                    <Text style={[styles.cardMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {c.rows.length} invoice{c.rows.length === 1 ? '' : 's'} · {c.executives.join(', ')}
+                    </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={[styles.cardAmount, { color: tone }]} numberOfLines={1}>{money(c.atRisk)}</Text>
+                    <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>incentive</Text>
+                </View>
+            </View>
+            <LevelBar parts={c.count} theme={theme} colors={colors} />
+            <View style={styles.cardBottom}>
+                <Text style={[styles.cardCounts, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {ORDER.filter(k => c.count[k] > 0).map(k => `${c.count[k]} ${levelOf(k).label}`).join(' · ')}
+                </Text>
+                <Text style={[styles.cardNext, { color: c.next ? tone : colors.textSecondary }]} numberOfLines={1}>
+                    {c.next ? `${c.next.invoice}: ${daysLeftText(c.next.days_remaining)}` : 'All lost'}
+                </Text>
+                <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+            </View>
+        </Pressable>
     );
 }
 
@@ -318,66 +396,6 @@ function Sheet({ visible, title, options, value, onPick, onClose, colors }: {
     );
 }
 
-function Row({ r, colors, theme }: { r: IncentiveRiskRow; colors: typeof Colors.light; theme: 'light' | 'dark' }) {
-    const [open, setOpen] = useState(false);
-    const lv = levelOf(r.risk_level);
-    const tone = toneFor(theme, lv.hex);
-    const left = r.days_remaining >= 0
-        ? (r.days_remaining === 0 ? 'Lost today' : `${r.days_remaining} ${r.days_remaining === 1 ? 'day' : 'days'} left`)
-        : `Lost ${Math.abs(r.days_remaining)} ${Math.abs(r.days_remaining) === 1 ? 'day' : 'days'} ago`;
-    const pct = Math.max(0, Math.min(1, r.effective_days / CUT_OFF));
-    return (
-        <Pressable onPress={() => setOpen(v => !v)}
-            style={[styles.row, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={styles.rowTop}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={[styles.customer, { color: colors.text }]} numberOfLines={1}>{r.customer}</Text>
-                    <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-                        {r.invoice} · {r.salesperson}
-                    </Text>
-                </View>
-                <View style={styles.amount}>
-                    <Text style={[styles.amountValue, { color: tone }]} numberOfLines={1}>{money(r.incentive_at_risk)}</Text>
-                    <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>incentive</Text>
-                </View>
-            </View>
-
-            {/* How far along the 90-day cut-off, with the 60 and 75-day marks. */}
-            <View style={[styles.track, { backgroundColor: colors.border }]}>
-                <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: tone }]} />
-                <View style={[styles.tick, { left: `${(60 / CUT_OFF) * 100}%`, backgroundColor: colors.surface }]} />
-                <View style={[styles.tick, { left: `${(75 / CUT_OFF) * 100}%`, backgroundColor: colors.surface }]} />
-            </View>
-            <View style={styles.progressRow}>
-                <Text style={[styles.left, { color: r.days_remaining < 0 ? colors.textSecondary : tone }]}>{left}</Text>
-                <Text style={[styles.meta, { color: colors.textSecondary, marginTop: 0 }]}>
-                    {r.effective_days} / {CUT_OFF} days
-                </Text>
-                <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} />
-            </View>
-
-            {open && (
-                <View style={[styles.more, { borderTopColor: colors.border }]}>
-                    <Fact label="Product" value={r.product || '-'} colors={colors} />
-                    <Fact label="Sales" value={money(r.sales)} colors={colors} />
-                    <Fact label="Days since invoice" value={`${r.days_elapsed}`} colors={colors} />
-                    <Fact label="Days of credit used" value={`${r.effective_days}`} colors={colors} />
-                    <Fact label="Level" value={`${lv.label} (${lv.rule})`} colors={colors} />
-                </View>
-            )}
-        </Pressable>
-    );
-}
-
-function Fact({ label, value, colors }: { label: string; value: string; colors: typeof Colors.light }) {
-    return (
-        <View style={styles.fact}>
-            <Text style={[styles.factLabel, { color: colors.textSecondary }]}>{label}</Text>
-            <Text style={[styles.factValue, { color: colors.text }]} numberOfLines={2}>{value}</Text>
-        </View>
-    );
-}
-
 const styles = StyleSheet.create({
     container: { flex: 1 },
     list: { paddingHorizontal: 16, paddingBottom: 60 },
@@ -387,6 +405,9 @@ const styles = StyleSheet.create({
     soon: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: Radius.md, paddingVertical: 10, paddingHorizontal: 12 },
     soonTitle: { fontSize: 13.5, fontWeight: '800' },
     soonSub: { fontSize: 11.5, fontWeight: '600', marginTop: 1 },
+    views: { flexDirection: 'row', borderRadius: Radius.md, padding: 4, gap: 4 },
+    viewBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: Radius.sm, paddingVertical: 9 },
+    viewText: { fontSize: 13, fontWeight: '800' },
     segment: { flexDirection: 'row', gap: 8 },
     segBtn: { flex: 1, alignItems: 'center', gap: 2, borderWidth: 1, borderRadius: Radius.md, paddingVertical: 8, paddingHorizontal: 4 },
     segTop: { flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -400,22 +421,14 @@ const styles = StyleSheet.create({
     sectionTitle: { fontSize: 14, fontWeight: '800' },
     sectionSub: { fontSize: 11.5, fontWeight: '600', marginTop: 1 },
     sectionTotal: { fontSize: 14, fontWeight: '800' },
-    row: { borderWidth: 1, borderRadius: Radius.lg, padding: 14, gap: 10, marginBottom: 10 },
-    rowTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-    customer: { fontSize: 14.5, fontWeight: '800' },
-    meta: { fontSize: 11.5, fontWeight: '600', marginTop: 2 },
-    amount: { alignItems: 'flex-end', maxWidth: '42%' },
-    amountValue: { fontSize: 17, fontWeight: '800' },
-    amountLabel: { fontSize: 10.5, fontWeight: '700' },
-    track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-    fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 3 },
-    tick: { position: 'absolute', top: 0, bottom: 0, width: 2 },
-    progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    left: { flex: 1, fontSize: 12.5, fontWeight: '800' },
-    more: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, gap: 8 },
-    fact: { flexDirection: 'row', gap: 10 },
-    factLabel: { width: 128, fontSize: 12, fontWeight: '600' },
-    factValue: { flex: 1, fontSize: 12.5, fontWeight: '700' },
+    card: { borderWidth: 1, borderRadius: Radius.lg, padding: 14, gap: 10, marginTop: 10 },
+    cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+    cardName: { fontSize: 14.5, fontWeight: '800' },
+    cardMeta: { fontSize: 11.5, fontWeight: '600', marginTop: 2 },
+    cardAmount: { fontSize: 17, fontWeight: '800' },
+    cardBottom: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    cardCounts: { flex: 1, fontSize: 12, fontWeight: '700' },
+    cardNext: { fontSize: 12, fontWeight: '800', maxWidth: '50%' },
     notice: { margin: 16, borderWidth: 1, borderRadius: Radius.lg, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
     noticeText: { flex: 1, fontSize: 13, fontWeight: '600' },
     empty: { alignItems: 'center', gap: 10, paddingTop: 50 },
