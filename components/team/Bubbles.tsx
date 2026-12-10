@@ -70,8 +70,9 @@ function Meta({ time, colors, status, onDelete }: {
     return (
         <View style={styles.meta}>
             {onDelete && (
-                <TouchableOpacity onPress={onDelete} hitSlop={10} accessibilityLabel="Delete message">
-                    <Ionicons name="trash-outline" size={15} color={colors.textSecondary} />
+                <TouchableOpacity onPress={onDelete} hitSlop={10} accessibilityLabel="Delete message"
+                    style={[styles.trash, { backgroundColor: `${colors.danger}22` }]}>
+                    <Ionicons name="trash" size={19} color={colors.danger} />
                 </TouchableOpacity>
             )}
             <Text style={[styles.time, { color: colors.textSecondary }]}>{timeOnly(time)}</Text>
@@ -333,6 +334,7 @@ const styles = StyleSheet.create({
     },
     retryText: { fontSize: 12.5, fontWeight: '800' },
     meta: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 'auto' },
+    trash: { padding: 5, borderRadius: 14, marginRight: 4 },
     time: { fontSize: 11, fontWeight: '600' },
     system: {
         flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', maxWidth: '88%',
