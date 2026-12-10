@@ -34,6 +34,7 @@ import {
 
 import { ChatHistorySheet } from '@/components/ChatHistorySheet';
 import { CustomerSearchResults, initials, useCustomerSearch } from '@/components/CustomerSearch';
+import { IncentiveCards, isIncentiveCard } from '@/components/IncentiveCards';
 import { Colors, Radius } from '@/constants/theme';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -344,8 +345,15 @@ export default function AiChatScreen() {
                         data={messages}
                         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
                         keyExtractor={(m: ChatMessage) => m.id}
+                        extraData={sending}
                         renderItem={({ item }: { item: ChatMessage }) => (
-                            <Bubble message={item} speakers={data?.speakers ?? {}} />
+                            <Bubble
+                                message={item}
+                                speakers={data?.speakers ?? {}}
+                                onAsk={(question) => {
+                                    if (!sending) void handleSend(question);
+                                }}
+                            />
                         )}
                         contentContainerStyle={styles.list}
                     />
@@ -526,7 +534,24 @@ function cardSummary(cardSteps: ChatStep[]): string {
     return parts.join(' · ') || 'Here you go:';
 }
 
-function Bubble({ message, speakers }: { message: ChatMessage; speakers: Record<string, string> }) {
+/** A customer's invoices/quotes card: only the `crm.customer.*` reads, and only when every row has
+ * a `ref`. Other tools (the incentive ones) also return an `invoices` list, with different fields;
+ * treating those as customer invoices drew a column of "-" rows and a key warning. */
+function isCustomerCard(s: ChatStep): boolean {
+    if (!s.ok || !s.tool.startsWith('crm.customer.')) return false;
+    const rows: { ref?: unknown }[] | undefined = s.detail.invoices ?? s.detail.quotes;
+    return Array.isArray(rows) && rows.every((r) => typeof r?.ref === 'string');
+}
+
+function Bubble({
+    message,
+    speakers,
+    onAsk,
+}: {
+    message: ChatMessage;
+    speakers: Record<string, string>;
+    onAsk: (question: string) => void;
+}) {
     const colorScheme = useColorScheme();
     const theme = colorScheme ?? 'light';
     const colors = Colors[theme];
@@ -538,8 +563,11 @@ function Bubble({ message, speakers }: { message: ChatMessage; speakers: Record<
     // Steps carrying a recognised structured result get a real card; everything else
     // (searches, writes, anything that didn't resolve a list) keeps its badge, so no step
     // silently disappears from the trace.
-    const cardSteps = message.steps.filter((s) => s.ok && (s.detail.invoices || s.detail.quotes));
-    const badgeSteps = message.steps.filter((s) => !cardSteps.includes(s));
+    const cardSteps = message.steps.filter(isCustomerCard);
+    // Incentive Risk results get their own cards (components/IncentiveCards.tsx). The model's
+    // prose stays above them — unlike invoices/quotes, the cards don't repeat it.
+    const incentiveSteps = message.steps.filter(isIncentiveCard);
+    const badgeSteps = message.steps.filter((s) => !cardSteps.includes(s) && !incentiveSteps.includes(s));
     // Skip the model's own prose when a card covers the same data, or the list shows up
     // twice — once as text, once as the card underneath it.
     const bubbleText = cardSteps.length > 0 ? cardSummary(cardSteps) : message.body;
@@ -571,6 +599,7 @@ function Bubble({ message, speakers }: { message: ChatMessage; speakers: Record<
             {cardSteps.map((s) => (
                 <ToolResultCard key={s.ordinal} step={s} />
             ))}
+            {!mine && <IncentiveCards steps={incentiveSteps} onAsk={onAsk} />}
         </View>
     );
 }
@@ -596,7 +625,7 @@ function ToolResultCard({ step }: { step: ChatStep }) {
         <View style={[styles.resultCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             {visible.map((row, i) => (
                 <View
-                    key={row.ref}
+                    key={`${row.ref}-${i}`}
                     style={[
                         styles.resultRow,
                         i > 0 && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
