@@ -8,9 +8,9 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { inr } from '@/components/orders/format';
+import { dmy, inr } from '@/components/orders/format';
 import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
-import { IncentiveRiskRow, RISK_LEVELS, RiskLevel } from '@/services/creditApi';
+import { GAIN_LEVEL, IncentiveGainRow, IncentiveRiskRow, RISK_LEVELS, RiskLevel } from '@/services/creditApi';
 
 export const money = (n: number) => inr(n).replace('.00', '');
 export const levelOf = (l: RiskLevel) => RISK_LEVELS.find(x => x.key === l) ?? RISK_LEVELS[2];
@@ -58,6 +58,10 @@ export function byCustomer(rows: IncentiveRiskRow[]): CustomerSummary[] {
     for (const r of rows) map.set(r.customer, [...(map.get(r.customer) ?? []), r]);
     return [...map.entries()].map(([name, list]) => summarise(name, list));
 }
+
+/** Distinct invoices among lines (an invoice with three flagged products is one invoice). */
+export const invoiceCount = (rows: { invoice: string; customer: string }[]) =>
+    new Set(rows.map(r => `${r.invoice}|${r.customer}`)).size;
 
 export const daysLeftText = (days: number) => (days >= 0
     ? (days === 0 ? 'Lost today' : `${days} ${days === 1 ? 'day' : 'days'} left`)
@@ -146,6 +150,60 @@ export function RiskRow({ r, colors, theme, onCustomer, title = 'customer' }: {
                             accessibilityRole="button">
                             <Ionicons name="stats-chart" size={15} color={colors.primary} />
                             <Text style={[styles.drillText, { color: colors.primary }]}>Open {r.customer}</Text>
+                            <Ionicons name="chevron-forward" size={15} color={colors.primary} />
+                        </Pressable>
+                    )}
+                </View>
+            )}
+        </Pressable>
+    );
+}
+
+/** An invoice paid in time: what it earned, and how quickly the customer paid. */
+export function GainRow({ g, colors, theme, onCustomer, title = 'customer' }: {
+    g: IncentiveGainRow; colors: ThemeColors; theme: 'light' | 'dark';
+    onCustomer?: (name: string) => void;
+    title?: 'customer' | 'invoice';
+}) {
+    const [open, setOpen] = useState(false);
+    const tone = toneFor(theme, GAIN_LEVEL.hex);
+    const paid = g.paid_on ? dmy(g.paid_on) : '-';
+    return (
+        <Pressable onPress={() => setOpen(v => !v)}
+            style={[styles.row, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.rowTop}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+                        {title === 'customer' ? g.customer : g.invoice}
+                    </Text>
+                    <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {title === 'customer'
+                            ? `${g.invoice} · ${g.salesperson}`
+                            : [g.product, g.salesperson].filter(Boolean).join(' · ')}
+                    </Text>
+                </View>
+                <View style={styles.amount}>
+                    <Text style={[styles.amountValue, { color: tone }]} numberOfLines={1}>{money(g.incentive_earned)}</Text>
+                    <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>earned</Text>
+                </View>
+            </View>
+            <View style={styles.progressRow}>
+                <Ionicons name="checkmark-circle" size={16} color={tone} />
+                <Text style={[styles.left, { color: tone }]}>Paid {paid} · {g.days_to_pay} days</Text>
+                <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} />
+            </View>
+            {open && (
+                <View style={[styles.more, { borderTopColor: colors.border }]}>
+                    {title === 'customer' && <Fact label="Product" value={g.product || '-'} colors={colors} />}
+                    <Fact label="Sales" value={money(g.sales)} colors={colors} />
+                    <Fact label="Sales exec incentive" value={money(g.se_incentive)} colors={colors} />
+                    <Fact label="Head of sales incentive" value={money(g.hos_incentive)} colors={colors} />
+                    <Fact label="Days of credit used" value={`${g.days_to_pay}`} colors={colors} />
+                    {onCustomer && (
+                        <Pressable onPress={() => onCustomer(g.customer)} style={[styles.drill, { backgroundColor: colors.primarySoft }]}
+                            accessibilityRole="button">
+                            <Ionicons name="stats-chart" size={15} color={colors.primary} />
+                            <Text style={[styles.drillText, { color: colors.primary }]}>Open {g.customer}</Text>
                             <Ionicons name="chevron-forward" size={15} color={colors.primary} />
                         </Pressable>
                     )}

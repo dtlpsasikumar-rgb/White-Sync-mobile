@@ -11,12 +11,12 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { dmy } from '@/components/orders/format';
-import { CUT_OFF, LevelBar, ORDER, RiskRow, daysLeftText, levelOf, money, summarise } from '@/components/credit/IncentiveRiskParts';
+import { CUT_OFF, GainRow, LevelBar, ORDER, RiskRow, daysLeftText, levelOf, money, summarise } from '@/components/credit/IncentiveRiskParts';
 import { BandStats } from '@/components/ui/Midnight';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { IncentiveRisk, RiskLevel, loadIncentiveRisk } from '@/services/creditApi';
+import { GAIN_LEVEL, GainPage, IncentiveRisk, RiskLevel, loadGains, loadIncentiveRisk } from '@/services/creditApi';
 
 export default function IncentiveRiskCustomerScreen() {
     const router = useRouter();
@@ -30,6 +30,7 @@ export default function IncentiveRiskCustomerScreen() {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [level, setLevel] = useState<RiskLevel | 'All'>('All');
+    const [allGains, setAllGains] = useState(false);
 
     const load = useCallback(async (fresh = false) => {
         const r = await loadIncentiveRisk(fresh);
@@ -43,6 +44,15 @@ export default function IncentiveRiskCustomerScreen() {
 
     const mine = useMemo(() => (data?.rows ?? []).filter(r => r.customer === name), [data, name]);
     const s = useMemo(() => summarise(name, mine), [name, mine]);
+
+    // Invoices this customer paid in time, newest first; the server narrows them to the customer.
+    const [gainPage, setGainPage] = useState<GainPage | null>(null);
+    useFocusEffect(useCallback(() => {
+        if (!name) return;
+        loadGains({ customer: name, limit: 100 }).then(r => { if (r.ok) setGainPage(r.data); });
+    }, [name]));
+    const gains = gainPage?.rows ?? [];
+    const valueGained = gainPage?.value_gained ?? 0;
 
     // Products by incentive at risk (the money), biggest first; falls back to invoice count when
     // every amount is nil (long-lost lines often are).
@@ -80,9 +90,10 @@ export default function IncentiveRiskCustomerScreen() {
                 onBack={() => (router.canGoBack() ? router.back() : router.replace('/credit-control/incentive-risk' as any))}
             >
                 <BandStats items={[
-                    { label: 'Invoices', value: data ? String(mine.length) : '—' },
-                    { label: 'Already lost', value: data ? String(s.count.Lost) : '—', color: '#F07A55' },
-                    { label: 'Incentive at risk', value: data ? money(s.atRisk) : '—', color: colors.amber, flex: 1.6 },
+                    { label: 'Flagged', value: data ? String(mine.length) : '—' },
+                    { label: 'Lost', value: data ? money(s.atRiskBy.Lost) : '—', color: '#F07A55', flex: 1.3 },
+                    { label: 'Still saveable', value: data ? money(s.atRisk - s.atRiskBy.Lost) : '—', color: colors.amber, flex: 1.3 },
+                    { label: 'Gained', value: data ? money(valueGained) : '—', color: toneFor('dark', GAIN_LEVEL.hex), flex: 1.3 },
                 ]} />
             </ScreenHeader>
 
@@ -96,7 +107,7 @@ export default function IncentiveRiskCustomerScreen() {
                 </View>
             ) : loading && !data ? (
                 <ActivityIndicator style={{ marginTop: 40 }} size="large" color={colors.primary} />
-            ) : mine.length === 0 ? (
+            ) : mine.length === 0 && gains.length === 0 ? (
                 <View style={styles.empty}>
                     <Ionicons name="shield-checkmark-outline" size={44} color={colors.textSecondary} />
                     <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
@@ -108,8 +119,30 @@ export default function IncentiveRiskCustomerScreen() {
                     refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary}
                         onRefresh={() => { setRefreshing(true); load(true); }} />}>
 
+                    {/* Invoices this customer paid in time, and the incentive they earned. */}
+                    {gains.length > 0 && (
+                        <View style={card}>
+                            <View style={styles.listHead}>
+                                <Text style={[styles.cardTitle, { color: colors.text }]}>
+                                    Gain · {gainPage?.invoices ?? gains.length} paid in time
+                                </Text>
+                                <Text style={[styles.cardTitle, { color: toneFor(theme, GAIN_LEVEL.hex) }]}>{money(valueGained)}</Text>
+                            </View>
+                            {(allGains ? gains : gains.slice(0, 3)).map(g => (
+                                <GainRow key={g.id} g={g} colors={colors} theme={theme} title="invoice" />
+                            ))}
+                            {(gains.length > 3 || gainPage?.has_more) && (
+                                <TouchableOpacity onPress={() => setAllGains(v => !v)} hitSlop={8}>
+                                    <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 13, textAlign: 'center' }}>
+                                        {allGains ? 'Show fewer' : `Show all ${gains.length}${gainPage?.has_more ? '+' : ''}`}
+                                    </Text>
+                                </TouchableOpacity>
+                            )}
+                        </View>
+                    )}
+
                     {/* Where the risk sits: tap a level to filter the invoices below. */}
-                    <View style={card}>
+                    {mine.length > 0 && <View style={card}>
                         <Text style={[styles.cardTitle, { color: colors.text }]}>Where the risk sits</Text>
                         <LevelBar parts={s.count} theme={theme} colors={colors} height={10} />
                         <View style={styles.levels}>
@@ -131,7 +164,7 @@ export default function IncentiveRiskCustomerScreen() {
                                 );
                             })}
                         </View>
-                    </View>
+                    </View>}
 
                     {/* The ones to chase before they cross the line. */}
                     {nextUp.length > 0 && (
@@ -193,7 +226,7 @@ export default function IncentiveRiskCustomerScreen() {
                         </View>
                     </View>
 
-                    <View style={styles.listHead}>
+                    {mine.length > 0 && <View style={styles.listHead}>
                         <Text style={[styles.listTitle, { color: colors.text }]}>
                             {level === 'All' ? 'All invoices' : `${levelOf(level).label} invoices`} · {shown.length}
                         </Text>
@@ -202,7 +235,7 @@ export default function IncentiveRiskCustomerScreen() {
                                 <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 13 }}>Show all</Text>
                             </TouchableOpacity>
                         )}
-                    </View>
+                    </View>}
                     {shown.map(r => <RiskRow key={r.id} r={r} colors={colors} theme={theme} title="invoice" />)}
 
                     <Text style={[styles.footer, { color: colors.textSecondary }]}>

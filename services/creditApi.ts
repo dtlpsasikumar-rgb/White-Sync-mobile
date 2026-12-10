@@ -196,7 +196,40 @@ export interface IncentiveRisk {
     lost: number;
     value_at_risk: number;
     rows: IncentiveRiskRow[];
+    /** Counted by invoice, with the money split into gone vs still saveable. Absent on an older SmartOps. */
+    invoices?: number;
+    lost_invoices?: number;
+    value_lost?: number;
+    value_saveable?: number;
+    /** Flagged lines worth nothing, left out of everything above. */
+    zero_left_out?: number;
+    zero_left_out_invoices?: number;
+    /** Invoices the customer paid in time, and what each earned. */
+    gained?: IncentiveGainRow[];
+    gained_invoices?: number;
+    value_gained?: number;
+    scope?: 'mine' | 'team' | 'all' | 'none';
 }
+
+/** An invoice paid in time: the incentive it earned, as ERPNext recorded it. */
+export interface IncentiveGainRow {
+    id: string;
+    invoice: string;
+    customer: string;
+    salesperson: string;
+    product: string;
+    invoice_date: string | null;
+    paid_on: string | null;
+    /** Interest days when it was paid; under 90. */
+    days_to_pay: number;
+    sales: number;
+    incentive_earned: number;
+    se_incentive: number;
+    hos_incentive: number;
+}
+
+/** The fourth status beside Warning, Critical and Lost: the incentive was earned. */
+export const GAIN_LEVEL = { key: 'Gain' as const, label: 'Gain', hex: '#2E9E6B', rule: 'paid in time' };
 
 /** Warning from 60 effective days, Critical from 75, Lost from 90 (the incentive is gone past it). */
 export const RISK_LEVELS: { key: RiskLevel; label: string; hex: string; rule: string }[] = [
@@ -208,6 +241,30 @@ export const RISK_LEVELS: { key: RiskLevel; label: string; hex: string; rule: st
 /** Everyone's flagged invoices -- not narrowed to the caller's customers. Read-only. */
 export async function loadIncentiveRisk(fresh = false): Promise<CreditResult<IncentiveRisk>> {
     if (fresh) await smartopsAs.post('/bff/v1/payments/refresh');
-    const r = await smartopsAs.get<IncentiveRisk>('/bff/v1/payments/incentive-risk');
+    // gain_limit=0: the Gain list is read a page at a time (loadGains), not sent with every refresh.
+    const r = await smartopsAs.get<IncentiveRisk>('/bff/v1/payments/incentive-risk?gain_limit=0');
+    return r.ok ? { ok: true, data: r.data } : { ok: false, error: r.error };
+}
+
+export interface GainPage {
+    /** Totals for everything matching the filters, not just this page. */
+    invoices: number;
+    value_gained: number;
+    offset: number;
+    rows: IncentiveGainRow[];
+    has_more: boolean;
+}
+
+/** One page of invoices paid in time, newest first, narrowed on the server. */
+export async function loadGains(
+    f: { customer?: string; salesperson?: string; q?: string; offset?: number; limit?: number } = {},
+): Promise<CreditResult<GainPage>> {
+    const qs = new URLSearchParams();
+    if (f.customer) qs.set('customer', f.customer);
+    if (f.salesperson) qs.set('salesperson', f.salesperson);
+    if (f.q?.trim()) qs.set('q', f.q.trim());
+    qs.set('limit', String(f.limit ?? 50));
+    qs.set('offset', String(f.offset ?? 0));
+    const r = await smartopsAs.get<GainPage>(`/bff/v1/payments/incentive-gain?${qs.toString()}`);
     return r.ok ? { ok: true, data: r.data } : { ok: false, error: r.error };
 }
