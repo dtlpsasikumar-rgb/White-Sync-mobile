@@ -9,6 +9,9 @@ import { apiGet, apiPost } from '@/utils/api';
 
 export type RequestType = 'quotation' | 'proforma';
 
+/** The values of the ERP Quotation's "BO Executive" dropdown (a Select field). ERP refuses any other value. */
+export const BO_EXECUTIVES = ['Gayathri', 'Sandhiya', 'Narayanan'];
+
 export const REQUEST_BRANDS = ['HABASIT', 'PRECITEX', 'INSPIRON', 'SUPREME', 'STERLING', 'WHITENCO', 'RMP'];
 
 /** ERP naming series per brand, as the ERP Quotation form offers them. */
@@ -87,6 +90,8 @@ export async function createRequestDraft(p: {
     approverEmail?: string;
     /** Saved as the ERP Quotation's Special Instructions. */
     specialInstructions?: string;
+    /** The Quotation's "BO Executive" dropdown; left out when none is chosen. */
+    boExecutive?: string;
 }): Promise<string> {
     const today = new Date();
     const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
@@ -112,6 +117,7 @@ export async function createRequestDraft(p: {
         // A draft with no items needs zero totals, or ERP's payment schedule cannot be worked out.
         ...(p.lines.length === 0 ? { total: 0, net_total: 0, grand_total: 0, base_total: 0, base_net_total: 0, base_grand_total: 0, rounded_total: 0, base_rounded_total: 0, total_taxes_and_charges: 0, base_total_taxes_and_charges: 0 } : {}),
         ...(p.specialInstructions ? { custom_special_instructions: p.specialInstructions } : {}),
+        ...(p.boExecutive ? { bo_executive: p.boExecutive } : {}),
         // Two custom fields on the ERP Quotation. Sent only when filled, so a request with neither
         // behaves as before (and works even where the fields are not there yet).
         ...(!p.customerId && p.newCustomer ? { custom_new_customer: p.newCustomer } : {}),
@@ -155,6 +161,7 @@ export async function emailQuotationToSales(p: {
     lines: { item: RequestItem; qty: number }[];
     specialInstructions?: string;
     notes?: string;
+    boExecutive?: string;
 }): Promise<void> {
     const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const now = new Date();
@@ -169,7 +176,8 @@ export async function emailQuotationToSales(p: {
         (p.lines.length
             ? `<table border="1" cellpadding="4" style="border-collapse:collapse"><tr><th>S.No</th><th>Item</th><th>Qty</th></tr>${itemRows}</table>`
             : '') +
-        `<p>Customer: <b>${esc(p.customerLabel)}</b>${p.isNewCustomer ? ' <i>(new customer, not in ERP yet)</i>' : ''}<br>Date: ${date}</p>` +
+        `<p>Customer: <b>${esc(p.customerLabel)}</b>${p.isNewCustomer ? ' <i>(new customer, not in ERP yet)</i>' : ''}<br>Date: ${date}` +
+        (p.boExecutive ? `<br>BO Executive: <b>${esc(p.boExecutive)}</b>` : '') + `</p>` +
         (p.specialInstructions
             ? `<p><b>Special Instructions:</b><br>${esc(p.specialInstructions).replace(/\n/g, '<br>')}</p>`
             : '') +
