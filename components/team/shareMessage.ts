@@ -31,7 +31,15 @@ const MAX_FILES = 10;
 export function messageText(m: Shareable): string {
     const filed = m.attachment ? filedLine(m.attachment) : null;
     const who = m.author ? displayName(m.author.name) : 'SmartOps';
-    return [`${who}:`, m.body, filed].filter(Boolean).join('\n').trim();
+    return [`${who}:`, m.body, filed, itemsLines(m.attachment)].filter(Boolean).join('\n').trim();
+}
+
+/** What an LR carried: one line per invoice, "1830/2026-27: BELT × 1, BELT B × 2", as SmartOps
+ * read it from the invoice when the LR was filed. Empty for a file filed without items (older
+ * filings) and for every other document type. */
+export function itemsLines(a?: Attachment | null): string | null {
+    const items = a?.doc_details?.items?.trim();
+    return items ? `Items and qty:\n${items}` : null;
 }
 
 /** A file fetched with this person's sign-in into the phone's cache. */

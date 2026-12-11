@@ -4,11 +4,13 @@ import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Sheet } from '@/components/team/Sheet';
 import { BandChips, InkTile, SectionCard, StepTracker } from '@/components/ui/Midnight';
 import { Colors, Radius, Shadow } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Customer, searchCustomers } from '@/services/frappeSearch';
 import {
+    BO_EXECUTIVES,
     REQUEST_BRANDS,
     RequestItem,
     RequestType,
@@ -40,6 +42,9 @@ export default function QuotationRequestScreen() {
     // A customer that is not in ERP yet: typed here instead of picked.
     const [newCustomer, setNewCustomer] = useState('');
     const [notes, setNotes] = useState('');
+    // The ERP Quotation's "BO Executive" dropdown; '' = none chosen.
+    const [boExecutive, setBoExecutive] = useState('');
+    const [boOpen, setBoOpen] = useState(false);
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
@@ -104,6 +109,7 @@ export default function QuotationRequestScreen() {
                 // The logged-in user is the quotation approver.
                 approverEmail: senderEmail || undefined,
                 specialInstructions: specialInstructions.trim() || undefined,
+                boExecutive: boExecutive || undefined,
             });
             // The draft is saved; now email it to the HOS address from the logged-in user's address.
             const senderName = (await SecureStore.getItemAsync('user_name')) || '';
@@ -130,6 +136,7 @@ export default function QuotationRequestScreen() {
                         sourceLabel: source === 'direct' ? 'Direct Supplier' : 'From White & Co',
                         specialInstructions: specialInstructions.trim() || undefined,
                         notes: notes.trim() || undefined,
+                        boExecutive: boExecutive || undefined,
                     });
                     mailNote = 'Emailed to hos@whitenco.net.';
                 } catch (e: any) {
@@ -274,6 +281,21 @@ export default function QuotationRequestScreen() {
                         </TouchableOpacity>
                     </SectionCard>
 
+                    <SectionCard icon="person" title="BO Executive" subtitle="Optional">
+                        <TouchableOpacity
+                            activeOpacity={0.8}
+                            style={[field, styles.dropdown]}
+                            onPress={() => setBoOpen(true)}
+                            accessibilityRole="button"
+                            accessibilityLabel="BO Executive"
+                        >
+                            <Text style={{ flex: 1, fontSize: 15, color: boExecutive ? colors.text : colors.placeholder }}>
+                                {boExecutive || 'Select BO Executive'}
+                            </Text>
+                            <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
+                        </TouchableOpacity>
+                    </SectionCard>
+
                     <SectionCard icon="document-text" title="Special Instructions" subtitle="Optional">
                         <TextInput
                             style={[field, { minHeight: 160, textAlignVertical: 'top' }]}
@@ -308,6 +330,25 @@ export default function QuotationRequestScreen() {
                     </TouchableOpacity>
                 </ScrollView>
             )}
+
+            <Sheet visible={boOpen} title="BO Executive" onClose={() => setBoOpen(false)}>
+                {['', ...BO_EXECUTIVES].map(name => {
+                    const on = name === boExecutive;
+                    return (
+                        <TouchableOpacity
+                            key={name || 'none'}
+                            activeOpacity={0.8}
+                            onPress={() => { setBoExecutive(name); setBoOpen(false); }}
+                            style={[styles.dropdownOption, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primarySoft : 'transparent' }]}
+                        >
+                            <Text style={{ flex: 1, fontSize: 15, fontWeight: on ? '800' : '600', color: name ? colors.text : colors.textSecondary }}>
+                                {name || 'None'}
+                            </Text>
+                            {on && <Ionicons name="checkmark" size={18} color={colors.primary} />}
+                        </TouchableOpacity>
+                    );
+                })}
+            </Sheet>
         </View>
     );
 }
@@ -393,6 +434,8 @@ const styles = StyleSheet.create({
     brandCard: { width: '48%', flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.lg, padding: 12 },
     brandText: { flex: 1, fontSize: 14, fontWeight: '800' },
     label: { fontSize: 12, fontWeight: '700' },
+    dropdown: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    dropdownOption: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 14 },
     input: { borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, borderWidth: 1 },
     selected: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1.5, borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12, gap: 8 },
     selectedText: { fontSize: 14, fontWeight: '800', flex: 1 },
