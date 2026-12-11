@@ -225,26 +225,28 @@ export function GainRow({ g, colors, theme, onCustomer, title = 'customer', seOn
 }
 
 /** Opens the phone's dialer on the customer's mobile number. The incentive rows carry no phone, so the
- * number is read from the customer's profile (the same gated lookup the customer page uses) when tapped;
+ * number is read from the customer's profile (the same gated lookup the customer page uses) when asked;
  * nothing is dialled until the person presses call in the dialer. */
+export async function callCustomer(customer: string): Promise<void> {
+    try {
+        const out = await lookupCustomer(customer);
+        const number = (out.profile.profile?.mobile_no ?? '').replace(/[^\d+]/g, '');
+        if (!number) {
+            Alert.alert('No phone number', `There is no mobile number saved for ${customer}.`);
+            return;
+        }
+        await Linking.openURL(`tel:${number}`);
+    } catch {
+        Alert.alert('Could not call', 'Could not get the customer\'s number. Try again, or open the customer.');
+    }
+}
+
 function CallButton({ customer, colors }: { customer: string; colors: ThemeColors }) {
     const [busy, setBusy] = useState(false);
     const call = async () => {
         if (busy) return;
         setBusy(true);
-        try {
-            const out = await lookupCustomer(customer);
-            const number = (out.profile.profile?.mobile_no ?? '').replace(/[^\d+]/g, '');
-            if (!number) {
-                Alert.alert('No phone number', `There is no mobile number saved for ${customer}.`);
-                return;
-            }
-            await Linking.openURL(`tel:${number}`);
-        } catch {
-            Alert.alert('Could not call', 'Could not get the customer\'s number. Try again, or open the customer.');
-        } finally {
-            setBusy(false);
-        }
+        try { await callCustomer(customer); } finally { setBusy(false); }
     };
     return (
         <Pressable onPress={call} disabled={busy} accessibilityRole="button" accessibilityLabel={`Call ${customer}`}
