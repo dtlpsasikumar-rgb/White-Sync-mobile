@@ -5,12 +5,13 @@
  */
 
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { dmy, inr } from '@/components/orders/format';
 import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
 import { GAIN_LEVEL, IncentiveGainRow, IncentiveRiskRow, RISK_LEVELS, RiskLevel } from '@/services/creditApi';
+import { lookupCustomer } from '@/services/smartopsApi';
 
 export const money = (n: number) => inr(n).replace('.00', '');
 export const levelOf = (l: RiskLevel) => RISK_LEVELS.find(x => x.key === l) ?? RISK_LEVELS[2];
@@ -144,14 +145,16 @@ export function RiskRow({ r, colors, theme, onCustomer, title = 'customer', seOn
                     {title === 'invoice' && <Fact label="Level" value={`${lv.label} (${lv.rule})`} colors={colors} />}
                     {title === 'customer' && <Fact label="Product" value={r.product || '-'} colors={colors} />}
                     <Fact label="Sales" value={money(r.sales)} colors={colors} />
+                    {/* A salesperson sees only their own SE value; head of sales sees both. */}
                     {seOnly
-                        ? <Fact label="Your incentive (SE)" value={money(r.incentive_at_risk)} colors={colors} />
-                        : (r.hos_at_risk ?? 0) > 0 && (
-                            <Fact label="Incentive split" value={`HOS ${money(r.hos_at_risk ?? 0)} + SE ${money(r.se_at_risk ?? 0)}`} colors={colors} />
-                        )}
+                        ? <Fact label="Incentive value" value={money(r.incentive_at_risk)} colors={colors} />
+                        : (r.hos_at_risk ?? 0) > 0
+                            ? <Fact label="Incentive value" value={`HOS ${money(r.hos_at_risk ?? 0)} + SE ${money(r.se_at_risk ?? 0)}`} colors={colors} />
+                            : <Fact label="Incentive value" value={money(r.incentive_at_risk)} colors={colors} />}
                     <Fact label="Days since invoice" value={`${r.days_elapsed}`} colors={colors} />
                     <Fact label="Days of credit used" value={`${r.effective_days}`} colors={colors} />
                     {title === 'customer' && <Fact label="Level" value={`${lv.label} (${lv.rule})`} colors={colors} />}
+                    <CallButton customer={r.customer} colors={colors} />
                     {onCustomer && (
                         <Pressable onPress={() => onCustomer(r.customer)} style={[styles.drill, { backgroundColor: colors.primarySoft }]}
                             accessibilityRole="button">
@@ -217,6 +220,37 @@ export function GainRow({ g, colors, theme, onCustomer, title = 'customer', seOn
                     )}
                 </View>
             )}
+        </Pressable>
+    );
+}
+
+/** Opens the phone's dialer on the customer's mobile number. The incentive rows carry no phone, so the
+ * number is read from the customer's profile (the same gated lookup the customer page uses) when tapped;
+ * nothing is dialled until the person presses call in the dialer. */
+function CallButton({ customer, colors }: { customer: string; colors: ThemeColors }) {
+    const [busy, setBusy] = useState(false);
+    const call = async () => {
+        if (busy) return;
+        setBusy(true);
+        try {
+            const out = await lookupCustomer(customer);
+            const number = (out.profile.profile?.mobile_no ?? '').replace(/[^\d+]/g, '');
+            if (!number) {
+                Alert.alert('No phone number', `There is no mobile number saved for ${customer}.`);
+                return;
+            }
+            await Linking.openURL(`tel:${number}`);
+        } catch {
+            Alert.alert('Could not call', 'Could not get the customer\'s number. Try again, or open the customer.');
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <Pressable onPress={call} disabled={busy} accessibilityRole="button" accessibilityLabel={`Call ${customer}`}
+            style={[styles.drill, { backgroundColor: colors.primary }]}>
+            {busy ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="call" size={15} color="#fff" />}
+            <Text style={[styles.drillText, { color: '#fff' }]}>Call {customer}</Text>
         </Pressable>
     );
 }
