@@ -11,7 +11,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { dmy } from '@/components/orders/format';
-import { CUT_OFF, GainRow, LevelBar, ORDER, RiskRow, daysLeftText, levelOf, money, summarise } from '@/components/credit/IncentiveRiskParts';
+import { CUT_OFF, GainRow, LevelBar, ORDER, RiskRow, callCustomer, daysLeftText, levelOf, money, summarise } from '@/components/credit/IncentiveRiskParts';
 import { BandStats } from '@/components/ui/Midnight';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
@@ -90,6 +90,8 @@ export default function IncentiveRiskCustomerScreen() {
                 title={name || 'Customer'}
                 subtitle={data ? `Incentive risk · as of ${dmy(data.as_of)}` : 'Incentive risk'}
                 align="left"
+                rightIcon={name ? 'call' : undefined}
+                onRightPress={name ? () => { callCustomer(name); } : undefined}
                 onBack={() => (router.canGoBack() ? router.back() : router.replace('/credit-control/incentive-risk' as any))}
             >
                 <BandStats items={[
