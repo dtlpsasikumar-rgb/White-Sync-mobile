@@ -116,7 +116,9 @@ export default function IncentiveRiskScreen() {
     const [draftFrom, setDraftFrom] = useState<string>('');
     const [draftTo, setDraftTo] = useState<string>('');
     const [picking, setPicking] = useState<'from' | 'to' | null>(null);
-    const [selectedInvoice, setSelectedInvoice] = useState<string | null>(null);
+    const [selectedInvoices, setSelectedInvoices] = useState<string[]>([]);
+    const toggleInvoice = (inv: string) =>
+        setSelectedInvoices(prev => (prev.includes(inv) ? prev.filter(x => x !== inv) : [...prev, inv]));
     const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
     const [invoicePickQuery, setInvoicePickQuery] = useState('');
     // Page 1 = small dashboard; Page 2 = drill-down list.
@@ -209,15 +211,15 @@ export default function IncentiveRiskScreen() {
     const base = useMemo(() => {
         const q = query.trim().toLowerCase();
         return dateFilteredRows.filter(r =>
-            (!selectedInvoice || r.invoice === selectedInvoice)
+            (selectedInvoices.length === 0 || selectedInvoices.includes(r.invoice))
             && (!q || r.invoice.toLowerCase().includes(q) || r.customer.toLowerCase().includes(q)));
-    }, [dateFilteredRows, query, selectedInvoice]);
+    }, [dateFilteredRows, query, selectedInvoices]);
 
     const shownGains = useMemo(
         () => gains.filter(g =>
-            (!selectedInvoice || g.invoice === selectedInvoice)
+            (selectedInvoices.length === 0 || selectedInvoices.includes(g.invoice))
             && inDateRange(g.invoice_date ?? g.paid_on, fromDate, toDate)),
-        [gains, selectedInvoice, fromDate, toDate],
+        [gains, selectedInvoices, fromDate, toDate],
     );
 
     const isSoon = (r: IncentiveRiskRow) => r.risk_level !== 'Lost' && r.days_remaining >= 0 && r.days_remaining <= SOON_DAYS;
@@ -273,7 +275,7 @@ export default function IncentiveRiskScreen() {
     const valueGained = gainPage?.value_gained ?? data?.value_gained ?? 0;
     const gainInvoices = gainPage?.invoices ?? data?.gained_invoices ?? 0;
     const dateActive = !!(fromDate || toDate);
-    const filtering = !!query || level !== 'All' || person !== 'All' || soon || dateActive || !!selectedInvoice;
+    const filtering = !!query || level !== 'All' || person !== 'All' || soon || dateActive || selectedInvoices.length > 0;
     const hasExtraFilters = person !== 'All' || sort !== 'soonest';
     const zeroOut = data?.zero_left_out ?? 0;
     // A salesperson sees only their own sales-executive share; everyone else the whole slab.
@@ -292,7 +294,7 @@ export default function IncentiveRiskScreen() {
         setSoon(false);
         setLevel('All');
         setView('invoices');
-        setSelectedInvoice(null);
+        setSelectedInvoices([]);
     }, []);
 
     const openStage = (k: RiskLevel | 'Gain' | 'All') => {
@@ -340,7 +342,7 @@ export default function IncentiveRiskScreen() {
         return () => sub.remove();
     }, [invoiceModalOpen, dateModalOpen, filtersOpen, listOpen, closeList]);
 
-    const clear = () => { setQuery(''); setLevel('All'); setPerson('All'); setSoon(false); setFromDate(null); setToDate(null); setSelectedInvoice(null); };
+    const clear = () => { setQuery(''); setLevel('All'); setPerson('All'); setSoon(false); setFromDate(null); setToDate(null); setSelectedInvoices([]); };
     const openCustomer = (name: string) =>
         router.push({ pathname: '/credit-control/incentive-risk-customer', params: { customer: name } } as any);
 
@@ -526,7 +528,7 @@ export default function IncentiveRiskScreen() {
                         <View style={styles.headerActions}>
                             <TouchableOpacity onPress={() => { setInvoicePickQuery(''); setInvoiceModalOpen(true); }} activeOpacity={0.8} style={styles.headerFilterBtn} accessibilityLabel="Select invoice">
                                 <Ionicons name="document-text-outline" size={19} color="#FFF" />
-                                {!!selectedInvoice && <View style={[styles.headerBadge, { backgroundColor: colors.primary }]} />}
+                                {selectedInvoices.length > 0 && <View style={[styles.headerBadge, { backgroundColor: colors.primary }]} />}
                             </TouchableOpacity>
                             <TouchableOpacity onPress={openDateModal} activeOpacity={0.8} style={styles.headerFilterBtn} accessibilityLabel="Filter by date">
                                 <Ionicons name="calendar-outline" size={19} color="#FFF" />
@@ -597,11 +599,11 @@ export default function IncentiveRiskScreen() {
                         <TouchableOpacity
                             activeOpacity={0.8}
                             onPress={() => { setInvoicePickQuery(''); setInvoiceModalOpen(true); }}
-                            style={[styles.bandSwitchBtn, !!selectedInvoice && styles.bandSwitchBtnOn]}
+                            style={[styles.bandSwitchBtn, selectedInvoices.length > 0 && styles.bandSwitchBtnOn]}
                         >
-                            <Ionicons name="receipt-outline" size={14} color={selectedInvoice ? SOFT_MINT : '#E9DFCF'} />
-                            <Text style={[styles.bandSwitchText, !!selectedInvoice && { color: '#FFF' }]}>
-                                {selectedInvoice ?? 'Select invoice'}
+                            <Ionicons name="receipt-outline" size={14} color={selectedInvoices.length > 0 ? SOFT_MINT : '#E9DFCF'} />
+                            <Text style={[styles.bandSwitchText, selectedInvoices.length > 0 && { color: '#FFF' }]} numberOfLines={1}>
+                                {selectedInvoices.length === 0 ? 'Select invoices' : selectedInvoices.length === 1 ? selectedInvoices[0] : `${selectedInvoices.length} invoices`}
                             </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
@@ -650,9 +652,9 @@ export default function IncentiveRiskScreen() {
                         busy={aheadBusy}
                         theme={theme}
                         colors={colors}
-                        selectedInvoice={selectedInvoice}
+                        selectedInvoices={selectedInvoices}
                         onSelectInvoice={() => { setInvoicePickQuery(''); setInvoiceModalOpen(true); }}
-                        onClearInvoice={() => setSelectedInvoice(null)}
+                        onClearInvoice={() => setSelectedInvoices([])}
                     />
                     {aheadUnsupported && (
                         <Text style={[styles.footer, { color: colors.warning, paddingTop: 0 }]}>
@@ -1015,7 +1017,7 @@ export default function IncentiveRiskScreen() {
 
             <Modal visible={invoiceModalOpen} animationType="slide" onRequestClose={() => setInvoiceModalOpen(false)}>
                 <View style={[styles.container, { backgroundColor: colors.background }]}>
-                    <ScreenHeader title="Select invoice" subtitle={`${invoiceOptions.length} invoices`} align="left" onBack={() => setInvoiceModalOpen(false)} />
+                    <ScreenHeader title="Select invoices" subtitle={selectedInvoices.length ? `${selectedInvoices.length} selected · ${invoiceOptions.length} invoices` : `${invoiceOptions.length} invoices · tap to select several`} align="left" onBack={() => setInvoiceModalOpen(false)} />
                     <View style={styles.invPickerHead}>
                         <View style={[styles.search, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
                             <Ionicons name="search" size={18} color={colors.textSecondary} />
@@ -1039,28 +1041,25 @@ export default function IncentiveRiskScreen() {
                         keyExtractor={item => item.invoice}
                         keyboardShouldPersistTaps="handled"
                         contentContainerStyle={styles.invPickerList}
-                        ListHeaderComponent={selectedInvoice ? (
+                        ListHeaderComponent={selectedInvoices.length > 0 ? (
                             <TouchableOpacity
                                 activeOpacity={0.8}
-                                onPress={() => { setSelectedInvoice(null); setInvoiceModalOpen(false); }}
+                                onPress={() => setSelectedInvoices([])}
                                 style={[styles.invPickAll, { backgroundColor: colors.primarySoft }]}
                             >
                                 <Ionicons name="close-circle-outline" size={17} color={colors.primary} />
-                                <Text style={[styles.invPickAllText, { color: colors.primary }]}>Show all invoices</Text>
+                                <Text style={[styles.invPickAllText, { color: colors.primary }]}>Clear selection ({selectedInvoices.length})</Text>
                             </TouchableOpacity>
                         ) : undefined}
                         renderItem={({ item }) => {
-                            const on = selectedInvoice === item.invoice;
+                            const on = selectedInvoices.includes(item.invoice);
                             const tone = toneFor(theme, levelOf(item.risk_level).hex);
                             return (
                                 <TouchableOpacity
                                     activeOpacity={0.8}
-                                    onPress={() => {
-                                        setSelectedInvoice(item.invoice);
-                                        setLevel('All');
-                                        setView('invoices');
-                                        setInvoiceModalOpen(false);
-                                    }}
+                                    onPress={() => toggleInvoice(item.invoice)}
+                                    accessibilityRole="checkbox"
+                                    accessibilityState={{ checked: on }}
                                     style={[styles.invPickRow, { backgroundColor: colors.surface, borderColor: on ? colors.primary : colors.border }]}
                                 >
                                     <View style={[styles.dot, { backgroundColor: tone }]} />
@@ -1069,11 +1068,22 @@ export default function IncentiveRiskScreen() {
                                         <Text style={[styles.invPickCust, { color: colors.textSecondary }]} numberOfLines={1}>{item.customer}</Text>
                                     </View>
                                     <Text style={[styles.invPickAmt, { color: tone }]}>{money(item.amount)}</Text>
-                                    {on && <Ionicons name="checkmark-circle" size={18} color={colors.primary} />}
+                                    <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={on ? colors.primary : colors.textSecondary} />
                                 </TouchableOpacity>
                             );
                         }}
                     />
+                    <View style={[styles.invPickFoot, { backgroundColor: colors.background, borderTopColor: colors.border }]}>
+                        <TouchableOpacity activeOpacity={0.85} style={[styles.doneBtn, { backgroundColor: colors.primary }]}
+                            onPress={() => {
+                                if (selectedInvoices.length > 0) { setLevel('All'); setView('invoices'); setListOpen(true); }
+                                setInvoiceModalOpen(false);
+                            }}>
+                            <Text style={styles.doneText}>
+                                {selectedInvoices.length === 0 ? 'Done' : `Show ${selectedInvoices.length} ${selectedInvoices.length === 1 ? 'invoice' : 'invoices'}`}
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
                 </View>
             </Modal>
         </View>
@@ -1200,6 +1210,7 @@ const styles = StyleSheet.create({
     invPickerHead: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
     invPickerList: { paddingHorizontal: 16, paddingBottom: 40, gap: 8 },
     invPickAll: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: Radius.md, paddingVertical: 11, marginBottom: 4 },
+    invPickFoot: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 22, borderTopWidth: StyleSheet.hairlineWidth },
     invPickAllText: { fontSize: 13.5, fontWeight: '800' },
     invPickRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.md, padding: 12 },
     invPickNum: { fontSize: 14, fontWeight: '800' },

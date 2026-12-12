@@ -21,13 +21,14 @@ export const aheadLabel = (d: number) => (d === 0 ? 'Today' : `${d} days`);
 /** The short label under a stop: the bar has seven, so only the number. */
 const stopLabel = (d: number) => (d === 0 ? 'Today' : String(d));
 
-export function LookAheadBar({ value, onChange, busy, theme, colors, selectedInvoice, onSelectInvoice, onClearInvoice }: {
+export function LookAheadBar({ value, onChange, busy, theme, colors, selectedInvoices, onSelectInvoice, onClearInvoice }: {
     value: Ahead; onChange: (v: Ahead) => void; busy?: boolean;
     theme: 'light' | 'dark'; colors: ThemeColors;
-    selectedInvoice?: string | null;
+    selectedInvoices?: string[];
     onSelectInvoice?: () => void;
     onClearInvoice?: () => void;
 }) {
+    const picked = selectedInvoices?.length ?? 0;
     const [width, setWidth] = useState(0);
     const span = Math.max(1, width - THUMB);                 // where the thumb's left edge can go
     const x = useRef(new Animated.Value(0)).current;
@@ -115,19 +116,19 @@ export function LookAheadBar({ value, onChange, busy, theme, colors, selectedInv
             {onSelectInvoice && (
                 <View style={[styles.invRow, { borderTopColor: colors.border }]}>
                     <TouchableOpacity onPress={onSelectInvoice} activeOpacity={0.75} style={styles.invBtn} accessibilityRole="button">
-                        <Ionicons name="document-text-outline" size={14} color={selectedInvoice ? colors.primary : colors.textSecondary} />
-                        <Text style={[styles.invLabel, { color: selectedInvoice ? colors.text : colors.textSecondary }]} numberOfLines={1}>
-                            {selectedInvoice ? selectedInvoice : 'Individual invoice'}
+                        <Ionicons name="documents-outline" size={14} color={picked ? colors.primary : colors.textSecondary} />
+                        <Text style={[styles.invLabel, { color: picked ? colors.text : colors.textSecondary }]} numberOfLines={1}>
+                            {picked === 0 ? 'Choose invoices' : picked === 1 ? selectedInvoices![0] : `${picked} invoices selected`}
                         </Text>
-                        <View style={[styles.invPill, { backgroundColor: selectedInvoice ? colors.primarySoft : colors.surfaceSecondary }]}>
-                            <Text style={[styles.invPillText, { color: selectedInvoice ? colors.primary : colors.textSecondary }]}>
-                                {selectedInvoice ? 'Change' : 'All invoices'}
+                        <View style={[styles.invPill, { backgroundColor: picked ? colors.primarySoft : colors.surfaceSecondary }]}>
+                            <Text style={[styles.invPillText, { color: picked ? colors.primary : colors.textSecondary }]}>
+                                {picked ? 'Change' : 'All invoices'}
                             </Text>
-                            <Ionicons name="chevron-down" size={12} color={selectedInvoice ? colors.primary : colors.textSecondary} />
+                            <Ionicons name="chevron-down" size={12} color={picked ? colors.primary : colors.textSecondary} />
                         </View>
                     </TouchableOpacity>
-                    {!!selectedInvoice && onClearInvoice && (
-                        <TouchableOpacity onPress={onClearInvoice} hitSlop={8} style={{ paddingLeft: 4 }} accessibilityLabel="Clear selected invoice">
+                    {picked > 0 && onClearInvoice && (
+                        <TouchableOpacity onPress={onClearInvoice} hitSlop={8} style={{ paddingLeft: 4 }} accessibilityLabel="Clear selected invoices">
                             <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
                         </TouchableOpacity>
                     )}
