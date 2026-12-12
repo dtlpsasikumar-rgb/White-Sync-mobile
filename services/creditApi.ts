@@ -215,6 +215,10 @@ export interface IncentiveRisk {
     /** Who the Gain list can be filtered to (people with paid-in-time invoices, flagged or not). */
     gain_salespeople?: string[];
     scope?: 'mine' | 'team' | 'all' | 'none';
+    /** 0 = today; 30 or 60 = the same rule worked out for that many days on, nothing paid in
+     * between (a projection). `projected_for` is that date. Absent on an older SmartOps. */
+    ahead_days?: number;
+    projected_for?: string | null;
     /** 'se': a salesperson, every amount is their own sales-executive share only. 'total': head
      * of sales + sales executive (managers, credit control, admin). */
     amount_basis?: 'total' | 'se';
@@ -248,10 +252,12 @@ export const RISK_LEVELS: { key: RiskLevel; label: string; hex: string; rule: st
 ];
 
 /** Everyone's flagged invoices -- not narrowed to the caller's customers. Read-only. */
-export async function loadIncentiveRisk(fresh = false): Promise<CreditResult<IncentiveRisk>> {
+export async function loadIncentiveRisk(fresh = false, aheadDays = 0): Promise<CreditResult<IncentiveRisk>> {
     if (fresh) await smartopsAs.post('/bff/v1/payments/refresh');
     // gain_limit=0: the Gain list is read a page at a time (loadGains), not sent with every refresh.
-    const r = await smartopsAs.get<IncentiveRisk>('/bff/v1/payments/incentive-risk?gain_limit=0');
+    // ahead_days: 30 / 60 look ahead (an older SmartOps ignores it and answers for today).
+    const r = await smartopsAs.get<IncentiveRisk>(
+        `/bff/v1/payments/incentive-risk?gain_limit=0${aheadDays > 0 ? `&ahead_days=${aheadDays}` : ''}`);
     return r.ok ? { ok: true, data: r.data } : { ok: false, error: r.error };
 }
 

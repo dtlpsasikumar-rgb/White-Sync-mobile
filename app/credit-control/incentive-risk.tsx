@@ -34,6 +34,7 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import { Ahead, LookAheadBar, aheadLabel } from '@/components/credit/LookAheadBar';
 import {
     CustomerSummary, GainRow, LevelBar, ORDER, RiskRow, byCustomer, daysLeftText, invoiceCount, levelOf, money,
 } from '@/components/credit/IncentiveRiskParts';
@@ -80,17 +81,29 @@ export default function IncentiveRiskScreen() {
     const [view, setView] = useState<View_>('invoices');
     const [lostOpen, setLostOpen] = useState(false);
     const [sheet, setSheet] = useState<'person' | 'sort' | null>(null);
+    // The look-ahead bar: 0 = today, 30 / 60 = the same rule worked out for then, nothing paid.
+    const [ahead, setAhead] = useState<Ahead>(0);
+    const [aheadBusy, setAheadBusy] = useState(false);
+    const aheadSeq = useRef(0);
 
     const load = useCallback(async (fresh = false) => {
-        const r = await loadIncentiveRisk(fresh);
+        const seq = ++aheadSeq.current;
+        const r = await loadIncentiveRisk(fresh, ahead);
+        if (seq !== aheadSeq.current) return;              // the bar was moved again meanwhile
         setLoading(false);
         setRefreshing(false);
+        setAheadBusy(false);
         if (!r.ok) { setError(r.error); return; }
         setError(null);
         setData(r.data);
-    }, []);
+    }, [ahead]);
 
     useFocusEffect(useCallback(() => { load(); }, [load]));
+
+    const moveAhead = (v: Ahead) => { setAheadBusy(true); setSoon(false); setAhead(v); };
+    // An older SmartOps ignores ahead_days and answers for today: say so rather than mislabel it.
+    const projected = ahead > 0 && (data?.ahead_days ?? 0) === ahead;
+    const aheadUnsupported = ahead > 0 && !!data && data.ahead_days === undefined;
 
     // Everyone with a flagged invoice or a paid-in-time one: the Gain tab filters by the latter too.
     const people = useMemo(
@@ -190,8 +203,17 @@ export default function IncentiveRiskScreen() {
                 )}
             </View>
 
+            {!gainOn && (
+                <LookAheadBar value={ahead} onChange={moveAhead} busy={aheadBusy} theme={theme} colors={colors} />
+            )}
+            {aheadUnsupported && !gainOn && (
+                <Text style={[styles.footer, { color: colors.warning, paddingTop: 0 }]}>
+                    This version of SmartOps cannot look ahead yet; the figures below are for today.
+                </Text>
+            )}
+
             {/* The one list worth chasing today. */}
-            {!gainOn && soonRows.length > 0 && (
+            {!gainOn && !ahead && soonRows.length > 0 && (
                 <TouchableOpacity activeOpacity={0.85} onPress={() => setSoon(v => !v)}
                     style={[styles.soon, {
                         backgroundColor: soon ? colors.ink : colors.surface,
@@ -272,7 +294,7 @@ export default function IncentiveRiskScreen() {
 
     const footer = data ? (
         <Text style={[styles.footer, { color: colors.textSecondary }]}>
-            Warning from 60 days of credit, Critical from 75, Lost from 90 · Gain = paid in time{seOnly ? ' · amounts are your sales-executive share' : ''} · as of {dmy(data.as_of)} · from ERPNext
+            Warning from 60 days of credit, Critical from 75, Lost from 90 · Gain = paid in time{seOnly ? ' · amounts are your sales-executive share' : ''} · {projected && data.projected_for ? `worked out for ${dmy(data.projected_for)}, nothing paid until then` : `as of ${dmy(data.as_of)}`} · from ERPNext
             {zeroOut > 0 ? `\n${zeroOut} flagged lines worth ₹0 are left out.` : ''}
         </Text>
     ) : undefined;
@@ -286,7 +308,9 @@ export default function IncentiveRiskScreen() {
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <ScreenHeader
                 title="Incentive risk"
-                subtitle={data
+                subtitle={projected && data?.projected_for
+                    ? `Worked out for ${dmy(data.projected_for)} (${aheadLabel(ahead)}) · nothing paid until then`
+                    : data
                     ? `Since ${dmy(data.from_date)} · ${data.scope === 'mine' ? 'your invoices' : data.scope === 'team' ? "your team's" : "everyone's"}`
                     : 'Incentive slipping away on unpaid bills'}
                 align="left"
