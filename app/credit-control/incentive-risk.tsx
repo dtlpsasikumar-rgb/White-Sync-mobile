@@ -41,7 +41,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { Ahead, LookAheadBar, aheadLabel } from '@/components/credit/LookAheadBar';
 import {
-    CustomerSummary, GainRow, LevelBar, ORDER, RiskRow, byCustomer, daysLeftText, invoiceCount, levelOf, money,
+    CustomerSummary, GainRow, LevelBar, ORDER, RiskRow, byCustomer, daysLeftText, invoiceCount, levelOf, money, summarise,
 } from '@/components/credit/IncentiveRiskParts';
 import { dmy } from '@/components/orders/format';
 import { BandStats } from '@/components/ui/Midnight';
@@ -128,6 +128,17 @@ export default function IncentiveRiskScreen() {
     const [ahead, setAhead] = useState<Ahead>(0);
     const [aheadBusy, setAheadBusy] = useState(false);
     const aheadSeq = useRef(0);
+    // How many invoices are flagged today, so a look-ahead can say how many more reach the window.
+    const [baseCount, setBaseCount] = useState<number | null>(null);
+    // "Only new in days 30-60": at 60 days, leave out the invoices already flagged at 30 days.
+    const [between, setBetween] = useState(false);
+    const [at30, setAt30] = useState<Set<string> | null>(null);
+    useEffect(() => {
+        if (!between) { setAt30(null); return; }
+        let live = true;
+        loadIncentiveRisk(false, 30).then(res => { if (live && res.ok) setAt30(new Set(res.data.rows.map(x => x.invoice))); });
+        return () => { live = false; };
+    }, [between]);
 
     const load = useCallback(async (fresh = false) => {
         const seq = ++aheadSeq.current;
@@ -139,11 +150,17 @@ export default function IncentiveRiskScreen() {
         if (!r.ok) { setError(r.error); return; }
         setError(null);
         setData(r.data);
+        if (!ahead) setBaseCount(invoiceCount(r.data.rows));
     }, [ahead]);
 
     useFocusEffect(useCallback(() => { load(); }, [load]));
 
-    const moveAhead = (v: Ahead) => { setAheadBusy(true); setSoon(false); setAhead(v); };
+    const moveAhead = (v: Ahead) => { setAheadBusy(true); setSoon(false); setBetween(false); setAhead(v); };
+    const toggleBetween = () => {
+        setSoon(false);
+        setBetween(v => !v);
+        if (ahead !== 60) { setAheadBusy(true); setAhead(60); }
+    };
     // An older SmartOps ignores ahead_days and answers for today: say so rather than mislabel it.
     const projected = ahead > 0 && (data?.ahead_days ?? 0) === ahead;
     const aheadUnsupported = ahead > 0 && !!data && data.ahead_days === undefined;
@@ -185,8 +202,9 @@ export default function IncentiveRiskScreen() {
     const refAsOf = data?.as_of ?? toIsoDate(new Date());
     const dateFilteredRows = useMemo(() => (data?.rows ?? []).filter(r =>
         (person === 'All' || r.salesperson === person)
-        && inDateRange(shiftDays(refAsOf, -r.days_elapsed), fromDate, toDate)),
-        [data, person, refAsOf, fromDate, toDate]);
+        && inDateRange(shiftDays(refAsOf, -r.days_elapsed), fromDate, toDate)
+        && !(between && at30 && at30.has(r.invoice))),
+        [data, person, refAsOf, fromDate, toDate, between, at30]);
 
     const invoiceOptions = useMemo(() => {
         const map = new Map<string, { invoice: string; customer: string; amount: number; risk_level: RiskLevel; days_remaining: number }>();
@@ -286,6 +304,31 @@ export default function IncentiveRiskScreen() {
 
     const levelName = level === 'All' ? '' : level === 'Gain' ? GAIN_LEVEL.label : levelOf(level).label;
 
+    // The five sections along the top. Overview and Invoices are the dashboard and the list;
+    // Team, AI Predictions and Alerts open their own page in place of them.
+    type Section = 'overview' | 'invoices' | 'team' | 'predict' | 'alerts';
+    const [extra, setExtra] = useState<'team' | 'predict' | 'alerts' | null>(null);
+    const section: Section = extra ?? (listOpen ? 'invoices' : 'overview');
+    const SECTIONS: { key: Section; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+        { key: 'overview', label: 'Overview', icon: 'grid-outline' },
+        { key: 'invoices', label: 'Invoices', icon: 'document-text-outline' },
+        { key: 'team', label: 'Salesperson / Team', icon: 'people-outline' },
+        { key: 'predict', label: 'AI Predictions', icon: 'sparkles-outline' },
+        { key: 'alerts', label: 'Alerts', icon: 'notifications-outline' },
+    ];
+    const pickSection = (k: Section) => {
+        setExtra(k === 'team' || k === 'predict' || k === 'alerts' ? k : null);
+        if (k === 'overview') closeList();
+        if (k === 'invoices') { setLevel('All'); setView('invoices'); setListOpen(true); }
+    };
+    // One card per salesperson: what they can still earn and what was missed.
+    const teamCards = useMemo(() => {
+        const by = new Map<string, IncentiveRiskRow[]>();
+        for (const x of base) by.set(x.salesperson || 'Unassigned', [...(by.get(x.salesperson || 'Unassigned') ?? []), x]);
+        return [...by.entries()].map(([name, list]) => summarise(name, list))
+            .sort((a, b) => (b.atRisk - b.atRiskBy.Lost) - (a.atRisk - a.atRiskBy.Lost));
+    }, [base]);
+
     // Navigation between Page 1 (dashboard) and Page 2 (drill-down list).
     const closeList = useCallback(() => {
         setListOpen(false);
@@ -327,6 +370,7 @@ export default function IncentiveRiskScreen() {
     };
 
     const goBack = () => {
+        if (extra) { setExtra(null); return; }
         if (listOpen) { closeList(); return; }
         if (router.canGoBack()) router.back(); else router.replace('/home' as any);
     };
@@ -336,11 +380,12 @@ export default function IncentiveRiskScreen() {
             if (invoiceModalOpen) { setInvoiceModalOpen(false); return true; }
             if (dateModalOpen) { setDateModalOpen(false); return true; }
             if (filtersOpen) { setFiltersOpen(false); return true; }
+            if (extra) { setExtra(null); return true; }
             if (listOpen) { closeList(); return true; }
             return false;
         });
         return () => sub.remove();
-    }, [invoiceModalOpen, dateModalOpen, filtersOpen, listOpen, closeList]);
+    }, [invoiceModalOpen, dateModalOpen, filtersOpen, listOpen, closeList, extra]);
 
     const clear = () => { setQuery(''); setLevel('All'); setPerson('All'); setSoon(false); setFromDate(null); setToDate(null); setSelectedInvoices([]); };
     const openCustomer = (name: string) =>
@@ -516,7 +561,7 @@ export default function IncentiveRiskScreen() {
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             {!listOpen ? (
                 <ScreenHeader
-                    title="Incentive risk"
+                    title="Incentive earn"
                     subtitle={projected && data?.projected_for
                         ? `Planning for ${dmy(data.projected_for)} (${aheadLabel(ahead)} from now)`
                         : data
@@ -620,7 +665,94 @@ export default function IncentiveRiskScreen() {
                 </ScreenHeader>
             )}
 
-            {error ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.tabBar, { borderBottomColor: colors.border }]}
+                contentContainerStyle={styles.tabBarRow}>
+                {SECTIONS.map(t => {
+                    const on = section === t.key;
+                    return (
+                        <TouchableOpacity key={t.key} onPress={() => pickSection(t.key)} activeOpacity={0.8} accessibilityRole="tab"
+                            accessibilityState={{ selected: on }}
+                            style={[styles.tabBtn, on && { borderBottomColor: colors.primary }]}>
+                            <Ionicons name={t.icon} size={15} color={on ? colors.primary : colors.textSecondary} />
+                            <Text style={[styles.tabText, { color: on ? colors.primary : colors.textSecondary }]}>{t.label}</Text>
+                        </TouchableOpacity>
+                    );
+                })}
+            </ScrollView>
+
+            {extra === 'team' ? (
+                <ScrollView contentContainerStyle={styles.list}>
+                    <Text style={[styles.pageHead, { color: colors.textSecondary }]}>
+                        {data?.scope === 'team' ? "Your team" : data?.scope === 'mine' ? 'You' : 'Every salesperson'} · what each can still earn
+                    </Text>
+                    {teamCards.length === 0 ? (
+                        <Text style={[styles.rangeNote, { color: colors.textSecondary }]}>No invoices to show.</Text>
+                    ) : teamCards.map(c => (
+                        <TouchableOpacity key={c.customer} activeOpacity={0.85} accessibilityRole="button"
+                            onPress={() => { setPerson(c.customer); setExtra(null); setLevel('All'); setView('invoices'); setListOpen(true); }}
+                            style={[styles.pageCard, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border, flexDirection: 'column', alignItems: 'stretch', paddingLeft: 14, gap: 8 }]}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                                <View style={{ flex: 1, minWidth: 0 }}>
+                                    <Text style={[styles.pageName, { color: colors.text }]} numberOfLines={1}>{c.customer}</Text>
+                                    <Text style={[styles.pageSub, { color: colors.textSecondary }]} numberOfLines={1}>
+                                        {invoiceCount(c.rows)} {invoiceCount(c.rows) === 1 ? 'invoice' : 'invoices'}
+                                    </Text>
+                                </View>
+                                <View style={{ alignItems: 'flex-end' }}>
+                                    <Text style={[styles.pageAmount, { color: earnTone }]}>{money(c.atRisk - c.atRiskBy.Lost)}</Text>
+                                    <Text style={[styles.pageSub, { color: colors.textSecondary }]}>can still earn · {money(c.atRiskBy.Lost)} missed</Text>
+                                </View>
+                                <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+                            </View>
+                            <LevelBar parts={c.count} theme={theme} colors={colors} />
+                        </TouchableOpacity>
+                    ))}
+                </ScrollView>
+            ) : extra === 'predict' ? (
+                <ScrollView contentContainerStyle={styles.list}>
+                    <View style={[styles.pageCard, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border, flexDirection: 'column', alignItems: 'stretch', paddingLeft: 16, gap: 10 }]}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                            <Ionicons name="sparkles" size={20} color={colors.primary} />
+                            <Text style={[styles.pageName, { color: colors.text }]}>AI Predictions</Text>
+                            <View style={[styles.rangeChip, { marginTop: 0, paddingVertical: 3, borderColor: colors.border }]}>
+                                <Text style={[styles.rangeChipText, { color: colors.textSecondary }]}>Not switched on</Text>
+                            </View>
+                        </View>
+                        {['Expected payment timeframe', 'Chance of an invoice being missed', 'Future incentive exposure'].map(t => (
+                            <View key={t} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                                <Ionicons name="ellipse" size={6} color={colors.textSecondary} />
+                                <Text style={[styles.pageSub, { color: colors.text, marginTop: 0 }]}>{t}</Text>
+                            </View>
+                        ))}
+                        <Text style={[styles.rangeNote, { color: colors.textSecondary, marginTop: 4 }]}>
+                            Nothing is shown here yet. These will appear only after they have been tested against real payment history, so no made-up percentages are shown.
+                        </Text>
+                    </View>
+                </ScrollView>
+            ) : extra === 'alerts' ? (
+                <ScrollView contentContainerStyle={styles.list}>
+                    <View style={[styles.pageCard, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border, flexDirection: 'column', alignItems: 'stretch', paddingLeft: 16, gap: 10 }]}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                            <Ionicons name="notifications" size={20} color={colors.primary} />
+                            <Text style={[styles.pageName, { color: colors.text }]}>Alerts</Text>
+                            <View style={[styles.rangeChip, { marginTop: 0, paddingVertical: 3, borderColor: colors.border }]}>
+                                <Text style={[styles.rangeChipText, { color: colors.textSecondary }]}>Switched off</Text>
+                            </View>
+                        </View>
+                        {['Notifications for invoices moving to a new stage', 'Alerts for invoices close to being missed', 'Reminder drafts for the customer'].map(t => (
+                            <View key={t} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                                <Ionicons name="ellipse" size={6} color={colors.textSecondary} />
+                                <Text style={[styles.pageSub, { color: colors.text, marginTop: 0 }]}>{t}</Text>
+                            </View>
+                        ))}
+                        <Text style={[styles.rangeNote, { color: colors.textSecondary, marginTop: 4 }]}>
+                            Alerts stay off until they are approved. Nothing is sent to anyone from this screen.
+                        </Text>
+                    </View>
+                </ScrollView>
+            ) : null}
+
+            {extra ? null : error ? (
                 <View style={[styles.notice, { backgroundColor: colors.surface, borderColor: colors.danger }]}>
                     <Ionicons name="alert-circle-outline" size={22} color={colors.danger} />
                     <Text style={[styles.noticeText, { color: colors.text }]}>{error}</Text>
@@ -656,6 +788,18 @@ export default function IncentiveRiskScreen() {
                         onSelectInvoice={() => { setInvoicePickQuery(''); setInvoiceModalOpen(true); }}
                         onClearInvoice={() => setSelectedInvoices([])}
                     />
+                    <TouchableOpacity activeOpacity={0.85} onPress={toggleBetween} accessibilityRole="button" accessibilityState={{ selected: between }}
+                        style={[styles.rangeChip, { backgroundColor: between ? colors.primarySoft : colors.surface, borderColor: between ? colors.primary : colors.border }]}>
+                        <Ionicons name={between ? 'checkmark-circle' : 'add-circle-outline'} size={16} color={between ? colors.primary : colors.textSecondary} />
+                        <Text style={[styles.rangeChipText, { color: between ? colors.primary : colors.text }]}>Only new in days 30–60</Text>
+                    </TouchableOpacity>
+                    {projected && !!data && baseCount !== null && (
+                        <Text style={[styles.rangeNote, { color: colors.textSecondary }]}>
+                            {between
+                                ? 'Showing only invoices that reach the window after day 30, up to day 60.'
+                                : `${Math.max(0, invoiceCount(data.rows) - baseCount)} more ${invoiceCount(data.rows) - baseCount === 1 ? 'invoice reaches' : 'invoices reach'} the window by then, so the count rises as you move the bar.`}
+                        </Text>
+                    )}
                     {aheadUnsupported && (
                         <Text style={[styles.footer, { color: colors.warning, paddingTop: 0 }]}>
                             This version of SmartOps cannot plan ahead yet; the figures below are for today.
@@ -1228,6 +1372,18 @@ const styles = StyleSheet.create({
     invPickFoot: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 22, borderTopWidth: StyleSheet.hairlineWidth },
     invApplyBtn: { flex: 1, alignItems: 'center', borderWidth: 1.5, borderRadius: Radius.md, paddingVertical: 12 },
     invApplyText: { fontSize: 14, fontWeight: '800' },
+    pageCard: { borderWidth: 1, borderRadius: Radius.lg, paddingVertical: 14, paddingRight: 14, marginBottom: 10 },
+    pageName: { fontSize: 15, fontWeight: '800' },
+    pageSub: { fontSize: 11.5, fontWeight: '600', marginTop: 2 },
+    pageAmount: { fontSize: 17, fontWeight: '800' },
+    pageHead: { fontSize: 12, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase', marginTop: 14, marginBottom: 8 },
+    tabBar: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth },
+    tabBarRow: { paddingHorizontal: 12, gap: 4 },
+    tabBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 11, borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
+    tabText: { fontSize: 13, fontWeight: '800' },
+    rangeChip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 7, borderWidth: 1, borderRadius: Radius.pill, paddingVertical: 8, paddingHorizontal: 14, marginTop: 8 },
+    rangeChipText: { fontSize: 12.5, fontWeight: '800' },
+    rangeNote: { fontSize: 11.5, fontWeight: '600', marginTop: 6 },
     invPickAllText: { fontSize: 13.5, fontWeight: '800' },
     invPickRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.md, padding: 12 },
     invPickNum: { fontSize: 14, fontWeight: '800' },
