@@ -128,17 +128,9 @@ export default function IncentiveRiskScreen() {
     const [ahead, setAhead] = useState<Ahead>(0);
     const [aheadBusy, setAheadBusy] = useState(false);
     const aheadSeq = useRef(0);
-    // How many invoices are flagged today, so a look-ahead can say how many more reach the window.
-    const [baseCount, setBaseCount] = useState<number | null>(null);
-    // "Only new in days 30-60": at 60 days, leave out the invoices already flagged at 30 days.
-    const [between, setBetween] = useState(false);
-    const [at30, setAt30] = useState<Set<string> | null>(null);
-    useEffect(() => {
-        if (!between) { setAt30(null); return; }
-        let live = true;
-        loadIncentiveRisk(false, 30).then(res => { if (live && res.ok) setAt30(new Set(res.data.rows.map(x => x.invoice))); });
-        return () => { live = false; };
-    }, [between]);
+    // The invoices flagged today: Plan ahead keeps to these (or to the ticked ones), so moving the bar
+    // changes their stage and days, not how many invoices are shown.
+    const [todayInvoices, setTodayInvoices] = useState<Set<string> | null>(null);
 
     const load = useCallback(async (fresh = false) => {
         const seq = ++aheadSeq.current;
@@ -150,17 +142,12 @@ export default function IncentiveRiskScreen() {
         if (!r.ok) { setError(r.error); return; }
         setError(null);
         setData(r.data);
-        if (!ahead) setBaseCount(invoiceCount(r.data.rows));
+        if (!ahead) { setTodayInvoices(new Set(r.data.rows.map(x => x.invoice))); }
     }, [ahead]);
 
     useFocusEffect(useCallback(() => { load(); }, [load]));
 
-    const moveAhead = (v: Ahead) => { setAheadBusy(true); setSoon(false); setBetween(false); setAhead(v); };
-    const toggleBetween = () => {
-        setSoon(false);
-        setBetween(v => !v);
-        if (ahead !== 60) { setAheadBusy(true); setAhead(60); }
-    };
+    const moveAhead = (v: Ahead) => { setAheadBusy(true); setSoon(false); setAhead(v); };
     // An older SmartOps ignores ahead_days and answers for today: say so rather than mislabel it.
     const projected = ahead > 0 && (data?.ahead_days ?? 0) === ahead;
     const aheadUnsupported = ahead > 0 && !!data && data.ahead_days === undefined;
@@ -203,8 +190,8 @@ export default function IncentiveRiskScreen() {
     const dateFilteredRows = useMemo(() => (data?.rows ?? []).filter(r =>
         (person === 'All' || r.salesperson === person)
         && inDateRange(shiftDays(refAsOf, -r.days_elapsed), fromDate, toDate)
-        && !(between && at30 && at30.has(r.invoice))),
-        [data, person, refAsOf, fromDate, toDate, between, at30]);
+        && !(ahead > 0 && selectedInvoices.length === 0 && todayInvoices && !todayInvoices.has(r.invoice))),
+        [data, person, refAsOf, fromDate, toDate, ahead, selectedInvoices, todayInvoices]);
 
     const invoiceOptions = useMemo(() => {
         const map = new Map<string, { invoice: string; customer: string; amount: number; risk_level: RiskLevel; days_remaining: number }>();
@@ -788,16 +775,11 @@ export default function IncentiveRiskScreen() {
                         onSelectInvoice={() => { setInvoicePickQuery(''); setInvoiceModalOpen(true); }}
                         onClearInvoice={() => setSelectedInvoices([])}
                     />
-                    <TouchableOpacity activeOpacity={0.85} onPress={toggleBetween} accessibilityRole="button" accessibilityState={{ selected: between }}
-                        style={[styles.rangeChip, { backgroundColor: between ? colors.primarySoft : colors.surface, borderColor: between ? colors.primary : colors.border }]}>
-                        <Ionicons name={between ? 'checkmark-circle' : 'add-circle-outline'} size={16} color={between ? colors.primary : colors.textSecondary} />
-                        <Text style={[styles.rangeChipText, { color: between ? colors.primary : colors.text }]}>Only new in days 30–60</Text>
-                    </TouchableOpacity>
-                    {projected && !!data && baseCount !== null && (
+                    {projected && (
                         <Text style={[styles.rangeNote, { color: colors.textSecondary }]}>
-                            {between
-                                ? 'Showing only invoices that reach the window after day 30, up to day 60.'
-                                : `${Math.max(0, invoiceCount(data.rows) - baseCount)} more ${invoiceCount(data.rows) - baseCount === 1 ? 'invoice reaches' : 'invoices reach'} the window by then, so the count rises as you move the bar.`}
+                            {selectedInvoices.length > 0
+                                ? `Showing your ${selectedInvoices.length} selected ${selectedInvoices.length === 1 ? 'invoice' : 'invoices'} on that day.`
+                                : 'Showing the invoices flagged today on that day, so the count stays the same as you move the bar.'}
                         </Text>
                     )}
                     {aheadUnsupported && (
@@ -1377,8 +1359,8 @@ const styles = StyleSheet.create({
     pageSub: { fontSize: 11.5, fontWeight: '600', marginTop: 2 },
     pageAmount: { fontSize: 17, fontWeight: '800' },
     pageHead: { fontSize: 12, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase', marginTop: 14, marginBottom: 8 },
-    tabBar: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth },
-    tabBarRow: { paddingHorizontal: 12, gap: 4 },
+    tabBar: { flexGrow: 0, flexShrink: 0, height: 46, borderBottomWidth: StyleSheet.hairlineWidth },
+    tabBarRow: { paddingHorizontal: 12, gap: 4, alignItems: 'stretch' },
     tabBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 11, borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
     tabText: { fontSize: 13, fontWeight: '800' },
     rangeChip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 7, borderWidth: 1, borderRadius: Radius.pill, paddingVertical: 8, paddingHorizontal: 14, marginTop: 8 },
