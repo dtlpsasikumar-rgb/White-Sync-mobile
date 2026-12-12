@@ -21,9 +21,12 @@ export const aheadLabel = (d: number) => (d === 0 ? 'Today' : `${d} days`);
 /** The short label under a stop: the bar has seven, so only the number. */
 const stopLabel = (d: number) => (d === 0 ? 'Today' : String(d));
 
-export function LookAheadBar({ value, onChange, busy, theme, colors }: {
+export function LookAheadBar({ value, onChange, busy, theme, colors, selectedInvoice, onSelectInvoice, onClearInvoice }: {
     value: Ahead; onChange: (v: Ahead) => void; busy?: boolean;
     theme: 'light' | 'dark'; colors: ThemeColors;
+    selectedInvoice?: string | null;
+    onSelectInvoice?: () => void;
+    onClearInvoice?: () => void;
 }) {
     const [width, setWidth] = useState(0);
     const span = Math.max(1, width - THUMB);                 // where the thumb's left edge can go
@@ -108,6 +111,28 @@ export function LookAheadBar({ value, onChange, busy, theme, colors }: {
                     </TouchableOpacity>
                 ))}
             </View>
+
+            {onSelectInvoice && (
+                <View style={[styles.invRow, { borderTopColor: colors.border }]}>
+                    <TouchableOpacity onPress={onSelectInvoice} activeOpacity={0.75} style={styles.invBtn} accessibilityRole="button">
+                        <Ionicons name="document-text-outline" size={14} color={selectedInvoice ? colors.primary : colors.textSecondary} />
+                        <Text style={[styles.invLabel, { color: selectedInvoice ? colors.text : colors.textSecondary }]} numberOfLines={1}>
+                            {selectedInvoice ? selectedInvoice : 'Individual invoice'}
+                        </Text>
+                        <View style={[styles.invPill, { backgroundColor: selectedInvoice ? colors.primarySoft : colors.surfaceSecondary }]}>
+                            <Text style={[styles.invPillText, { color: selectedInvoice ? colors.primary : colors.textSecondary }]}>
+                                {selectedInvoice ? 'Change' : 'All invoices'}
+                            </Text>
+                            <Ionicons name="chevron-down" size={12} color={selectedInvoice ? colors.primary : colors.textSecondary} />
+                        </View>
+                    </TouchableOpacity>
+                    {!!selectedInvoice && onClearInvoice && (
+                        <TouchableOpacity onPress={onClearInvoice} hitSlop={8} style={{ paddingLeft: 4 }} accessibilityLabel="Clear selected invoice">
+                            <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+                        </TouchableOpacity>
+                    )}
+                </View>
+            )}
         </View>
     );
 }
@@ -127,4 +152,9 @@ const styles = StyleSheet.create({
     },
     labels: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 2 },
     label: { fontSize: 12 },
+    invRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, marginTop: 2 },
+    invBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7 },
+    invLabel: { flex: 1, fontSize: 12.5, fontWeight: '700' },
+    invPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 },
+    invPillText: { fontSize: 11.5, fontWeight: '800' },
 });

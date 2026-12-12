@@ -95,7 +95,7 @@ export default function IncentiveRiskCustomerScreen() {
                 onBack={() => (router.canGoBack() ? router.back() : router.replace('/credit-control/incentive-risk' as any))}
             >
                 <BandStats items={[
-                    { label: 'Can still save', value: data ? money(s.atRisk - s.atRiskBy.Lost) : '—', color: '#8FD3B6', flex: 1.4 },
+                    { label: 'Can still earn', value: data ? money(s.atRisk - s.atRiskBy.Lost) : '—', color: '#8FD3B6', flex: 1.4 },
                     { label: 'Earned', value: data ? money(valueGained) : '—', color: '#8FD3B6', flex: 1.2 },
                     { label: 'Invoices', value: data ? String(mine.length) : '—' },
                     { label: 'Missed', value: data ? money(s.atRiskBy.Lost) : '—', color: '#D9AEB5', flex: 1.2 },
@@ -118,7 +118,7 @@ export default function IncentiveRiskCustomerScreen() {
                 <View style={styles.empty}>
                     <Ionicons name="shield-checkmark-outline" size={44} color={colors.textSecondary} />
                     <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                        All clear: none of this customer's invoices is near its incentive window right now.
+                        All clear: none of this customer&apos;s invoices is near its incentive window right now.
                     </Text>
                 </View>
             ) : (

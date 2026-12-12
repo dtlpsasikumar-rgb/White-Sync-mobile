@@ -7,14 +7,11 @@
  * comes next, and what was missed is last and muted. Only the words and colours are soft -- the
  * level keys (Warning / Critical / Lost) and every figure are the server's own.
  *
- * Laid out for deciding what to chase, not for browsing a table, and drillable all the way down:
- *   - two views of the same rows: Invoices (grouped by urgency) and Customers (one card each);
- *   - Invoices: Critical (75-89 days) first, then Warning (60-74); Lost (90+) last and collapsed,
- *     because that incentive is already gone. Each row shows how far along the 90-day cut-off it
- *     is and opens for its figures, and from there for the customer's own dashboard;
- *   - Customers: ranked, with a level bar and what crosses the line next; tap one for its
- *     dashboard (incentive-risk-customer.tsx);
- *   - "7 days left to save" is one tap, because that is the list worth chasing today.
+ * Two-step flow:
+ *   1. Small dashboard (first page): headline KPIs, Plan ahead slider, saveable mix bar,
+ *      7-day urgent callout, 2x2 stage grid, and quick-jump buttons to the list.
+ *   2. Drill-down list (next page): search, Invoices/Customers toggle, stage chips, filters
+ *      (sort & executive), and expandable invoice / customer cards.
  *
  * Flagged from 60 effective days of credit (Warning), Critical from 75, Lost from 90. The
  * amount at risk is what the incentive would have been had the bill been paid at the cut-off.
@@ -27,6 +24,7 @@ import {
     BackHandler,
     FlatList,
     Modal,
+    Platform,
     Pressable,
     RefreshControl,
     ScrollView,
@@ -39,6 +37,7 @@ import {
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { Ahead, LookAheadBar, aheadLabel } from '@/components/credit/LookAheadBar';
 import {
@@ -66,6 +65,27 @@ const SORTS: { key: Sort; label: string }[] = [
 
 type View_ = 'invoices' | 'customers';
 
+const toIsoDate = (d: Date) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+};
+
+const shiftDays = (iso: string, delta: number) => {
+    const d = new Date(`${iso}T00:00:00`);
+    d.setDate(d.getDate() + delta);
+    return toIsoDate(d);
+};
+
+const inDateRange = (iso: string | null | undefined, from: string | null, to: string | null) => {
+    if (!from && !to) return true;
+    if (!iso) return false;
+    if (from && iso < from) return false;
+    if (to && iso > to) return false;
+    return true;
+};
+
 interface Group {
     key: RiskLevel;
     rows: IncentiveRiskRow[];
@@ -90,8 +110,18 @@ export default function IncentiveRiskScreen() {
     const [view, setView] = useState<View_>('invoices');
     const [lostOpen, setLostOpen] = useState(false);
     const [filtersOpen, setFiltersOpen] = useState(false);
-    // The first page is an overview of the stages; a stage (or a search) opens the list.
+    const [dateModalOpen, setDateModalOpen] = useState(false);
+    const [fromDate, setFromDate] = useState<string | null>(null);
+    const [toDate, setToDate] = useState<string | null>(null);
+    const [draftFrom, setDraftFrom] = useState<string>('');
+    const [draftTo, setDraftTo] = useState<string>('');
+    const [picking, setPicking] = useState<'from' | 'to' | null>(null);
+    const [selectedInvoice, setSelectedInvoice] = useState<string | null>(null);
+    const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+    const [invoicePickQuery, setInvoicePickQuery] = useState('');
+    // Page 1 = small dashboard; Page 2 = drill-down list.
     const [listOpen, setListOpen] = useState(false);
+    const [focusSearch, setFocusSearch] = useState(false);
     // The look-ahead bar: 0 = today, 30 / 60 = the same rule worked out for then, nothing paid.
     const [ahead, setAhead] = useState<Ahead>(0);
     const [aheadBusy, setAheadBusy] = useState(false);
@@ -100,7 +130,7 @@ export default function IncentiveRiskScreen() {
     const load = useCallback(async (fresh = false) => {
         const seq = ++aheadSeq.current;
         const r = await loadIncentiveRisk(fresh, ahead);
-        if (seq !== aheadSeq.current) return;              // the bar was moved again meanwhile
+        if (seq !== aheadSeq.current) return;
         setLoading(false);
         setRefreshing(false);
         setAheadBusy(false);
@@ -134,7 +164,7 @@ export default function IncentiveRiskScreen() {
         const seq = ++gainSeq.current;
         setGainBusy(true);
         const r = await loadGains({ q: query, salesperson: person === 'All' ? undefined : person, offset });
-        if (seq !== gainSeq.current) return;          // a newer filter has been asked for since
+        if (seq !== gainSeq.current) return;
         setGainBusy(false);
         if (!r.ok) { setGainError(r.error); return; }
         setGainError(null);
@@ -150,15 +180,50 @@ export default function IncentiveRiskScreen() {
     }, [gainOn, fetchGains, query]);
 
     // Everything but the level filter and the "soon" shortcut, so their counts stay honest.
+    const refAsOf = data?.as_of ?? toIsoDate(new Date());
+    const dateFilteredRows = useMemo(() => (data?.rows ?? []).filter(r =>
+        (person === 'All' || r.salesperson === person)
+        && inDateRange(shiftDays(refAsOf, -r.days_elapsed), fromDate, toDate)),
+        [data, person, refAsOf, fromDate, toDate]);
+
+    const invoiceOptions = useMemo(() => {
+        const map = new Map<string, { invoice: string; customer: string; amount: number; risk_level: RiskLevel; days_remaining: number }>();
+        for (const r of dateFilteredRows) {
+            const cur = map.get(r.invoice);
+            if (!cur) {
+                map.set(r.invoice, { invoice: r.invoice, customer: r.customer, amount: r.incentive_at_risk, risk_level: r.risk_level, days_remaining: r.days_remaining });
+            } else {
+                cur.amount += r.incentive_at_risk;
+                if (r.days_remaining < cur.days_remaining) {
+                    cur.days_remaining = r.days_remaining;
+                    cur.risk_level = r.risk_level;
+                }
+            }
+        }
+        const q = invoicePickQuery.trim().toLowerCase();
+        return [...map.values()]
+            .filter(o => !q || o.invoice.toLowerCase().includes(q) || o.customer.toLowerCase().includes(q))
+            .sort((a, b) => a.days_remaining - b.days_remaining);
+    }, [dateFilteredRows, invoicePickQuery]);
+
     const base = useMemo(() => {
         const q = query.trim().toLowerCase();
-        return (data?.rows ?? []).filter(r =>
-            (person === 'All' || r.salesperson === person)
+        return dateFilteredRows.filter(r =>
+            (!selectedInvoice || r.invoice === selectedInvoice)
             && (!q || r.invoice.toLowerCase().includes(q) || r.customer.toLowerCase().includes(q)));
-    }, [data, query, person]);
+    }, [dateFilteredRows, query, selectedInvoice]);
+
+    const shownGains = useMemo(
+        () => gains.filter(g =>
+            (!selectedInvoice || g.invoice === selectedInvoice)
+            && inDateRange(g.invoice_date ?? g.paid_on, fromDate, toDate)),
+        [gains, selectedInvoice, fromDate, toDate],
+    );
 
     const isSoon = (r: IncentiveRiskRow) => r.risk_level !== 'Lost' && r.days_remaining >= 0 && r.days_remaining <= SOON_DAYS;
     const soonRows = base.filter(isSoon);
+    const soonInvoices = invoiceCount(soonRows);
+    const soonTotal = soonRows.reduce((s, r) => s + r.incentive_at_risk, 0);
     const countLevel = (l: RiskLevel) => invoiceCount(base.filter(r => r.risk_level === l));
 
     const shown = useMemo(
@@ -185,55 +250,162 @@ export default function IncentiveRiskScreen() {
         ? b.atRisk - a.atRisk || b.rows.length - a.rows.length
         : (a.next?.days_remaining ?? 9999) - (b.next?.days_remaining ?? 9999) || b.atRisk - a.atRisk)), [shown, sort]);
 
-    // Invoices, not lines; and what is already gone apart from what paying now would still save.
-    const lostRows = shown.filter(r => r.risk_level === 'Lost');
-    const lostInvoices = invoiceCount(lostRows);
-    const valueLost = lostRows.reduce((s, r) => s + r.incentive_at_risk, 0);
+    const allCustomersCount = useMemo(() => byCustomer(base).length, [base]);
+
+    // Dashboard-wide totals (from base) vs active list totals (from shown).
+    const baseLostRows = base.filter(r => r.risk_level === 'Lost');
+    const baseLostInvoices = invoiceCount(baseLostRows);
+    const baseValueLost = baseLostRows.reduce((s, r) => s + r.incentive_at_risk, 0);
+    const baseSaveableRows = base.filter(r => r.risk_level !== 'Lost');
+    const baseSaveInvoices = invoiceCount(baseSaveableRows);
+    const baseValueSaveable = baseSaveableRows.reduce((s, r) => s + r.incentive_at_risk, 0);
+
+    const baseLevelCounts: Record<RiskLevel, number> = {
+        Critical: countLevel('Critical'),
+        Warning: countLevel('Warning'),
+        Lost: baseLostInvoices,
+    };
+
     const valueSaveable = shown.filter(r => r.risk_level !== 'Lost').reduce((s, r) => s + r.incentive_at_risk, 0);
+    const shownLostRows = shown.filter(r => r.risk_level === 'Lost');
+    const shownLostInvoices = invoiceCount(shownLostRows);
+    const shownLostTotal = shownLostRows.reduce((s, r) => s + r.incentive_at_risk, 0);
     const valueGained = gainPage?.value_gained ?? data?.value_gained ?? 0;
     const gainInvoices = gainPage?.invoices ?? data?.gained_invoices ?? 0;
-    const filtering = !!query || level !== 'All' || person !== 'All' || soon;
+    const dateActive = !!(fromDate || toDate);
+    const filtering = !!query || level !== 'All' || person !== 'All' || soon || dateActive || !!selectedInvoice;
+    const hasExtraFilters = person !== 'All' || sort !== 'soonest';
     const zeroOut = data?.zero_left_out ?? 0;
     // A salesperson sees only their own sales-executive share; everyone else the whole slab.
     const seOnly = data?.amount_basis === 'se' || gainPage?.amount_basis === 'se';
 
-    // Soft tones for the shortcut, the hero card and the empty state.
     const actTone = toneFor(theme, levelOf('Critical').hex);
     const earnTone = toneFor(theme, GAIN_LEVEL.hex);
-    const saveInvoices = invoiceCount(shown.filter(r => r.risk_level !== 'Lost'));
 
     const levelName = level === 'All' ? '' : level === 'Gain' ? GAIN_LEVEL.label : levelOf(level).label;
-    const filterNote = [levelName, person !== 'All' ? person : '', sort !== 'soonest' ? SORTS.find(x => x.key === sort)?.label : '']
-        .filter(Boolean).join(' · ');
 
-    const inList = listOpen || !!query || soon || view === 'customers';
-    const home = view === 'invoices' && !inList;
-    const closeList = () => { setListOpen(false); setQuery(''); setSoon(false); setLevel('All'); };
-    const openStage = (k: RiskLevel | 'Gain') => { setLevel(k); setListOpen(true); };
+    // Navigation between Page 1 (dashboard) and Page 2 (drill-down list).
+    const closeList = useCallback(() => {
+        setListOpen(false);
+        setFocusSearch(false);
+        setQuery('');
+        setSoon(false);
+        setLevel('All');
+        setView('invoices');
+        setSelectedInvoice(null);
+    }, []);
+
+    const openStage = (k: RiskLevel | 'Gain' | 'All') => {
+        setSoon(false);
+        setLevel(k);
+        if (k === 'Gain') setView('invoices');
+        setListOpen(true);
+    };
+
+    const openSoon = () => {
+        setLevel('All');
+        setView('invoices');
+        setSoon(true);
+        setListOpen(true);
+    };
+
+    const openCustomers = () => {
+        setSoon(false);
+        if (level === 'Gain') setLevel('All');
+        setView('customers');
+        setListOpen(true);
+    };
+
+    const openSearch = () => {
+        setSoon(false);
+        setLevel('All');
+        setView('invoices');
+        setFocusSearch(true);
+        setListOpen(true);
+    };
+
     const goBack = () => {
-        if (view === 'invoices' && inList) { closeList(); return; }
+        if (listOpen) { closeList(); return; }
         if (router.canGoBack()) router.back(); else router.replace('/home' as any);
     };
+
     useEffect(() => {
         const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+            if (invoiceModalOpen) { setInvoiceModalOpen(false); return true; }
+            if (dateModalOpen) { setDateModalOpen(false); return true; }
             if (filtersOpen) { setFiltersOpen(false); return true; }
-            if (view === 'invoices' && inList) { closeList(); return true; }
+            if (listOpen) { closeList(); return true; }
             return false;
         });
         return () => sub.remove();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [filtersOpen, view, inList]);
+    }, [invoiceModalOpen, dateModalOpen, filtersOpen, listOpen, closeList]);
 
-    const clear = () => { setQuery(''); setLevel('All'); setPerson('All'); setSoon(false); };
+    const clear = () => { setQuery(''); setLevel('All'); setPerson('All'); setSoon(false); setFromDate(null); setToDate(null); setSelectedInvoice(null); };
     const openCustomer = (name: string) =>
         router.push({ pathname: '/credit-control/incentive-risk-customer', params: { customer: name } } as any);
 
-    const header = (
-        <View style={styles.controls}>
+    const openDateModal = () => {
+        setDraftFrom(fromDate ?? shiftDays(refAsOf, -30));
+        setDraftTo(toDate ?? refAsOf);
+        setPicking(null);
+        setDateModalOpen(true);
+    };
+
+    const applyDatePreset = (from: string | null, to: string | null) => {
+        setFromDate(from);
+        setToDate(to);
+        setPicking(null);
+        setDateModalOpen(false);
+    };
+
+    const dateLabel = fromDate && toDate
+        ? `${dmy(fromDate)} – ${dmy(toDate)}`
+        : fromDate
+            ? `From ${dmy(fromDate)}`
+            : toDate
+                ? `Up to ${dmy(toDate)}`
+                : 'All dates';
+
+    // ─────────────────────────── Page 2 header & controls ───────────────────────────
+
+    const listTitle = soon
+        ? 'Closing in 7 days'
+        : level !== 'All'
+            ? levelName
+            : view === 'customers'
+                ? 'By customer'
+                : 'All invoices';
+
+    const aheadNote = projected && data?.projected_for ? `Ahead ${aheadLabel(ahead)} · ` : '';
+    const listSubtitle = gainOn
+        ? `${gainInvoices} paid in time · ${money(valueGained)} earned`
+        : view === 'customers'
+            ? `${aheadNote}${customers.length} ${customers.length === 1 ? 'customer' : 'customers'} · ${money(valueSaveable)} can still earn`
+            : level === 'Lost'
+                ? `${aheadNote}${shownLostInvoices} missed ${shownLostInvoices === 1 ? 'invoice' : 'invoices'} · ${money(shownLostTotal)}`
+                : `${aheadNote}${invoiceCount(shown)} ${invoiceCount(shown) === 1 ? 'invoice' : 'invoices'} · ${money(valueSaveable)} can still earn`;
+
+    const stageTabs: { key: RiskLevel | 'Gain' | 'All'; label: string; hex: string; count: number | string }[] = [
+        { key: 'All', label: 'All', hex: '', count: invoiceCount(base) },
+        { key: 'Critical', label: levelOf('Critical').label, hex: levelOf('Critical').hex, count: countLevel('Critical') },
+        { key: 'Warning', label: levelOf('Warning').label, hex: levelOf('Warning').hex, count: countLevel('Warning') },
+        { key: 'Gain', label: GAIN_LEVEL.label, hex: GAIN_LEVEL.hex, count: gainOn ? gainInvoices : (query || person !== 'All' ? '–' : (data?.gained_invoices ?? 0)) },
+        { key: 'Lost', label: levelOf('Lost').label, hex: levelOf('Lost').hex, count: countLevel('Lost') },
+    ];
+
+    const listControls = (
+        <View style={styles.listControls}>
             <View style={[styles.search, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <Ionicons name="search" size={18} color={colors.textSecondary} />
-                <TextInput style={[styles.searchInput, { color: colors.text }]} value={query} onChangeText={setQuery}
-                    placeholder="Invoice or customer" placeholderTextColor={colors.placeholder} autoCorrect={false} />
+                <TextInput
+                    autoFocus={focusSearch}
+                    style={[styles.searchInput, { color: colors.text }]}
+                    value={query}
+                    onChangeText={setQuery}
+                    placeholder="Search invoice or customer"
+                    placeholderTextColor={colors.placeholder}
+                    autoCorrect={false}
+                />
                 {!!query && (
                     <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
                         <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
@@ -241,76 +413,70 @@ export default function IncentiveRiskScreen() {
                 )}
             </View>
 
-            {/* Lead with the good news: what can still be saved. */}
-            {!gainOn && !!data && valueSaveable > 0 && (
-                <View style={[styles.hero, { backgroundColor: `${earnTone}1F`, borderColor: `${earnTone}55` }]}>
-                    <View style={[styles.heroIcon, { backgroundColor: `${earnTone}33` }]}>
-                        <Ionicons name="sparkles" size={18} color={earnTone} />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={[styles.heroTitle, { color: colors.text }]} numberOfLines={2}>
-                            {projected ? 'Still within reach by then: ' : 'You can still save '}
-                            <Text style={{ color: earnTone }}>{money(valueSaveable)}</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+                {!gainOn && !ahead && soonRows.length > 0 && (
+                    <TouchableOpacity
+                        activeOpacity={0.85}
+                        onPress={() => setSoon(v => !v)}
+                        style={[
+                            styles.chip,
+                            soon
+                                ? { backgroundColor: colors.ink, borderColor: colors.ink }
+                                : { backgroundColor: colors.surface, borderColor: actTone },
+                        ]}
+                    >
+                        <Ionicons name="time-outline" size={14} color={soon ? '#F2B134' : actTone} />
+                        <Text style={[styles.chipText, { color: soon ? '#FFF' : actTone }]}>
+                            ≤ {SOON_DAYS}d ({soonInvoices})
                         </Text>
-                        <Text style={[styles.heroSub, { color: colors.textSecondary }]} numberOfLines={2}>
-                            across {saveInvoices} {saveInvoices === 1 ? 'invoice' : 'invoices'}
-                            {projected ? ' if they are paid in time' : ' · a quick follow-up keeps it safe'}
-                        </Text>
-                    </View>
-                </View>
-            )}
+                    </TouchableOpacity>
+                )}
 
-            {!gainOn && (
-                <LookAheadBar value={ahead} onChange={moveAhead} busy={aheadBusy} theme={theme} colors={colors} />
-            )}
-            {aheadUnsupported && !gainOn && (
-                <Text style={[styles.footer, { color: colors.warning, paddingTop: 0 }]}>
-                    This version of SmartOps cannot plan ahead yet; the figures below are for today.
-                </Text>
-            )}
-
-            {/* The one list worth chasing today. */}
-            {!gainOn && !ahead && soonRows.length > 0 && (
-                <TouchableOpacity activeOpacity={0.85} onPress={() => setSoon(v => !v)}
-                    style={[styles.soon, {
-                        backgroundColor: soon ? colors.ink : colors.surface,
-                        borderColor: soon ? colors.ink : actTone,
-                    }]}>
-                    <Ionicons name="time-outline" size={20} color={soon ? '#F2B134' : actTone} />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={[styles.soonTitle, { color: soon ? '#FFF' : colors.text }]} numberOfLines={1}>
-                            {soonRows.length} {soonRows.length === 1 ? 'invoice has' : 'invoices have'} {SOON_DAYS} days or less to save
-                        </Text>
-                        <Text style={[styles.soonSub, { color: soon ? 'rgba(255,255,255,0.7)' : colors.textSecondary }]} numberOfLines={1}>
-                            {money(soonRows.reduce((s, r) => s + r.incentive_at_risk, 0))} can be saved · {soon ? 'tap to show all' : 'tap to start with these'}
-                        </Text>
-                    </View>
-                    <Ionicons name={soon ? 'close-circle' : 'chevron-forward'} size={18} color={soon ? 'rgba(255,255,255,0.7)' : colors.textSecondary} />
-                </TouchableOpacity>
-            )}
-
-            <View style={[styles.views, { backgroundColor: colors.surfaceSecondary }]}>
-                {([['invoices', 'Invoices', 'document-text-outline'], ['customers', 'Customers', 'people-outline']] as const).map(([k, label, icon]) => {
-                    const on = view === k;
+                {stageTabs.map(t => {
+                    const on = !soon && level === t.key;
+                    const tone = t.hex ? toneFor(theme, t.hex) : colors.primary;
                     return (
-                        <TouchableOpacity key={k} onPress={() => setView(k)} activeOpacity={0.85}
-                            style={[styles.viewBtn, on && { backgroundColor: colors.surface }, on && Shadow.card(theme)]}>
-                            <Ionicons name={icon} size={16} color={on ? colors.primary : colors.textSecondary} />
-                            <Text style={[styles.viewText, { color: on ? colors.text : colors.textSecondary }]}>{label}</Text>
+                        <TouchableOpacity
+                            key={t.key}
+                            activeOpacity={0.85}
+                            onPress={() => {
+                                setSoon(false);
+                                setLevel(t.key);
+                                if (t.key === 'Gain') setView('invoices');
+                            }}
+                            style={[
+                                styles.chip,
+                                on
+                                    ? { backgroundColor: colors.ink, borderColor: colors.ink }
+                                    : { backgroundColor: colors.surface, borderColor: colors.border },
+                            ]}
+                        >
+                            {!!t.hex && <View style={[styles.dot, { backgroundColor: tone }]} />}
+                            <Text style={[styles.chipText, { color: on ? '#FFF' : colors.text }]}>
+                                {t.label} · {t.count}
+                            </Text>
                         </TouchableOpacity>
                     );
                 })}
-            </View>
+            </ScrollView>
 
-            {/* Level chips, sort and executive live on their own page, to keep this one light. */}
-            <TouchableOpacity activeOpacity={0.85} onPress={() => setFiltersOpen(true)} accessibilityRole="button"
-                style={[styles.filterBtn, { backgroundColor: colors.surface, borderColor: filterNote ? colors.primary : colors.border }]}>
-                <Ionicons name="options-outline" size={17} color={filterNote ? colors.primary : colors.textSecondary} />
-                <Text style={[styles.filterText, { color: colors.text }]} numberOfLines={1}>
-                    {filterNote || 'Filters · stage, sort, executive'}
-                </Text>
-                <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
-            </TouchableOpacity>
+            {hasExtraFilters && (
+                <View style={styles.activeStrip}>
+                    <TouchableOpacity onPress={() => setFiltersOpen(true)} activeOpacity={0.8}
+                        style={[styles.activePill, { backgroundColor: colors.primarySoft }]}>
+                        <Ionicons name="options-outline" size={13} color={colors.primary} />
+                        <Text style={[styles.activePillText, { color: colors.primary }]} numberOfLines={1}>
+                            {[
+                                person !== 'All' ? person : '',
+                                sort !== 'soonest' ? SORTS.find(x => x.key === sort)?.label : '',
+                            ].filter(Boolean).join(' · ')}
+                        </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => { setPerson('All'); setSort('soonest'); }} hitSlop={8}>
+                        <Text style={[styles.resetLink, { color: colors.textSecondary }]}>Reset</Text>
+                    </TouchableOpacity>
+                </View>
+            )}
         </View>
     );
 
@@ -340,31 +506,117 @@ export default function IncentiveRiskScreen() {
             onRefresh={() => { setRefreshing(true); load(true); if (gainOn) fetchGains(0); }} />
     );
 
+    // ─────────────────────────── Page 1: Small Dashboard ───────────────────────────
+
+    const dashboardCards = [RISK_LEVELS[1], RISK_LEVELS[2], GAIN_LEVEL, RISK_LEVELS[0]];
+
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
-            <ScreenHeader
-                title="Incentive risk"
-                subtitle={projected && data?.projected_for
-                    ? `Planning for ${dmy(data.projected_for)} (${aheadLabel(ahead)} from now) · if nothing is paid by then`
-                    : data
-                    ? `Since ${dmy(data.from_date)} · ${data.scope === 'mine' ? 'your invoices' : data.scope === 'team' ? "your team's" : "everyone's"}`
-                    : 'Keep your incentive safe'}
-                align="left"
-                onBack={goBack}
-            >
-                {gainOn ? (
+            {!listOpen ? (
+                <ScreenHeader
+                    title="Incentive risk"
+                    subtitle={projected && data?.projected_for
+                        ? `Planning for ${dmy(data.projected_for)} (${aheadLabel(ahead)} from now)`
+                        : data
+                            ? `Since ${dmy(data.from_date)} · ${data.scope === 'mine' ? 'your invoices' : data.scope === 'team' ? "your team's" : "everyone's"}`
+                            : 'Keep your incentive safe'}
+                    align="left"
+                    onBack={goBack}
+                    right={(
+                        <View style={styles.headerActions}>
+                            <TouchableOpacity onPress={() => { setInvoicePickQuery(''); setInvoiceModalOpen(true); }} activeOpacity={0.8} style={styles.headerFilterBtn} accessibilityLabel="Select invoice">
+                                <Ionicons name="document-text-outline" size={19} color="#FFF" />
+                                {!!selectedInvoice && <View style={[styles.headerBadge, { backgroundColor: colors.primary }]} />}
+                            </TouchableOpacity>
+                            <TouchableOpacity onPress={openDateModal} activeOpacity={0.8} style={styles.headerFilterBtn} accessibilityLabel="Filter by date">
+                                <Ionicons name="calendar-outline" size={19} color="#FFF" />
+                                {dateActive && <View style={[styles.headerBadge, { backgroundColor: colors.primary }]} />}
+                            </TouchableOpacity>
+                            <TouchableOpacity onPress={openSearch} activeOpacity={0.8} style={styles.headerFilterBtn} accessibilityLabel="Search invoices">
+                                <Ionicons name="search" size={19} color="#FFF" />
+                            </TouchableOpacity>
+                        </View>
+                    )}
+                >
                     <BandStats items={[
-                        { label: 'Paid in time', value: data ? String(gainInvoices) : '—' },
-                        { label: 'Incentive earned', value: data ? money(valueGained) : '—', color: SOFT_MINT, flex: 1.6 },
+                        { label: 'Can still earn', value: data ? money(baseValueSaveable) : '—', color: SOFT_MINT, flex: 1.45, onPress: () => openStage('All') },
+                        { label: 'Earned', value: data ? money(valueGained) : '—', color: SOFT_MINT, flex: 1.2, onPress: () => openStage('Gain') },
+                        { label: `Missed · ${baseLostInvoices}`, value: data ? money(baseValueLost) : '—', color: SOFT_ROSE, flex: 1.2, onPress: () => openStage('Lost') },
                     ]} />
-                ) : (
-                    <BandStats items={[
-                        { label: 'Can still save', value: data ? money(valueSaveable) : '—', color: SOFT_MINT, flex: 1.5 },
-                        { label: 'Invoices', value: data ? String(invoiceCount(shown)) : '—' },
-                        { label: `Missed · ${lostInvoices}`, value: data ? money(valueLost) : '—', color: SOFT_ROSE, flex: 1.2 },
-                    ]} />
-                )}
-            </ScreenHeader>
+                </ScreenHeader>
+            ) : (
+                <ScreenHeader
+                    title={listTitle}
+                    subtitle={listSubtitle}
+                    align="left"
+                    onBack={goBack}
+                    right={(
+                        <View style={styles.headerActions}>
+                            <TouchableOpacity onPress={openDateModal} activeOpacity={0.8} style={styles.headerFilterBtn} accessibilityLabel="Filter by date">
+                                <Ionicons name="calendar-outline" size={19} color="#FFF" />
+                                {dateActive && <View style={[styles.headerBadge, { backgroundColor: colors.primary }]} />}
+                            </TouchableOpacity>
+                            <TouchableOpacity onPress={() => setFiltersOpen(true)} activeOpacity={0.8} style={styles.headerFilterBtn} accessibilityLabel="More filters">
+                                <Ionicons name="options-outline" size={19} color="#FFF" />
+                                {hasExtraFilters && <View style={[styles.headerBadge, { backgroundColor: colors.primary }]} />}
+                            </TouchableOpacity>
+                        </View>
+                    )}
+                >
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bandSwitchRow}>
+                        <TouchableOpacity
+                            activeOpacity={0.8}
+                            onPress={() => { if (gainOn) setLevel('All'); setView('invoices'); }}
+                            style={[styles.bandSwitchBtn, !gainOn && view === 'invoices' && styles.bandSwitchBtnOn]}
+                        >
+                            <Ionicons name="document-text-outline" size={14} color={!gainOn && view === 'invoices' ? '#FFF' : '#E9DFCF'} />
+                            <Text style={[styles.bandSwitchText, !gainOn && view === 'invoices' && { color: '#FFF' }]}>
+                                Invoices ({invoiceCount(shown)})
+                            </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            activeOpacity={0.8}
+                            onPress={() => { if (gainOn) setLevel('All'); setView('customers'); }}
+                            style={[styles.bandSwitchBtn, !gainOn && view === 'customers' && styles.bandSwitchBtnOn]}
+                        >
+                            <Ionicons name="people-outline" size={14} color={!gainOn && view === 'customers' ? '#FFF' : '#E9DFCF'} />
+                            <Text style={[styles.bandSwitchText, !gainOn && view === 'customers' && { color: '#FFF' }]}>
+                                Customers ({customers.length})
+                            </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            activeOpacity={0.8}
+                            onPress={() => { setSoon(false); setLevel('Gain'); setView('invoices'); }}
+                            style={[styles.bandSwitchBtn, gainOn && styles.bandSwitchBtnOn]}
+                        >
+                            <Ionicons name="checkmark-circle-outline" size={14} color={gainOn ? SOFT_MINT : '#E9DFCF'} />
+                            <Text style={[styles.bandSwitchText, gainOn && { color: '#FFF' }]}>
+                                Earned ({gainInvoices})
+                            </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            activeOpacity={0.8}
+                            onPress={() => { setInvoicePickQuery(''); setInvoiceModalOpen(true); }}
+                            style={[styles.bandSwitchBtn, !!selectedInvoice && styles.bandSwitchBtnOn]}
+                        >
+                            <Ionicons name="receipt-outline" size={14} color={selectedInvoice ? SOFT_MINT : '#E9DFCF'} />
+                            <Text style={[styles.bandSwitchText, !!selectedInvoice && { color: '#FFF' }]}>
+                                {selectedInvoice ?? 'Select invoice'}
+                            </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            activeOpacity={0.8}
+                            onPress={openDateModal}
+                            style={[styles.bandSwitchBtn, dateActive && styles.bandSwitchBtnOn]}
+                        >
+                            <Ionicons name="calendar-outline" size={14} color={dateActive ? SOFT_MINT : '#E9DFCF'} />
+                            <Text style={[styles.bandSwitchText, dateActive && { color: '#FFF' }]}>
+                                {dateLabel}
+                            </Text>
+                        </TouchableOpacity>
+                    </ScrollView>
+                </ScreenHeader>
+            )}
 
             {error ? (
                 <View style={[styles.notice, { backgroundColor: colors.surface, borderColor: colors.danger }]}>
@@ -376,44 +628,167 @@ export default function IncentiveRiskScreen() {
                 </View>
             ) : loading && !data ? (
                 <ActivityIndicator style={{ marginTop: 40 }} size="large" color={colors.primary} />
-            ) : home ? (
-                <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" refreshControl={refresh}>
-                    {header}
-                    <Text style={[styles.filterHead, { color: colors.textSecondary }]}>Where your invoices stand</Text>
-                    {[RISK_LEVELS[2], RISK_LEVELS[1], GAIN_LEVEL, RISK_LEVELS[0]].map(l => {
-                        const tone = toneFor(theme, l.hex);
-                        const isGain = l.key === 'Gain';
-                        const rows = isGain ? [] : base.filter(x => x.risk_level === l.key);
-                        const count = isGain ? (query || person !== 'All' ? null : (data?.gained_invoices ?? 0)) : invoiceCount(rows);
-                        const amount = isGain ? (data?.value_gained ?? 0) : rows.reduce((t, x) => t + x.incentive_at_risk, 0);
-                        const note = isGain ? 'paid in time' : l.key === 'Lost' ? 'the window has passed'
-                            : l.key === 'Critical' ? 'the best moment to act' : 'time to follow up';
-                        return (
-                            <TouchableOpacity key={l.key} activeOpacity={0.85} onPress={() => openStage(l.key)} accessibilityRole="button"
-                                style={[styles.stage, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                                <View style={[styles.stageBar, { backgroundColor: tone }]} />
-                                <View style={{ flex: 1, minWidth: 0 }}>
-                                    <Text style={[styles.stageName, { color: colors.text }]} numberOfLines={1}>{l.label}</Text>
-                                    <Text style={[styles.stageSub, { color: colors.textSecondary }]} numberOfLines={1}>{l.rule}{isGain ? '' : ' of credit'} · {note}</Text>
-                                </View>
-                                <View style={{ alignItems: 'flex-end' }}>
-                                    <Text style={[styles.stageAmount, { color: tone }]} numberOfLines={1}>{data ? money(amount) : '—'}</Text>
-                                    <Text style={[styles.stageSub, { color: colors.textSecondary }]}>{count === null ? 'invoices' : `${count} ${count === 1 ? 'invoice' : 'invoices'}`}</Text>
-                                </View>
-                                <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+            ) : !listOpen ? (
+                <ScrollView contentContainerStyle={styles.dashBody} keyboardShouldPersistTaps="handled" refreshControl={refresh}>
+                    {dateActive && (
+                        <View style={styles.activeStrip}>
+                            <TouchableOpacity onPress={openDateModal} activeOpacity={0.8}
+                                style={[styles.activePill, { backgroundColor: colors.primarySoft }]}>
+                                <Ionicons name="calendar-outline" size={13} color={colors.primary} />
+                                <Text style={[styles.activePillText, { color: colors.primary }]} numberOfLines={1}>
+                                    {dateLabel}
+                                </Text>
                             </TouchableOpacity>
-                        );
-                    })}
+                            <TouchableOpacity onPress={() => { setFromDate(null); setToDate(null); }} hitSlop={8}>
+                                <Text style={[styles.resetLink, { color: colors.textSecondary }]}>Clear date</Text>
+                            </TouchableOpacity>
+                        </View>
+                    )}
+                    <LookAheadBar
+                        value={ahead}
+                        onChange={moveAhead}
+                        busy={aheadBusy}
+                        theme={theme}
+                        colors={colors}
+                        selectedInvoice={selectedInvoice}
+                        onSelectInvoice={() => { setInvoicePickQuery(''); setInvoiceModalOpen(true); }}
+                        onClearInvoice={() => setSelectedInvoice(null)}
+                    />
+                    {aheadUnsupported && (
+                        <Text style={[styles.footer, { color: colors.warning, paddingTop: 0 }]}>
+                            This version of SmartOps cannot plan ahead yet; the figures below are for today.
+                        </Text>
+                    )}
+
+                    {/* Compact saveable mix card */}
+                    <View style={[styles.summaryCard, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                        <View style={styles.summaryTop}>
+                            <View style={[styles.summaryIcon, { backgroundColor: `${earnTone}22` }]}>
+                                <Ionicons name={baseValueSaveable > 0 ? 'sparkles' : 'shield-checkmark'} size={18} color={earnTone} />
+                            </View>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                                <Text style={[styles.summaryTitle, { color: colors.text }]} numberOfLines={2}>
+                                    {baseValueSaveable > 0
+                                        ? (projected ? 'Still within reach to earn: ' : 'You can still earn ')
+                                        : 'Nothing at risk right now'}
+                                    {baseValueSaveable > 0 && (
+                                        <Text style={{ color: earnTone }}>{money(baseValueSaveable)}</Text>
+                                    )}
+                                </Text>
+                                <Text style={[styles.summarySub, { color: colors.textSecondary }]} numberOfLines={1}>
+                                    {baseValueSaveable > 0
+                                        ? `across ${baseSaveInvoices} ${baseSaveInvoices === 1 ? 'invoice' : 'invoices'}${projected ? ' if paid in time' : ' · a gentle reminder keeps it safe'}`
+                                        : 'All open invoices are within safe credit days'}
+                                </Text>
+                            </View>
+                        </View>
+
+                        {invoiceCount(base) > 0 && (
+                            <>
+                                <LevelBar parts={baseLevelCounts} theme={theme} colors={colors} height={9} />
+                                <View style={styles.legendRow}>
+                                    {ORDER.map(k => {
+                                        const lv = levelOf(k);
+                                        const tone = toneFor(theme, lv.hex);
+                                        return (
+                                            <View key={k} style={styles.legendItem}>
+                                                <View style={[styles.dot, { backgroundColor: tone }]} />
+                                                <Text style={[styles.legendText, { color: colors.textSecondary }]} numberOfLines={1}>
+                                                    {lv.label} ({baseLevelCounts[k]})
+                                                </Text>
+                                            </View>
+                                        );
+                                    })}
+                                </View>
+                            </>
+                        )}
+                    </View>
+
+                    {/* 7-day urgent callout: one tap jumps straight to the urgent list */}
+                    {!ahead && soonRows.length > 0 && (
+                        <TouchableOpacity activeOpacity={0.85} onPress={openSoon} accessibilityRole="button"
+                            style={[styles.soonCard, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: actTone }]}>
+                            <View style={[styles.soonBadge, { backgroundColor: `${actTone}20` }]}>
+                                <Ionicons name="time-outline" size={20} color={actTone} />
+                            </View>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                                <Text style={[styles.soonTitle, { color: colors.text }]} numberOfLines={1}>
+                                    {soonInvoices} {soonInvoices === 1 ? 'invoice has' : 'invoices have'} {SOON_DAYS} days or less
+                                </Text>
+                                <Text style={[styles.soonSub, { color: colors.textSecondary }]} numberOfLines={1}>
+                                    {money(soonTotal)} can still be earned · tap to follow up
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={actTone} />
+                        </TouchableOpacity>
+                    )}
+
+                    {/* 2x2 Stage Grid: tap any tile to move to the next page */}
+                    <Text style={[styles.dashHeading, { color: colors.textSecondary }]}>Explore by stage</Text>
+                    <View style={styles.grid}>
+                        {dashboardCards.map(l => {
+                            const tone = toneFor(theme, l.hex);
+                            const isGain = l.key === 'Gain';
+                            const rows = isGain ? [] : base.filter(x => x.risk_level === l.key);
+                            const count = isGain ? (data?.gained_invoices ?? 0) : invoiceCount(rows);
+                            const amount = isGain ? (data?.value_gained ?? 0) : rows.reduce((t, x) => t + x.incentive_at_risk, 0);
+                            return (
+                                <TouchableOpacity
+                                    key={l.key}
+                                    activeOpacity={0.85}
+                                    onPress={() => openStage(l.key)}
+                                    accessibilityRole="button"
+                                    style={[styles.gridCard, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}
+                                >
+                                    <View style={styles.gridTop}>
+                                        <View style={[styles.dot, { backgroundColor: tone }]} />
+                                        <Text style={[styles.gridLabel, { color: colors.text }]} numberOfLines={1}>{l.label}</Text>
+                                        <Ionicons name="chevron-forward" size={15} color={colors.textSecondary} />
+                                    </View>
+                                    <Text style={[styles.gridAmount, { color: tone }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                                        {data ? money(amount) : '—'}
+                                    </Text>
+                                    <Text style={[styles.gridMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                                        {count} {count === 1 ? 'invoice' : 'invoices'} · {l.rule}
+                                    </Text>
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </View>
+
+                    {/* Primary CTAs to move to the next page */}
+                    <View style={styles.ctaRow}>
+                        <TouchableOpacity
+                            activeOpacity={0.85}
+                            onPress={() => openStage('All')}
+                            accessibilityRole="button"
+                            style={[styles.ctaPrimary, { backgroundColor: colors.ink }]}
+                        >
+                            <Ionicons name="document-text-outline" size={17} color="#FFF" />
+                            <Text style={styles.ctaPrimaryText}>All invoices ({invoiceCount(base)})</Text>
+                            <Ionicons name="arrow-forward" size={16} color={SOFT_MINT} />
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            activeOpacity={0.85}
+                            onPress={openCustomers}
+                            accessibilityRole="button"
+                            style={[styles.ctaSecondary, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}
+                        >
+                            <Ionicons name="people-outline" size={17} color={colors.primary} />
+                            <Text style={[styles.ctaSecondaryText, { color: colors.text }]}>Customers ({allCustomersCount})</Text>
+                        </TouchableOpacity>
+                    </View>
+
                     {footer}
                 </ScrollView>
             ) : gainOn ? (
                 <FlatList
-                    data={gains}
+                    data={shownGains}
                     keyExtractor={g => g.id}
                     keyboardShouldPersistTaps="handled"
                     contentContainerStyle={styles.list}
                     refreshControl={refresh}
-                    ListHeaderComponent={header}
+                    ListHeaderComponent={listControls}
                     ListEmptyComponent={gainBusy ? <ActivityIndicator style={{ marginTop: 30 }} color={colors.primary} /> : empty}
                     ListFooterComponent={(
                         <View>
@@ -439,7 +814,7 @@ export default function IncentiveRiskScreen() {
                     keyboardShouldPersistTaps="handled"
                     contentContainerStyle={styles.list}
                     refreshControl={refresh}
-                    ListHeaderComponent={header}
+                    ListHeaderComponent={listControls}
                     ListEmptyComponent={empty}
                     ListFooterComponent={footer}
                     renderItem={({ item }) => <CustomerCard c={item} colors={colors} theme={theme} onPress={() => openCustomer(item.customer)} />}
@@ -452,7 +827,7 @@ export default function IncentiveRiskScreen() {
                     keyboardShouldPersistTaps="handled"
                     contentContainerStyle={styles.list}
                     refreshControl={refresh}
-                    ListHeaderComponent={header}
+                    ListHeaderComponent={listControls}
                     ListEmptyComponent={empty}
                     ListFooterComponent={footer}
                     renderSectionHeader={({ section }) => {
@@ -460,16 +835,18 @@ export default function IncentiveRiskScreen() {
                         const lv = levelOf(g.key);
                         const collapsible = g.key === 'Lost' && level !== 'Lost';
                         const tone = toneFor(theme, lv.hex);
+                        const invN = invoiceCount(g.rows);
+                        const note = g.key === 'Lost' ? 'window has passed' : g.key === 'Critical' ? 'gentle reminder helps' : 'plenty of time to follow up';
                         return (
                             <Pressable disabled={!collapsible} onPress={() => setLostOpen(v => !v)}
                                 style={[styles.section, { backgroundColor: colors.background }]}>
                                 <View style={[styles.dot, { backgroundColor: tone }]} />
                                 <View style={{ flex: 1, minWidth: 0 }}>
                                     <Text style={[styles.sectionTitle, { color: colors.text }]} numberOfLines={1}>
-                                        {lv.label} · {g.rows.length}
+                                        {lv.label} · {invN}
                                     </Text>
                                     <Text style={[styles.sectionSub, { color: colors.textSecondary }]} numberOfLines={1}>
-                                        {lv.rule} of credit{g.key === 'Lost' ? ' · the window has passed' : g.key === 'Critical' ? ' · the best moment to act' : ' · time to follow up'}
+                                        {lv.rule} of credit{g.rows.length > invN ? ` · ${g.rows.length} lines` : ''} · {note}
                                     </Text>
                                 </View>
                                 <Text style={[styles.sectionTotal, { color: tone }]}>{money(g.total)}</Text>
@@ -502,7 +879,7 @@ export default function IncentiveRiskScreen() {
                                         <Text style={[styles.segCount, { color: on ? 'rgba(255,255,255,0.7)' : colors.textSecondary }]}>
                                             {l.key === 'All' ? invoiceCount(base)
                                                 : l.key === 'Gain' ? (gainOn ? gainInvoices : (query || person !== 'All' ? '–' : (data?.gained_invoices ?? 0)))
-                                                : countLevel(l.key)}
+                                                    : countLevel(l.key)}
                                         </Text>
                                     </TouchableOpacity>
                                 );
@@ -530,12 +907,173 @@ export default function IncentiveRiskScreen() {
                                     <Text style={{ color: colors.textSecondary, fontWeight: '800', fontSize: 13 }}>Reset</Text>
                                 </TouchableOpacity>
                             )}
-                            <TouchableOpacity onPress={() => { if (level !== 'All' || person !== 'All') setListOpen(true); setFiltersOpen(false); }} activeOpacity={0.85}
+                            <TouchableOpacity onPress={() => { setListOpen(true); setFiltersOpen(false); }} activeOpacity={0.85}
                                 style={[styles.doneBtn, { backgroundColor: colors.primary }]}>
                                 <Text style={styles.doneText}>Show results</Text>
                             </TouchableOpacity>
                         </View>
                     </ScrollView>
+                </View>
+            </Modal>
+
+            <Modal visible={dateModalOpen} animationType="slide" onRequestClose={() => setDateModalOpen(false)}>
+                <View style={[styles.container, { backgroundColor: colors.background }]}>
+                    <ScreenHeader title="Date filter" subtitle="Filter by invoice date" align="left" onBack={() => setDateModalOpen(false)} />
+                    <ScrollView contentContainerStyle={styles.filterBody}>
+                        <Text style={[styles.filterHead, { color: colors.textSecondary }]}>Quick ranges</Text>
+                        <View style={styles.presetGrid}>
+                            {[
+                                { label: 'All dates', from: null, to: null },
+                                { label: 'Last 30 days', from: shiftDays(refAsOf, -30), to: refAsOf },
+                                { label: 'Last 60 days', from: shiftDays(refAsOf, -60), to: refAsOf },
+                                { label: 'Last 90 days', from: shiftDays(refAsOf, -90), to: refAsOf },
+                                { label: 'This month', from: `${refAsOf.slice(0, 8)}01`, to: refAsOf },
+                                {
+                                    label: 'Last month',
+                                    from: toIsoDate(new Date(Number(refAsOf.slice(0, 4)), Number(refAsOf.slice(5, 7)) - 2, 1)),
+                                    to: toIsoDate(new Date(Number(refAsOf.slice(0, 4)), Number(refAsOf.slice(5, 7)) - 1, 0)),
+                                },
+                            ].map(p => {
+                                const on = fromDate === p.from && toDate === p.to;
+                                return (
+                                    <TouchableOpacity
+                                        key={p.label}
+                                        activeOpacity={0.8}
+                                        onPress={() => applyDatePreset(p.from, p.to)}
+                                        style={[
+                                            styles.presetChip,
+                                            on
+                                                ? { backgroundColor: colors.ink, borderColor: colors.ink }
+                                                : { backgroundColor: colors.surface, borderColor: colors.border },
+                                        ]}
+                                    >
+                                        <Text style={[styles.presetText, { color: on ? '#FFF' : colors.text }]}>{p.label}</Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </View>
+
+                        <Text style={[styles.filterHead, { color: colors.textSecondary }]}>Custom range</Text>
+                        <View style={styles.datePickRow}>
+                            <TouchableOpacity
+                                activeOpacity={0.8}
+                                onPress={() => setPicking(v => (v === 'from' ? null : 'from'))}
+                                style={[styles.dateBox, { backgroundColor: colors.surface, borderColor: picking === 'from' ? colors.primary : colors.border }]}
+                            >
+                                <Text style={[styles.dateBoxLabel, { color: colors.textSecondary }]}>From date</Text>
+                                <Text style={[styles.dateBoxVal, { color: colors.text }]}>{draftFrom ? dmy(draftFrom) : 'Select'}</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                activeOpacity={0.8}
+                                onPress={() => setPicking(v => (v === 'to' ? null : 'to'))}
+                                style={[styles.dateBox, { backgroundColor: colors.surface, borderColor: picking === 'to' ? colors.primary : colors.border }]}
+                            >
+                                <Text style={[styles.dateBoxLabel, { color: colors.textSecondary }]}>To date</Text>
+                                <Text style={[styles.dateBoxVal, { color: colors.text }]}>{draftTo ? dmy(draftTo) : 'Select'}</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        {picking && (
+                            <DateTimePicker
+                                value={new Date(`${(picking === 'from' ? draftFrom : draftTo) || refAsOf}T00:00:00`)}
+                                mode="date"
+                                display="default"
+                                maximumDate={new Date(`${refAsOf}T00:00:00`)}
+                                onChange={(_e, selected) => {
+                                    if (Platform.OS !== 'ios') setPicking(null);
+                                    if (!selected) return;
+                                    const iso = toIsoDate(selected);
+                                    if (picking === 'from') {
+                                        setDraftFrom(iso);
+                                        if (draftTo && iso > draftTo) setDraftTo(iso);
+                                    } else {
+                                        setDraftTo(iso);
+                                        if (draftFrom && iso < draftFrom) setDraftFrom(iso);
+                                    }
+                                }}
+                            />
+                        )}
+
+                        <View style={styles.filterActions}>
+                            {dateActive && (
+                                <TouchableOpacity onPress={() => applyDatePreset(null, null)}
+                                    style={[styles.clearBtn, { borderColor: colors.border }]}>
+                                    <Text style={{ color: colors.textSecondary, fontWeight: '800', fontSize: 13 }}>Clear</Text>
+                                </TouchableOpacity>
+                            )}
+                            <TouchableOpacity
+                                onPress={() => applyDatePreset(draftFrom || null, draftTo || null)}
+                                activeOpacity={0.85}
+                                style={[styles.doneBtn, { backgroundColor: colors.primary }]}
+                            >
+                                <Text style={styles.doneText}>Apply date filter</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </ScrollView>
+                </View>
+            </Modal>
+
+            <Modal visible={invoiceModalOpen} animationType="slide" onRequestClose={() => setInvoiceModalOpen(false)}>
+                <View style={[styles.container, { backgroundColor: colors.background }]}>
+                    <ScreenHeader title="Select invoice" subtitle={`${invoiceOptions.length} invoices`} align="left" onBack={() => setInvoiceModalOpen(false)} />
+                    <View style={styles.invPickerHead}>
+                        <View style={[styles.search, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                            <Ionicons name="search" size={18} color={colors.textSecondary} />
+                            <TextInput
+                                style={[styles.searchInput, { color: colors.text }]}
+                                value={invoicePickQuery}
+                                onChangeText={setInvoicePickQuery}
+                                placeholder="Search invoice number or customer"
+                                placeholderTextColor={colors.placeholder}
+                                autoCorrect={false}
+                            />
+                            {!!invoicePickQuery && (
+                                <TouchableOpacity onPress={() => setInvoicePickQuery('')} hitSlop={8}>
+                                    <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+                                </TouchableOpacity>
+                            )}
+                        </View>
+                    </View>
+                    <FlatList
+                        data={invoiceOptions}
+                        keyExtractor={item => item.invoice}
+                        keyboardShouldPersistTaps="handled"
+                        contentContainerStyle={styles.invPickerList}
+                        ListHeaderComponent={selectedInvoice ? (
+                            <TouchableOpacity
+                                activeOpacity={0.8}
+                                onPress={() => { setSelectedInvoice(null); setInvoiceModalOpen(false); }}
+                                style={[styles.invPickAll, { backgroundColor: colors.primarySoft }]}
+                            >
+                                <Ionicons name="close-circle-outline" size={17} color={colors.primary} />
+                                <Text style={[styles.invPickAllText, { color: colors.primary }]}>Show all invoices</Text>
+                            </TouchableOpacity>
+                        ) : undefined}
+                        renderItem={({ item }) => {
+                            const on = selectedInvoice === item.invoice;
+                            const tone = toneFor(theme, levelOf(item.risk_level).hex);
+                            return (
+                                <TouchableOpacity
+                                    activeOpacity={0.8}
+                                    onPress={() => {
+                                        setSelectedInvoice(item.invoice);
+                                        setLevel('All');
+                                        setView('invoices');
+                                        setInvoiceModalOpen(false);
+                                    }}
+                                    style={[styles.invPickRow, { backgroundColor: colors.surface, borderColor: on ? colors.primary : colors.border }]}
+                                >
+                                    <View style={[styles.dot, { backgroundColor: tone }]} />
+                                    <View style={{ flex: 1, minWidth: 0 }}>
+                                        <Text style={[styles.invPickNum, { color: colors.text }]} numberOfLines={1}>{item.invoice}</Text>
+                                        <Text style={[styles.invPickCust, { color: colors.textSecondary }]} numberOfLines={1}>{item.customer}</Text>
+                                    </View>
+                                    <Text style={[styles.invPickAmt, { color: tone }]}>{money(item.amount)}</Text>
+                                    {on && <Ionicons name="checkmark-circle" size={18} color={colors.primary} />}
+                                </TouchableOpacity>
+                            );
+                        }}
+                    />
                 </View>
             </Modal>
         </View>
@@ -548,6 +1086,7 @@ function CustomerCard({ c, colors, theme, onPress }: {
 }) {
     const worst = c.count.Critical > 0 ? 'Critical' : c.count.Warning > 0 ? 'Warning' : 'Lost';
     const tone = toneFor(theme, levelOf(worst).hex);
+    const invCount = invoiceCount(c.rows);
     return (
         <Pressable onPress={onPress} accessibilityRole="button"
             style={[styles.card, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -555,7 +1094,7 @@ function CustomerCard({ c, colors, theme, onPress }: {
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>{c.customer}</Text>
                     <Text style={[styles.cardMeta, { color: colors.textSecondary }]} numberOfLines={1}>
-                        {c.rows.length} invoice{c.rows.length === 1 ? '' : 's'} · {c.executives.join(', ')}
+                        {invCount} invoice{invCount === 1 ? '' : 's'} · {c.executives.join(', ')}
                     </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
@@ -590,33 +1129,103 @@ function ChoiceRow({ label, on, onPress, colors }: { label: string; on: boolean;
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
+
+    // Page 1: Small Dashboard
+    dashBody: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 48, gap: 12 },
+    dashHeading: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase', marginTop: 4 },
+    summaryCard: { borderWidth: 1, borderRadius: Radius.lg, padding: 14, gap: 12 },
+    summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    summaryIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+    summaryTitle: { fontSize: 15.5, fontWeight: '800' },
+    summarySub: { fontSize: 12, fontWeight: '600', marginTop: 2 },
+    legendRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    legendText: { fontSize: 11.5, fontWeight: '700' },
+
+    soonCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderRadius: Radius.lg, paddingVertical: 12, paddingHorizontal: 14 },
+    soonBadge: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+    soonTitle: { fontSize: 14, fontWeight: '800' },
+    soonSub: { fontSize: 12, fontWeight: '600', marginTop: 2 },
+
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    gridCard: { width: '48.5%', flexGrow: 1, borderWidth: 1, borderRadius: Radius.lg, padding: 14, gap: 6 },
+    gridTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    gridLabel: { flex: 1, fontSize: 13.5, fontWeight: '800' },
+    gridAmount: { fontSize: 19, fontWeight: '800', marginTop: 2 },
+    gridMeta: { fontSize: 11.5, fontWeight: '600' },
+
+    ctaRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
+    ctaPrimary: { flex: 1.25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: Radius.md, paddingVertical: 13, paddingHorizontal: 14 },
+    ctaPrimaryText: { color: '#FFF', fontSize: 13.5, fontWeight: '800' },
+    ctaSecondary: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderWidth: 1, borderRadius: Radius.md, paddingVertical: 13, paddingHorizontal: 12 },
+    ctaSecondaryText: { fontSize: 13.5, fontWeight: '800' },
+
+    // Page 2: List
+    headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    headerFilterBtn: {
+        width: 40,
+        height: 40,
+        borderRadius: 14,
+        backgroundColor: 'rgba(255,255,255,0.08)',
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.16)',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    headerBadge: { position: 'absolute', top: 7, right: 7, width: 8, height: 8, borderRadius: 4 },
+    bandSwitchRow: { gap: 8, paddingTop: 2 },
+    bandSwitchBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        borderRadius: Radius.pill,
+        paddingVertical: 7,
+        paddingHorizontal: 12,
+        backgroundColor: 'rgba(255,255,255,0.08)',
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.14)',
+    },
+    bandSwitchBtnOn: {
+        backgroundColor: 'rgba(228,87,46,0.28)',
+        borderColor: '#E4572E',
+    },
+    bandSwitchText: { color: '#E9DFCF', fontSize: 12.5, fontWeight: '800' },
+    presetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    presetChip: { borderWidth: 1, borderRadius: Radius.pill, paddingVertical: 8, paddingHorizontal: 14 },
+    presetText: { fontSize: 13, fontWeight: '700' },
+    datePickRow: { flexDirection: 'row', gap: 10 },
+    dateBox: { flex: 1, borderWidth: 1, borderRadius: Radius.md, padding: 12, gap: 4 },
+    dateBoxLabel: { fontSize: 11.5, fontWeight: '700' },
+    dateBoxVal: { fontSize: 14.5, fontWeight: '800' },
+    invPickerHead: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
+    invPickerList: { paddingHorizontal: 16, paddingBottom: 40, gap: 8 },
+    invPickAll: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: Radius.md, paddingVertical: 11, marginBottom: 4 },
+    invPickAllText: { fontSize: 13.5, fontWeight: '800' },
+    invPickRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.md, padding: 12 },
+    invPickNum: { fontSize: 14, fontWeight: '800' },
+    invPickCust: { fontSize: 12, fontWeight: '600', marginTop: 1 },
+    invPickAmt: { fontSize: 14, fontWeight: '800' },
     list: { paddingHorizontal: 16, paddingBottom: 60 },
-    controls: { paddingTop: 12, paddingBottom: 4, gap: 10 },
-    search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, height: 44 },
+    listControls: { paddingTop: 10, paddingBottom: 4, gap: 8 },
+    search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, height: 40 },
     searchInput: { flex: 1, fontSize: 14, fontWeight: '600', paddingVertical: 0 },
-    soon: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: Radius.md, paddingVertical: 10, paddingHorizontal: 12 },
-    stage: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: Radius.lg, paddingVertical: 14, paddingRight: 14, paddingLeft: 0, marginBottom: 10, overflow: 'hidden' },
-    stageBar: { width: 5, alignSelf: 'stretch', borderTopRightRadius: 3, borderBottomRightRadius: 3 },
-    stageName: { fontSize: 15, fontWeight: '800' },
-    stageSub: { fontSize: 11.5, fontWeight: '600', marginTop: 2 },
-    stageAmount: { fontSize: 17, fontWeight: '800' },
-    hero: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: Radius.lg, paddingVertical: 12, paddingHorizontal: 14 },
-    heroIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-    heroTitle: { fontSize: 15.5, fontWeight: '800' },
-    heroSub: { fontSize: 12, fontWeight: '600', marginTop: 2 },
-    soonTitle: { fontSize: 13.5, fontWeight: '800' },
-    soonSub: { fontSize: 11.5, fontWeight: '600', marginTop: 1 },
-    views: { flexDirection: 'row', borderRadius: Radius.md, padding: 4, gap: 4 },
-    viewBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: Radius.sm, paddingVertical: 9 },
+    views: { flexDirection: 'row', borderRadius: Radius.md, padding: 3, gap: 4 },
+    viewBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: Radius.sm, paddingVertical: 7 },
     viewText: { fontSize: 13, fontWeight: '800' },
+    chipsRow: { gap: 6, paddingVertical: 1 },
+    chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.pill, paddingVertical: 6, paddingHorizontal: 11 },
+    chipText: { fontSize: 12.5, fontWeight: '800' },
+    activeStrip: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    activePill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: Radius.pill, paddingVertical: 5, paddingHorizontal: 10, maxWidth: '82%' },
+    activePillText: { fontSize: 12, fontWeight: '700' },
+    resetLink: { fontSize: 12, fontWeight: '800' },
+
     segment: { flexDirection: 'row', gap: 8 },
     segBtn: { flex: 1, alignItems: 'center', gap: 2, borderWidth: 1, borderRadius: Radius.md, paddingVertical: 8, paddingHorizontal: 4 },
     segTop: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     segLabel: { fontSize: 12.5, fontWeight: '800', flexShrink: 1 },
     segCount: { fontSize: 15, fontWeight: '800' },
     dot: { width: 8, height: 8, borderRadius: 4 },
-    filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingVertical: 11, paddingHorizontal: 12 },
-    filterText: { flex: 1, fontSize: 13, fontWeight: '700' },
     filterBody: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 60 },
     filterHead: { fontSize: 12, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase', marginTop: 18, marginBottom: 8 },
     filterActions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 24 },
