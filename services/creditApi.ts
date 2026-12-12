@@ -241,21 +241,22 @@ export interface IncentiveGainRow {
     hos_incentive: number;
 }
 
-/** The fourth status beside Warning, Critical and Lost: the incentive was earned. */
-export const GAIN_LEVEL = { key: 'Gain' as const, label: 'Gain', hex: '#2E9E6B', rule: 'paid in time' };
+/** The fourth status beside Warning, Critical and Lost: the incentive was earned.
+ * Keys are the server's words and stay as they are; only what the person reads is softened. */
+export const GAIN_LEVEL = { key: 'Gain' as const, label: 'Earned', hex: '#4DA583', rule: 'paid in time' };
 
 /** Warning from 60 effective days, Critical from 75, Lost from 90 (the incentive is gone past it). */
 export const RISK_LEVELS: { key: RiskLevel; label: string; hex: string; rule: string }[] = [
-    { key: 'Lost', label: 'Lost', hex: '#C8423B', rule: '90+ days' },
-    { key: 'Critical', label: 'Critical', hex: '#E4572E', rule: '75–89 days' },
-    { key: 'Warning', label: 'Warning', hex: '#D99A14', rule: '60–74 days' },
+    { key: 'Lost', label: 'Closed', hex: '#B0808A', rule: '90+ days' },
+    { key: 'Critical', label: 'Act now', hex: '#E0805F', rule: '75–89 days' },
+    { key: 'Warning', label: 'Heads-up', hex: '#CF9A3A', rule: '60–74 days' },
 ];
 
 /** Everyone's flagged invoices -- not narrowed to the caller's customers. Read-only. */
 export async function loadIncentiveRisk(fresh = false, aheadDays = 0): Promise<CreditResult<IncentiveRisk>> {
     if (fresh) await smartopsAs.post('/bff/v1/payments/refresh');
     // gain_limit=0: the Gain list is read a page at a time (loadGains), not sent with every refresh.
-    // ahead_days: 30 / 60 look ahead (an older SmartOps ignores it and answers for today).
+    // ahead_days: 10 ... 60 look ahead (an older SmartOps ignores it and answers for today).
     const r = await smartopsAs.get<IncentiveRisk>(
         `/bff/v1/payments/incentive-risk?gain_limit=0${aheadDays > 0 ? `&ahead_days=${aheadDays}` : ''}`);
     return r.ok ? { ok: true, data: r.data } : { ok: false, error: r.error };

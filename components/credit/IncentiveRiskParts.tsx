@@ -19,7 +19,7 @@ export const levelOf = (l: RiskLevel) => RISK_LEVELS.find(x => x.key === l) ?? R
 /** Days of credit after which the incentive is gone (the "Lost" cut-off). */
 export const CUT_OFF = 90;
 
-/** Chase order: Critical, then Warning, then Lost (already gone, so last). */
+/** Chase order: Act now (Critical), then Heads-up (Warning), then Closed (Lost, so last). */
 export const ORDER: RiskLevel[] = ['Critical', 'Warning', 'Lost'];
 
 type ThemeColors = typeof Colors.light;
@@ -65,12 +65,12 @@ export const invoiceCount = (rows: { invoice: string; customer: string }[]) =>
     new Set(rows.map(r => `${r.invoice}|${r.customer}`)).size;
 
 export const daysLeftText = (days: number) => (days >= 0
-    ? (days === 0 ? 'Lost today' : `${days} ${days === 1 ? 'day' : 'days'} left`)
-    : `Lost ${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'} ago`);
+    ? (days === 0 ? 'Last day to save it' : `${days} ${days === 1 ? 'day' : 'days'} to save it`)
+    : `Window closed ${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'} ago`);
 
 // ─────────────────────────── level bar ───────────────────────────
 
-/** A stacked bar split Critical / Warning / Lost by the given weights. */
+/** A stacked bar split Act now / Heads-up / Closed by the given weights. */
 export function LevelBar({ parts, theme, colors, height = 8 }: {
     parts: Record<RiskLevel, number>; theme: 'light' | 'dark'; colors: ThemeColors; height?: number;
 }) {
@@ -86,8 +86,8 @@ export function LevelBar({ parts, theme, colors, height = 8 }: {
 
 // ─────────────────────────── one invoice row ───────────────────────────
 
-/** An invoice line: customer (tap to open that customer's dashboard), the incentive at risk, how
- * far along the 90-day cut-off, and — on tap — the full figures. */
+/** An invoice line: customer (tap to open that customer's dashboard), the incentive in play, how
+ * far along the 90-day window, and — on tap — the full figures. */
 export function RiskRow({ r, colors, theme, onCustomer, title = 'customer', seOnly = false }: {
     r: IncentiveRiskRow; colors: ThemeColors; theme: 'light' | 'dark';
     /** A salesperson: the amount is their own sales-executive share, and no HOS share is shown. */
@@ -124,11 +124,11 @@ export function RiskRow({ r, colors, theme, onCustomer, title = 'customer', seOn
                 </View>
                 <View style={styles.amount}>
                     <Text style={[styles.amountValue, { color: tone }]} numberOfLines={1}>{money(r.incentive_at_risk)}</Text>
-                    <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>{seOnly ? 'your share' : 'incentive'}</Text>
+                    <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>{seOnly ? 'your share' : r.risk_level === 'Lost' ? 'incentive' : 'can still save'}</Text>
                 </View>
             </View>
 
-            {/* How far along the 90-day cut-off, with the 60 and 75-day marks. */}
+            {/* How far along the 90-day window, with the 60 and 75-day marks. */}
             <View style={[styles.track, { backgroundColor: colors.border }]}>
                 <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: tone }]} />
                 <View style={[styles.tick, { left: `${(60 / CUT_OFF) * 100}%`, backgroundColor: colors.surface }]} />
@@ -136,13 +136,13 @@ export function RiskRow({ r, colors, theme, onCustomer, title = 'customer', seOn
             </View>
             <View style={styles.progressRow}>
                 <Text style={[styles.left, { color: r.days_remaining < 0 ? colors.textSecondary : tone }]}>{daysLeftText(r.days_remaining)}</Text>
-                <Text style={[styles.meta, { color: colors.textSecondary, marginTop: 0 }]}>{r.effective_days} / {CUT_OFF} days</Text>
+                <Text style={[styles.meta, { color: colors.textSecondary, marginTop: 0 }]}>{r.effective_days} of {CUT_OFF} days</Text>
                 <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} />
             </View>
 
             {open && (
                 <View style={[styles.more, { borderTopColor: colors.border }]}>
-                    {title === 'invoice' && <Fact label="Level" value={`${lv.label} (${lv.rule})`} colors={colors} />}
+                    {title === 'invoice' && <Fact label="Stage" value={`${lv.label} (${lv.rule})`} colors={colors} />}
                     {title === 'customer' && <Fact label="Product" value={r.product || '-'} colors={colors} />}
                     <Fact label="Sales" value={money(r.sales)} colors={colors} />
                     {/* A salesperson sees only their own SE value; head of sales sees both. */}
@@ -153,7 +153,7 @@ export function RiskRow({ r, colors, theme, onCustomer, title = 'customer', seOn
                             : <Fact label="Incentive value" value={money(r.incentive_at_risk)} colors={colors} />}
                     <Fact label="Days since invoice" value={`${r.days_elapsed}`} colors={colors} />
                     <Fact label="Days of credit used" value={`${r.effective_days}`} colors={colors} />
-                    {title === 'customer' && <Fact label="Level" value={`${lv.label} (${lv.rule})`} colors={colors} />}
+                    {title === 'customer' && <Fact label="Stage" value={`${lv.label} (${lv.rule})`} colors={colors} />}
                     <CallButton customer={r.customer} colors={colors} />
                     {onCustomer && (
                         <Pressable onPress={() => onCustomer(r.customer)} style={[styles.drill, { backgroundColor: colors.primarySoft }]}
@@ -200,7 +200,7 @@ export function GainRow({ g, colors, theme, onCustomer, title = 'customer', seOn
             </View>
             <View style={styles.progressRow}>
                 <Ionicons name="checkmark-circle" size={16} color={tone} />
-                <Text style={[styles.left, { color: tone }]}>Paid {paid} · {g.days_to_pay} days</Text>
+                <Text style={[styles.left, { color: tone }]}>Paid {paid} · in {g.days_to_pay} days</Text>
                 <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} />
             </View>
             {open && (

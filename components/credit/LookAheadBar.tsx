@@ -1,7 +1,7 @@
 /**
- * "Look ahead" bar for Incentive risk: a track with three stops -- Today, 30 days, 60 days --
- * and a thumb you drag (or tap a stop) to see the same risk table worked out for that day,
- * assuming nothing is paid in between. It only picks the stop; the screen does the loading.
+ * "Plan ahead" bar for Incentive risk: a track with a stop every 10 days -- Today, 10, 20 ... 60 --
+ * and a thumb you drag (or tap a stop) to see the same table worked out for that day, assuming
+ * nothing is paid in between. It only picks the stop; the screen does the loading.
  */
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -12,12 +12,14 @@ import { Colors, Shadow } from '@/constants/theme';
 
 type ThemeColors = typeof Colors.light;
 
-export const AHEAD_STOPS = [0, 30, 60] as const;
+export const AHEAD_STOPS = [0, 10, 20, 30, 40, 50, 60] as const;
 export type Ahead = typeof AHEAD_STOPS[number];
 
 const THUMB = 28;
 
 export const aheadLabel = (d: number) => (d === 0 ? 'Today' : `${d} days`);
+/** The short label under a stop: the bar has seven, so only the number. */
+const stopLabel = (d: number) => (d === 0 ? 'Today' : String(d));
 
 export function LookAheadBar({ value, onChange, busy, theme, colors }: {
     value: Ahead; onChange: (v: Ahead) => void; busy?: boolean;
@@ -72,10 +74,10 @@ export function LookAheadBar({ value, onChange, busy, theme, colors }: {
         <View style={[styles.card, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.head}>
                 <Ionicons name="calendar-outline" size={17} color={colors.primary} />
-                <Text style={[styles.title, { color: colors.text }]}>Look ahead</Text>
+                <Text style={[styles.title, { color: colors.text }]}>Plan ahead</Text>
                 {busy ? <ActivityIndicator size="small" color={colors.primary} /> : null}
                 <Text style={[styles.value, { color: value === 0 ? colors.textSecondary : colors.primary }]}>
-                    {value === 0 ? 'as of today' : `in ${aheadLabel(value)} · if nothing is paid`}
+                    {value === 0 ? 'where things stand today' : `${aheadLabel(value)} from now · if nothing is paid by then`}
                 </Text>
             </View>
 
@@ -99,9 +101,9 @@ export function LookAheadBar({ value, onChange, busy, theme, colors }: {
             <View style={styles.labels}>
                 {AHEAD_STOPS.map(s => (
                     <TouchableOpacity key={s} onPress={() => onChange(s)} hitSlop={8} activeOpacity={0.7}
-                        accessibilityRole="button" accessibilityLabel={`Show ${aheadLabel(s)}`}>
+                        accessibilityRole="button" accessibilityLabel={`Show ${aheadLabel(s)}${s === 0 ? '' : ' from now'}`}>
                         <Text style={[styles.label, { color: s === value ? colors.primary : colors.textSecondary, fontWeight: s === value ? '800' : '600' }]}>
-                            {aheadLabel(s)}
+                            {stopLabel(s)}
                         </Text>
                     </TouchableOpacity>
                 ))}
@@ -114,7 +116,7 @@ const styles = StyleSheet.create({
     card: { borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, gap: 6 },
     head: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     title: { fontSize: 14, fontWeight: '800' },
-    value: { flex: 1, textAlign: 'right', fontSize: 12, fontWeight: '700' },
+    value: { flex: 1, textAlign: 'right', fontSize: 11.5, fontWeight: '700' },
     trackWrap: { height: 40, justifyContent: 'center' },
     track: { position: 'absolute', left: THUMB / 2, right: THUMB / 2, height: 6, borderRadius: 3 },
     fill: { position: 'absolute', left: THUMB / 2, height: 6, borderRadius: 3 },

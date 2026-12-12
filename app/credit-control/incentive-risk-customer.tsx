@@ -88,17 +88,17 @@ export default function IncentiveRiskCustomerScreen() {
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <ScreenHeader
                 title={name || 'Customer'}
-                subtitle={data ? `Incentive risk · as of ${dmy(data.as_of)}` : 'Incentive risk'}
+                subtitle={data ? `Keep the incentive safe · as of ${dmy(data.as_of)}` : 'Incentive'}
                 align="left"
                 rightIcon={name ? 'call' : undefined}
                 onRightPress={name ? () => { callCustomer(name); } : undefined}
                 onBack={() => (router.canGoBack() ? router.back() : router.replace('/credit-control/incentive-risk' as any))}
             >
                 <BandStats items={[
-                    { label: 'Flagged', value: data ? String(mine.length) : '—' },
-                    { label: 'Lost', value: data ? money(s.atRiskBy.Lost) : '—', color: '#F07A55', flex: 1.3 },
-                    { label: 'Still saveable', value: data ? money(s.atRisk - s.atRiskBy.Lost) : '—', color: colors.amber, flex: 1.3 },
-                    { label: 'Gained', value: data ? money(valueGained) : '—', color: toneFor('dark', GAIN_LEVEL.hex), flex: 1.3 },
+                    { label: 'Can still save', value: data ? money(s.atRisk - s.atRiskBy.Lost) : '—', color: '#8FD3B6', flex: 1.4 },
+                    { label: 'Earned', value: data ? money(valueGained) : '—', color: '#8FD3B6', flex: 1.2 },
+                    { label: 'Invoices', value: data ? String(mine.length) : '—' },
+                    { label: 'Closed', value: data ? money(s.atRiskBy.Lost) : '—', color: '#D9AEB5', flex: 1.2 },
                 ]} />
             </ScreenHeader>
 
@@ -118,7 +118,7 @@ export default function IncentiveRiskCustomerScreen() {
                 <View style={styles.empty}>
                     <Ionicons name="shield-checkmark-outline" size={44} color={colors.textSecondary} />
                     <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                        No invoice of this customer is within the incentive-risk window right now.
+                        All clear: none of this customer's invoices is near its incentive window right now.
                     </Text>
                 </View>
             ) : (
@@ -131,7 +131,7 @@ export default function IncentiveRiskCustomerScreen() {
                         <View style={card}>
                             <View style={styles.listHead}>
                                 <Text style={[styles.cardTitle, { color: colors.text }]}>
-                                    Gain · {gainPage?.invoices ?? gains.length} paid in time
+                                    Earned · {gainPage?.invoices ?? gains.length} paid in time
                                 </Text>
                                 <Text style={[styles.cardTitle, { color: toneFor(theme, GAIN_LEVEL.hex) }]}>{money(valueGained)}</Text>
                             </View>
@@ -148,9 +148,9 @@ export default function IncentiveRiskCustomerScreen() {
                         </View>
                     )}
 
-                    {/* Where the risk sits: tap a level to filter the invoices below. */}
+                    {/* Where things stand: tap a level to filter the invoices below. */}
                     {mine.length > 0 && <View style={card}>
-                        <Text style={[styles.cardTitle, { color: colors.text }]}>Where the risk sits</Text>
+                        <Text style={[styles.cardTitle, { color: colors.text }]}>Where things stand</Text>
                         <LevelBar parts={s.count} theme={theme} colors={colors} height={10} />
                         <View style={styles.levels}>
                             {ORDER.map(k => {
@@ -176,7 +176,7 @@ export default function IncentiveRiskCustomerScreen() {
                     {/* The ones to chase before they cross the line. */}
                     {nextUp.length > 0 && (
                         <View style={card}>
-                            <Text style={[styles.cardTitle, { color: colors.text }]}>Next to cross the line</Text>
+                            <Text style={[styles.cardTitle, { color: colors.text }]}>Worth a follow-up next</Text>
                             {nextUp.map(r => {
                                 const tone = toneFor(theme, levelOf(r.risk_level).hex);
                                 return (
@@ -246,7 +246,7 @@ export default function IncentiveRiskCustomerScreen() {
                     {shown.map(r => <RiskRow key={r.id} r={r} colors={colors} theme={theme} title="invoice" seOnly={seOnly} />)}
 
                     <Text style={[styles.footer, { color: colors.textSecondary }]}>
-                        Warning from 60 days of credit, Critical from 75, Lost from {CUT_OFF}{seOnly ? ' · amounts are your sales-executive share' : ''} · from ERPNext
+                        Heads-up from 60 days of credit, Act now from 75, Closed from {CUT_OFF}{seOnly ? ' · amounts are your sales-executive share' : ''} · from ERPNext
                     </Text>
                 </ScrollView>
             )}
