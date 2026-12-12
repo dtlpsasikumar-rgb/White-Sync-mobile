@@ -28,6 +28,7 @@ import {
     Modal,
     Pressable,
     RefreshControl,
+    ScrollView,
     SectionList,
     StyleSheet,
     Text,
@@ -87,7 +88,7 @@ export default function IncentiveRiskScreen() {
     const [soon, setSoon] = useState(false);
     const [view, setView] = useState<View_>('invoices');
     const [lostOpen, setLostOpen] = useState(false);
-    const [sheet, setSheet] = useState<'person' | 'sort' | null>(null);
+    const [filtersOpen, setFiltersOpen] = useState(false);
     // The look-ahead bar: 0 = today, 30 / 60 = the same rule worked out for then, nothing paid.
     const [ahead, setAhead] = useState<Ahead>(0);
     const [aheadBusy, setAheadBusy] = useState(false);
@@ -198,6 +199,10 @@ export default function IncentiveRiskScreen() {
     const earnTone = toneFor(theme, GAIN_LEVEL.hex);
     const saveInvoices = invoiceCount(shown.filter(r => r.risk_level !== 'Lost'));
 
+    const levelName = level === 'All' ? '' : level === 'Gain' ? GAIN_LEVEL.label : levelOf(level).label;
+    const filterNote = [levelName, person !== 'All' ? person : '', sort !== 'soonest' ? SORTS.find(x => x.key === sort)?.label : '']
+        .filter(Boolean).join(' · ');
+
     const clear = () => { setQuery(''); setLevel('All'); setPerson('All'); setSoon(false); };
     const openCustomer = (name: string) =>
         router.push({ pathname: '/credit-control/incentive-risk-customer', params: { customer: name } } as any);
@@ -276,36 +281,15 @@ export default function IncentiveRiskScreen() {
                 })}
             </View>
 
-            <View style={styles.segment}>
-                {([{ key: 'All' as const, label: 'All', hex: '' }, ...RISK_LEVELS.slice().reverse().filter(l => l.key !== 'Lost'), GAIN_LEVEL, RISK_LEVELS[0]]).map(l => {
-                    const on = l.key === level;
-                    const tone = l.hex ? toneFor(theme, l.hex) : colors.text;
-                    return (
-                        <TouchableOpacity key={l.key} onPress={() => setLevel(l.key)} activeOpacity={0.8}
-                            style={[styles.segBtn, on
-                                ? { backgroundColor: colors.ink, borderColor: colors.ink }
-                                : { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                            <View style={styles.segTop}>
-                                {!!l.hex && <View style={[styles.dot, { backgroundColor: tone }]} />}
-                                <Text style={[styles.segLabel, { color: on ? '#FFF' : colors.text }]} numberOfLines={1}>{l.label}</Text>
-                            </View>
-                            <Text style={[styles.segCount, { color: on ? 'rgba(255,255,255,0.7)' : colors.textSecondary }]}>
-                                {l.key === 'All' ? invoiceCount(base)
-                                    : l.key === 'Gain' ? (gainOn ? gainInvoices : (query || person !== 'All' ? '–' : (data?.gained_invoices ?? 0)))
-                                    : countLevel(l.key)}
-                            </Text>
-                        </TouchableOpacity>
-                    );
-                })}
-            </View>
-
-            <View style={styles.pickers}>
-                <Picker icon="swap-vertical" label={SORTS.find(s => s.key === sort)?.label ?? ''} onPress={() => setSheet('sort')} colors={colors} />
-                {people.length > 1 && (
-                    <Picker icon="person-outline" label={person === 'All' ? 'All executives' : person} active={person !== 'All'}
-                        onPress={() => setSheet('person')} colors={colors} />
-                )}
-            </View>
+            {/* Level chips, sort and executive live on their own page, to keep this one light. */}
+            <TouchableOpacity activeOpacity={0.85} onPress={() => setFiltersOpen(true)} accessibilityRole="button"
+                style={[styles.filterBtn, { backgroundColor: colors.surface, borderColor: filterNote ? colors.primary : colors.border }]}>
+                <Ionicons name="options-outline" size={17} color={filterNote ? colors.primary : colors.textSecondary} />
+                <Text style={[styles.filterText, { color: colors.text }]} numberOfLines={1}>
+                    {filterNote || 'Filters · stage, sort, executive'}
+                </Text>
+                <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+            </TouchableOpacity>
         </View>
     );
 
@@ -446,12 +430,63 @@ export default function IncentiveRiskScreen() {
                 />
             )}
 
-            <Sheet visible={sheet === 'sort'} title="Sort by" onClose={() => setSheet(null)} colors={colors}
-                options={SORTS.map(s => ({ key: s.key, label: s.label }))} value={sort}
-                onPick={k => { setSort(k as Sort); setSheet(null); }} />
-            <Sheet visible={sheet === 'person'} title="Executive" onClose={() => setSheet(null)} colors={colors}
-                options={[{ key: 'All', label: 'All executives' }, ...people.map(p => ({ key: p, label: p }))]} value={person}
-                onPick={k => { setPerson(k); setSheet(null); }} />
+            <Modal visible={filtersOpen} animationType="slide" onRequestClose={() => setFiltersOpen(false)}>
+                <View style={[styles.container, { backgroundColor: colors.background }]}>
+                    <ScreenHeader title="Filters" subtitle="Stage, sort and executive" align="left" onBack={() => setFiltersOpen(false)} />
+                    <ScrollView contentContainerStyle={styles.filterBody}>
+                        <Text style={[styles.filterHead, { color: colors.textSecondary }]}>Stage</Text>
+                        <View style={styles.segment}>
+                            {([{ key: 'All' as const, label: 'All', hex: '' }, ...RISK_LEVELS.slice().reverse().filter(l => l.key !== 'Lost'), GAIN_LEVEL, RISK_LEVELS[0]]).map(l => {
+                                const on = l.key === level;
+                                const tone = l.hex ? toneFor(theme, l.hex) : colors.text;
+                                return (
+                                    <TouchableOpacity key={l.key} onPress={() => setLevel(l.key)} activeOpacity={0.8}
+                                        style={[styles.segBtn, on
+                                            ? { backgroundColor: colors.ink, borderColor: colors.ink }
+                                            : { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                                        <View style={styles.segTop}>
+                                            {!!l.hex && <View style={[styles.dot, { backgroundColor: tone }]} />}
+                                            <Text style={[styles.segLabel, { color: on ? '#FFF' : colors.text }]} numberOfLines={1}>{l.label}</Text>
+                                        </View>
+                                        <Text style={[styles.segCount, { color: on ? 'rgba(255,255,255,0.7)' : colors.textSecondary }]}>
+                                            {l.key === 'All' ? invoiceCount(base)
+                                                : l.key === 'Gain' ? (gainOn ? gainInvoices : (query || person !== 'All' ? '–' : (data?.gained_invoices ?? 0)))
+                                                : countLevel(l.key)}
+                                        </Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </View>
+
+                        <Text style={[styles.filterHead, { color: colors.textSecondary }]}>Sort by</Text>
+                        {SORTS.map(o => (
+                            <ChoiceRow key={o.key} label={o.label} on={sort === o.key} onPress={() => setSort(o.key)} colors={colors} />
+                        ))}
+
+                        {people.length > 1 && (
+                            <>
+                                <Text style={[styles.filterHead, { color: colors.textSecondary }]}>Executive</Text>
+                                {['All', ...people].map(p => (
+                                    <ChoiceRow key={p} label={p === 'All' ? 'All executives' : p} on={person === p} onPress={() => setPerson(p)} colors={colors} />
+                                ))}
+                            </>
+                        )}
+
+                        <View style={styles.filterActions}>
+                            {(level !== 'All' || person !== 'All' || sort !== 'soonest') && (
+                                <TouchableOpacity onPress={() => { setLevel('All'); setPerson('All'); setSort('soonest'); }}
+                                    style={[styles.clearBtn, { borderColor: colors.border }]}>
+                                    <Text style={{ color: colors.textSecondary, fontWeight: '800', fontSize: 13 }}>Reset</Text>
+                                </TouchableOpacity>
+                            )}
+                            <TouchableOpacity onPress={() => setFiltersOpen(false)} activeOpacity={0.85}
+                                style={[styles.doneBtn, { backgroundColor: colors.primary }]}>
+                                <Text style={styles.doneText}>Show results</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </ScrollView>
+                </View>
+            </Modal>
         </View>
     );
 }
@@ -491,42 +526,14 @@ function CustomerCard({ c, colors, theme, onPress }: {
     );
 }
 
-function Picker({ icon, label, onPress, colors, active }: {
-    icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; colors: typeof Colors.light; active?: boolean;
-}) {
+/** One choice on the Filters page. */
+function ChoiceRow({ label, on, onPress, colors }: { label: string; on: boolean; onPress: () => void; colors: typeof Colors.light }) {
     return (
-        <TouchableOpacity onPress={onPress} activeOpacity={0.8}
-            style={[styles.picker, { backgroundColor: colors.surface, borderColor: active ? colors.primary : colors.border }]}>
-            <Ionicons name={icon} size={15} color={active ? colors.primary : colors.textSecondary} />
-            <Text style={[styles.pickerText, { color: colors.text }]} numberOfLines={1}>{label}</Text>
-            <Ionicons name="chevron-down" size={14} color={colors.textSecondary} />
+        <TouchableOpacity onPress={onPress} activeOpacity={0.7} accessibilityRole="button"
+            style={[styles.option, { borderTopColor: colors.border }]}>
+            <Text style={[styles.optionText, { color: colors.text, fontWeight: on ? '800' : '600' }]} numberOfLines={1}>{label}</Text>
+            {on && <Ionicons name="checkmark" size={20} color={colors.primary} />}
         </TouchableOpacity>
-    );
-}
-
-/** A bottom sheet with one choice to make. */
-function Sheet({ visible, title, options, value, onPick, onClose, colors }: {
-    visible: boolean; title: string; options: { key: string; label: string }[]; value: string;
-    onPick: (key: string) => void; onClose: () => void; colors: typeof Colors.light;
-}) {
-    return (
-        <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-            <Pressable style={styles.backdrop} onPress={onClose}>
-                <Pressable style={[styles.sheet, { backgroundColor: colors.surface }]} onPress={() => {}}>
-                    <View style={[styles.grab, { backgroundColor: colors.border }]} />
-                    <Text style={[styles.sheetTitle, { color: colors.text }]}>{title}</Text>
-                    {options.map(o => (
-                        <TouchableOpacity key={o.key} onPress={() => onPick(o.key)} activeOpacity={0.7}
-                            style={[styles.option, { borderTopColor: colors.border }]}>
-                            <Text style={[styles.optionText, { color: colors.text, fontWeight: o.key === value ? '800' : '600' }]} numberOfLines={1}>
-                                {o.label}
-                            </Text>
-                            {o.key === value && <Ionicons name="checkmark" size={20} color={colors.primary} />}
-                        </TouchableOpacity>
-                    ))}
-                </Pressable>
-            </Pressable>
-        </Modal>
     );
 }
 
@@ -552,9 +559,13 @@ const styles = StyleSheet.create({
     segLabel: { fontSize: 12.5, fontWeight: '800', flexShrink: 1 },
     segCount: { fontSize: 15, fontWeight: '800' },
     dot: { width: 8, height: 8, borderRadius: 4 },
-    pickers: { flexDirection: 'row', gap: 8 },
-    picker: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.pill, paddingVertical: 8, paddingHorizontal: 12 },
-    pickerText: { flex: 1, fontSize: 12.5, fontWeight: '700' },
+    filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingVertical: 11, paddingHorizontal: 12 },
+    filterText: { flex: 1, fontSize: 13, fontWeight: '700' },
+    filterBody: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 60 },
+    filterHead: { fontSize: 12, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase', marginTop: 18, marginBottom: 8 },
+    filterActions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 24 },
+    doneBtn: { flex: 1, alignItems: 'center', borderRadius: Radius.md, paddingVertical: 13 },
+    doneText: { color: '#FFF', fontSize: 14, fontWeight: '800' },
     section: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 14, paddingBottom: 8 },
     sectionTitle: { fontSize: 14, fontWeight: '800' },
     sectionSub: { fontSize: 11.5, fontWeight: '600', marginTop: 1 },
@@ -573,10 +584,6 @@ const styles = StyleSheet.create({
     emptyText: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
     clearBtn: { borderWidth: 1, borderRadius: Radius.pill, paddingVertical: 8, paddingHorizontal: 18, marginTop: 4 },
     footer: { textAlign: 'center', fontSize: 11.5, fontWeight: '600', paddingTop: 8 },
-    backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
-    sheet: { borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 18, paddingBottom: 28, paddingTop: 8, maxHeight: '70%' },
-    grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginBottom: 12 },
-    sheetTitle: { fontSize: 16, fontWeight: '800', marginBottom: 6 },
     option: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth },
     optionText: { flex: 1, fontSize: 14.5 },
 });
