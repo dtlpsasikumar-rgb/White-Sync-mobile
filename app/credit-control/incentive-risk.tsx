@@ -554,7 +554,7 @@ export default function IncentiveRiskScreen() {
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             {!listOpen ? (
                 <ScreenHeader
-                    title="Incentive earn"
+                    title="Incentive earnings"
                     subtitle={projected && data?.projected_for
                         ? `Planning for ${dmy(data.projected_for)} (${aheadLabel(ahead)} from now)`
                         : data

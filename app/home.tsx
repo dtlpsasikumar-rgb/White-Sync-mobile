@@ -531,7 +531,7 @@ export default function HomeScreen() {
                         <View style={styles.navSection}>
                             {([
                                 { label: 'TEAM CHAT', sub: 'Jobs & messages with the office', icon: 'chatbubbles', from: '#F07A55', to: '#E4572E', route: '/team', mode: 'push' as const },
-                                { label: 'INCENTIVE EARN', sub: 'Keep your incentive safe on unpaid bills', icon: 'hourglass', from: '#E0805F', to: '#CF9A3A', route: '/credit-control/incentive-risk', mode: 'push' as const },
+                                { label: 'INCENTIVE EARNINGS', sub: 'Keep your incentive safe on unpaid bills', icon: 'hourglass', from: '#E0805F', to: '#CF9A3A', route: '/credit-control/incentive-risk', mode: 'push' as const },
                                 { label: 'CUSTOMER VISIT PLANNED', sub: 'Field visit records', icon: 'calendar', from: '#A97BCB', to: '#8E5BB5', route: '/maintenance', mode: 'replace' as const },
                                 { label: 'QUOTATION / PROFORMA REQUEST', sub: 'Brand, customer, item & quantity', icon: 'create', from: '#F2B134', to: '#D99A14', route: '/quotation-request', mode: 'push' as const },
                                 { label: 'QUOTATION CREATED', sub: 'Create & track quotations', icon: 'document-text', from: '#F2B134', to: '#D99A14', route: '/quotations', mode: 'replace' as const },
