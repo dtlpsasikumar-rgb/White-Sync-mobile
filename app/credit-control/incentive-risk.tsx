@@ -43,6 +43,7 @@ import { Ahead, LookAheadBar, aheadLabel } from '@/components/credit/LookAheadBa
 import {
     CustomerSummary, GainRow, LevelBar, ORDER, RiskRow, byCustomer, daysLeftText, invoiceCount, levelOf, money, summarise,
 } from '@/components/credit/IncentiveRiskParts';
+import { monthLabel, useMonthlyEarned } from '@/components/credit/monthlyEarned';
 import { dmy } from '@/components/orders/format';
 import { BandStats } from '@/components/ui/Midnight';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -185,6 +186,11 @@ export default function IncentiveRiskScreen() {
         const t = setTimeout(() => { fetchGains(0); }, query ? 350 : 0);
         return () => clearTimeout(t);
     }, [gainOn, fetchGains, query]);
+
+    // Earned, month by month: the Earned card shows this month and the list under it the rest.
+    const earnedMonths = useMonthlyEarned(data ? `${data.gained_invoices ?? 0}|${data.value_gained ?? 0}` : '', person);
+    const thisMonth = (data?.as_of ?? '').slice(0, 7);
+    const earnedThisMonth = earnedMonths?.find(m => m.key === thisMonth);
 
     // Everything but the level filter and the "soon" shortcut, so their counts stay honest.
     const refAsOf = data?.as_of ?? toIsoDate(new Date());
@@ -871,8 +877,9 @@ export default function IncentiveRiskScreen() {
                             const tone = toneFor(theme, l.hex);
                             const isGain = l.key === 'Gain';
                             const rows = isGain ? [] : base.filter(x => x.risk_level === l.key);
-                            const count = isGain ? (data?.gained_invoices ?? 0) : invoiceCount(rows);
-                            const amount = isGain ? (data?.value_gained ?? 0) : rows.reduce((t, x) => t + x.incentive_at_risk, 0);
+                            const count = isGain ? (earnedThisMonth?.invoices ?? 0) : invoiceCount(rows);
+                            const amount = isGain ? (earnedThisMonth?.amount ?? 0) : rows.reduce((t, x) => t + x.incentive_at_risk, 0);
+                            const ready = !!data && (!isGain || !!earnedMonths);
                             return (
                                 <TouchableOpacity
                                     key={l.key}
@@ -887,15 +894,34 @@ export default function IncentiveRiskScreen() {
                                         <Ionicons name="chevron-forward" size={15} color={colors.textSecondary} />
                                     </View>
                                     <Text style={[styles.gridAmount, { color: tone }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                                        {data ? money(amount) : '—'}
+                                        {ready ? money(amount) : '—'}
                                     </Text>
                                     <Text style={[styles.gridMeta, { color: colors.textSecondary }]} numberOfLines={1}>
-                                        {count} {count === 1 ? 'invoice' : 'invoices'} · {l.rule}
+                                        {ready ? count : '…'} {count === 1 ? 'invoice' : 'invoices'} · {isGain && thisMonth ? `in ${monthLabel(thisMonth)}` : l.rule}
                                     </Text>
                                 </TouchableOpacity>
                             );
                         })}
                     </View>
+
+                    {!!earnedMonths?.length && (
+                        <>
+                            <Text style={[styles.dashHeading, { color: colors.textSecondary }]}>Earned month by month</Text>
+                            <View style={[styles.monthCard, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                                {earnedMonths.map((m, i) => (
+                                    <View key={m.key} style={[styles.monthRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                                        <View style={{ flex: 1 }}>
+                                            <Text style={[styles.gridLabel, { color: colors.text }]}>{m.label}</Text>
+                                            <Text style={[styles.gridMeta, { color: colors.textSecondary }]}>
+                                                {m.invoices} {m.invoices === 1 ? 'invoice' : 'invoices'} paid in time
+                                            </Text>
+                                        </View>
+                                        <Text style={[styles.monthAmount, { color: earnTone }]}>{money(m.amount)}</Text>
+                                    </View>
+                                ))}
+                            </View>
+                        </>
+                    )}
 
                     {/* Primary CTAs to move to the next page */}
                     <View style={styles.ctaRow}>
@@ -1317,6 +1343,9 @@ const styles = StyleSheet.create({
     gridLabel: { flex: 1, fontSize: 13.5, fontWeight: '800' },
     gridAmount: { fontSize: 19, fontWeight: '800', marginTop: 2 },
     gridMeta: { fontSize: 11.5, fontWeight: '600' },
+    monthCard: { borderWidth: 1, borderRadius: Radius.lg, paddingHorizontal: 14 },
+    monthRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+    monthAmount: { fontSize: 15, fontWeight: '800' },
 
     ctaRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
     ctaPrimary: { flex: 1.25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: Radius.md, paddingVertical: 13, paddingHorizontal: 14 },
