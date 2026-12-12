@@ -4,7 +4,7 @@
  * incentive, not one customer's money).
  *
  * Worded and coloured softly and positively: what can still be saved leads, what has been earned
- * comes next, and what has closed is last and muted. Only the words and colours are soft -- the
+ * comes next, and what was missed is last and muted. Only the words and colours are soft -- the
  * level keys (Warning / Critical / Lost) and every figure are the server's own.
  *
  * Laid out for deciding what to chase, not for browsing a table, and drillable all the way down:
@@ -330,7 +330,7 @@ export default function IncentiveRiskScreen() {
 
     const footer = data ? (
         <Text style={[styles.footer, { color: colors.textSecondary }]}>
-            Heads-up from 60 days of credit, Act now from 75, Closed from 90 · Earned = paid in time{seOnly ? ' · amounts are your sales-executive share' : ''} · {projected && data.projected_for ? `worked out for ${dmy(data.projected_for)}, nothing paid until then` : `as of ${dmy(data.as_of)}`} · from ERPNext
+            Heads-up from 60 days of credit, Act now from 75, Missed from 90 · Earned = paid in time{seOnly ? ' · amounts are your sales-executive share' : ''} · {projected && data.projected_for ? `worked out for ${dmy(data.projected_for)}, nothing paid until then` : `as of ${dmy(data.as_of)}`} · from ERPNext
             {zeroOut > 0 ? `\n${zeroOut} flagged lines worth ₹0 are left out.` : ''}
         </Text>
     ) : undefined;
@@ -361,7 +361,7 @@ export default function IncentiveRiskScreen() {
                     <BandStats items={[
                         { label: 'Can still save', value: data ? money(valueSaveable) : '—', color: SOFT_MINT, flex: 1.5 },
                         { label: 'Invoices', value: data ? String(invoiceCount(shown)) : '—' },
-                        { label: `Closed · ${lostInvoices}`, value: data ? money(valueLost) : '—', color: SOFT_ROSE, flex: 1.2 },
+                        { label: `Missed · ${lostInvoices}`, value: data ? money(valueLost) : '—', color: SOFT_ROSE, flex: 1.2 },
                     ]} />
                 )}
             </ScreenHeader>
@@ -386,7 +386,7 @@ export default function IncentiveRiskScreen() {
                         const rows = isGain ? [] : base.filter(x => x.risk_level === l.key);
                         const count = isGain ? (query || person !== 'All' ? null : (data?.gained_invoices ?? 0)) : invoiceCount(rows);
                         const amount = isGain ? (data?.value_gained ?? 0) : rows.reduce((t, x) => t + x.incentive_at_risk, 0);
-                        const note = isGain ? 'paid in time' : l.key === 'Lost' ? 'the window has closed'
+                        const note = isGain ? 'paid in time' : l.key === 'Lost' ? 'the window has passed'
                             : l.key === 'Critical' ? 'the best moment to act' : 'time to follow up';
                         return (
                             <TouchableOpacity key={l.key} activeOpacity={0.85} onPress={() => openStage(l.key)} accessibilityRole="button"
@@ -469,7 +469,7 @@ export default function IncentiveRiskScreen() {
                                         {lv.label} · {g.rows.length}
                                     </Text>
                                     <Text style={[styles.sectionSub, { color: colors.textSecondary }]} numberOfLines={1}>
-                                        {lv.rule} of credit{g.key === 'Lost' ? ' · the window has closed' : g.key === 'Critical' ? ' · the best moment to act' : ' · time to follow up'}
+                                        {lv.rule} of credit{g.key === 'Lost' ? ' · the window has passed' : g.key === 'Critical' ? ' · the best moment to act' : ' · time to follow up'}
                                     </Text>
                                 </View>
                                 <Text style={[styles.sectionTotal, { color: tone }]}>{money(g.total)}</Text>
@@ -569,7 +569,7 @@ function CustomerCard({ c, colors, theme, onPress }: {
                     {ORDER.filter(k => c.count[k] > 0).map(k => `${c.count[k]} ${levelOf(k).label}`).join(' · ')}
                 </Text>
                 <Text style={[styles.cardNext, { color: c.next ? tone : colors.textSecondary }]} numberOfLines={1}>
-                    {c.next ? `Next: ${daysLeftText(c.next.days_remaining)}` : 'All closed'}
+                    {c.next ? `Next: ${daysLeftText(c.next.days_remaining)}` : 'All missed'}
                 </Text>
                 <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
             </View>

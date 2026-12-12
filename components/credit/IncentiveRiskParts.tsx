@@ -19,7 +19,7 @@ export const levelOf = (l: RiskLevel) => RISK_LEVELS.find(x => x.key === l) ?? R
 /** Days of credit after which the incentive is gone (the "Lost" cut-off). */
 export const CUT_OFF = 90;
 
-/** Chase order: Act now (Critical), then Heads-up (Warning), then Closed (Lost, so last). */
+/** Chase order: Act now (Critical), then Heads-up (Warning), then Missed (Lost, so last). */
 export const ORDER: RiskLevel[] = ['Critical', 'Warning', 'Lost'];
 
 type ThemeColors = typeof Colors.light;
@@ -66,11 +66,11 @@ export const invoiceCount = (rows: { invoice: string; customer: string }[]) =>
 
 export const daysLeftText = (days: number) => (days >= 0
     ? (days === 0 ? 'Last day to save it' : `${days} ${days === 1 ? 'day' : 'days'} to save it`)
-    : `Window closed ${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'} ago`);
+    : `Missed ${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'} ago`);
 
 // ─────────────────────────── level bar ───────────────────────────
 
-/** A stacked bar split Act now / Heads-up / Closed by the given weights. */
+/** A stacked bar split Act now / Heads-up / Missed by the given weights. */
 export function LevelBar({ parts, theme, colors, height = 8 }: {
     parts: Record<RiskLevel, number>; theme: 'light' | 'dark'; colors: ThemeColors; height?: number;
 }) {

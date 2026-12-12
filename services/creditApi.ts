@@ -247,7 +247,7 @@ export const GAIN_LEVEL = { key: 'Gain' as const, label: 'Earned', hex: '#4DA583
 
 /** Warning from 60 effective days, Critical from 75, Lost from 90 (the incentive is gone past it). */
 export const RISK_LEVELS: { key: RiskLevel; label: string; hex: string; rule: string }[] = [
-    { key: 'Lost', label: 'Closed', hex: '#B0808A', rule: '90+ days' },
+    { key: 'Lost', label: 'Missed', hex: '#B0808A', rule: '90+ days' },
     { key: 'Critical', label: 'Act now', hex: '#E0805F', rule: '75–89 days' },
     { key: 'Warning', label: 'Heads-up', hex: '#CF9A3A', rule: '60–74 days' },
 ];
