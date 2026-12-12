@@ -1074,13 +1074,28 @@ export default function IncentiveRiskScreen() {
                         }}
                     />
                     <View style={[styles.invPickFoot, { backgroundColor: colors.background, borderTopColor: colors.border }]}>
+                        {!listOpen && selectedInvoices.length > 0 && (
+                            <TouchableOpacity
+                                activeOpacity={0.85}
+                                style={[styles.invApplyBtn, { borderColor: colors.primary }]}
+                                onPress={() => setInvoiceModalOpen(false)}
+                            >
+                                <Text style={[styles.invApplyText, { color: colors.primary }]}>
+                                    Apply ({selectedInvoices.length})
+                                </Text>
+                            </TouchableOpacity>
+                        )}
                         <TouchableOpacity activeOpacity={0.85} style={[styles.doneBtn, { backgroundColor: colors.primary }]}
                             onPress={() => {
                                 if (selectedInvoices.length > 0) { setLevel('All'); setView('invoices'); setListOpen(true); }
                                 setInvoiceModalOpen(false);
                             }}>
                             <Text style={styles.doneText}>
-                                {selectedInvoices.length === 0 ? 'Done' : `Show ${selectedInvoices.length} ${selectedInvoices.length === 1 ? 'invoice' : 'invoices'}`}
+                                {selectedInvoices.length === 0
+                                    ? 'Done'
+                                    : !listOpen
+                                        ? `View (${selectedInvoices.length})`
+                                        : `Show ${selectedInvoices.length} ${selectedInvoices.length === 1 ? 'invoice' : 'invoices'}`}
                             </Text>
                         </TouchableOpacity>
                     </View>
@@ -1210,7 +1225,9 @@ const styles = StyleSheet.create({
     invPickerHead: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
     invPickerList: { paddingHorizontal: 16, paddingBottom: 40, gap: 8 },
     invPickAll: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: Radius.md, paddingVertical: 11, marginBottom: 4 },
-    invPickFoot: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 22, borderTopWidth: StyleSheet.hairlineWidth },
+    invPickFoot: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 22, borderTopWidth: StyleSheet.hairlineWidth },
+    invApplyBtn: { flex: 1, alignItems: 'center', borderWidth: 1.5, borderRadius: Radius.md, paddingVertical: 12 },
+    invApplyText: { fontSize: 14, fontWeight: '800' },
     invPickAllText: { fontSize: 13.5, fontWeight: '800' },
     invPickRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: Radius.md, padding: 12 },
     invPickNum: { fontSize: 14, fontWeight: '800' },
