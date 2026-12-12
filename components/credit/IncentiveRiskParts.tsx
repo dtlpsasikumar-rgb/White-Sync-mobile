@@ -8,6 +8,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { FollowUpSheet } from '@/components/credit/FollowUpSheet';
 import { dmy, inr } from '@/components/orders/format';
 import { Colors, Radius, Shadow, toneFor } from '@/constants/theme';
 import { GAIN_LEVEL, IncentiveGainRow, IncentiveRiskRow, RISK_LEVELS, RiskLevel } from '@/services/creditApi';
@@ -102,6 +103,10 @@ export function RiskRow({ r, colors, theme, onCustomer, title = 'customer', seOn
     title?: 'customer' | 'invoice';
 }) {
     const [open, setOpen] = useState(false);
+    // After a call, nudge to log what happened; the log is what lets a prediction be built later.
+    const [called, setCalled] = useState(false);
+    const [logging, setLogging] = useState(false);
+    const [logged, setLogged] = useState(false);
     const lv = levelOf(r.risk_level);
     const tone = toneFor(theme, lv.hex);
     const pct = Math.max(0, Math.min(1, r.effective_days / CUT_OFF));
@@ -161,7 +166,19 @@ export function RiskRow({ r, colors, theme, onCustomer, title = 'customer', seOn
                     <Fact label="Days since invoice" value={`${r.days_elapsed}`} colors={colors} />
                     <Fact label="Days of credit used" value={`${r.effective_days}`} colors={colors} />
                     {title === 'customer' && <Fact label="Stage" value={`${lv.label} (${lv.rule})`} colors={colors} />}
-                    <CallButton customer={r.customer} colors={colors} />
+                    <CallButton customer={r.customer} colors={colors} onCalled={() => setCalled(true)} />
+                    {called && !logged && (
+                        <Text style={[styles.meta, { color: colors.textSecondary, marginTop: 0 }]}>
+                            Spoke to {r.customer}? Log what happened. It takes a few seconds.
+                        </Text>
+                    )}
+                    <Pressable onPress={() => setLogging(true)} accessibilityRole="button"
+                        style={[styles.drill, { backgroundColor: logged ? colors.surfaceSecondary : 'transparent', borderWidth: 1.5, borderColor: called && !logged ? colors.primary : colors.border }]}>
+                        <Ionicons name={logged ? 'checkmark-circle' : 'create-outline'} size={15} color={called && !logged ? colors.primary : colors.textSecondary} />
+                        <Text style={[styles.drillText, { color: called && !logged ? colors.primary : colors.text }]}>
+                            {logged ? 'Follow-up logged · log another' : 'Log a follow-up'}
+                        </Text>
+                    </Pressable>
                     {onCustomer && (
                         <Pressable onPress={() => onCustomer(r.customer)} style={[styles.drill, { backgroundColor: colors.primarySoft }]}
                             accessibilityRole="button">
@@ -171,6 +188,12 @@ export function RiskRow({ r, colors, theme, onCustomer, title = 'customer', seOn
                         </Pressable>
                     )}
                 </View>
+            )}
+            {logging && (
+                <FollowUpSheet customer={r.customer} name={r.customer} disputed={false}
+                    bills={[{ invoice: r.invoice, label: r.invoice }]}
+                    onClose={() => setLogging(false)}
+                    onSaved={() => { setLogging(false); setLogged(true); setCalled(false); }} />
             )}
         </Pressable>
     );
@@ -234,30 +257,35 @@ export function GainRow({ g, colors, theme, onCustomer, title = 'customer', seOn
 /** Opens the phone's dialer on the customer's mobile number. The incentive rows carry no phone, so the
  * number is read from the customer's profile (the same gated lookup the customer page uses) when asked;
  * nothing is dialled until the person presses call in the dialer. */
-export async function callCustomer(customer: string): Promise<void> {
+export async function callCustomer(customer: string): Promise<boolean> {
     try {
         const out = await lookupCustomer(customer);
         const number = (out.profile.profile?.mobile_no ?? '').replace(/[^\d+]/g, '');
         if (!number) {
             Alert.alert('No phone number', `There is no mobile number saved for ${customer}.`);
-            return;
+            return false;
         }
         await Linking.openURL(`tel:${number}`);
+        return true;
     } catch {
         Alert.alert('Could not call', 'Could not get the customer\'s number. Try again, or open the customer.');
+        return false;
     }
 }
 
-function CallButton({ customer, colors }: { customer: string; colors: ThemeColors }) {
+/** The Call button is green, like a phone's own call key. */
+const CALL_GREEN = '#2E9E6B';
+
+function CallButton({ customer, colors, onCalled }: { customer: string; colors: ThemeColors; onCalled?: () => void }) {
     const [busy, setBusy] = useState(false);
     const call = async () => {
         if (busy) return;
         setBusy(true);
-        try { await callCustomer(customer); } finally { setBusy(false); }
+        try { if (await callCustomer(customer)) onCalled?.(); } finally { setBusy(false); }
     };
     return (
         <Pressable onPress={call} disabled={busy} accessibilityRole="button" accessibilityLabel={`Call ${customer}`}
-            style={[styles.drill, { backgroundColor: colors.primary }]}>
+            style={[styles.drill, { backgroundColor: CALL_GREEN }]}>
             {busy ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="call" size={15} color="#fff" />}
             <Text style={[styles.drillText, { color: '#fff' }]}>Call {customer}</Text>
         </Pressable>
