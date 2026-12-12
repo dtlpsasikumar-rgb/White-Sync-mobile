@@ -3,6 +3,10 @@
  * as ERPNext's Sales Analytics > Incentive Risk. Everyone sees every row (it is the team's
  * incentive, not one customer's money).
  *
+ * Worded and coloured softly and positively: what can still be saved leads, what has been earned
+ * comes next, and what has closed is last and muted. Only the words and colours are soft -- the
+ * level keys (Warning / Critical / Lost) and every figure are the server's own.
+ *
  * Laid out for deciding what to chase, not for browsing a table, and drillable all the way down:
  *   - two views of the same rows: Invoices (grouped by urgency) and Customers (one card each);
  *   - Invoices: Critical (75-89 days) first, then Warning (60-74); Lost (90+) last and collapsed,
@@ -10,7 +14,7 @@
  *     is and opens for its figures, and from there for the customer's own dashboard;
  *   - Customers: ranked, with a level bar and what crosses the line next; tap one for its
  *     dashboard (incentive-risk-customer.tsx);
- *   - "Lost within 7 days" is one tap, because that is the list worth chasing today.
+ *   - "7 days left to save" is one tap, because that is the list worth chasing today.
  *
  * Flagged from 60 effective days of credit (Warning), Critical from 75, Lost from 90. The
  * amount at risk is what the incentive would have been had the bill been paid at the cut-off.
@@ -48,10 +52,13 @@ import {
 } from '@/services/creditApi';
 
 const SOON_DAYS = 7;
+/** Soft tones for the figures on the dark header band. */
+const SOFT_MINT = '#8FD3B6';
+const SOFT_ROSE = '#D9AEB5';
 
 type Sort = 'soonest' | 'biggest';
 const SORTS: { key: Sort; label: string }[] = [
-    { key: 'soonest', label: 'Closest to Lost' },
+    { key: 'soonest', label: 'Closing soonest' },
     { key: 'biggest', label: 'Biggest incentive' },
 ];
 
@@ -186,6 +193,11 @@ export default function IncentiveRiskScreen() {
     // A salesperson sees only their own sales-executive share; everyone else the whole slab.
     const seOnly = data?.amount_basis === 'se' || gainPage?.amount_basis === 'se';
 
+    // Soft tones for the shortcut, the hero card and the empty state.
+    const actTone = toneFor(theme, levelOf('Critical').hex);
+    const earnTone = toneFor(theme, GAIN_LEVEL.hex);
+    const saveInvoices = invoiceCount(shown.filter(r => r.risk_level !== 'Lost'));
+
     const clear = () => { setQuery(''); setLevel('All'); setPerson('All'); setSoon(false); };
     const openCustomer = (name: string) =>
         router.push({ pathname: '/credit-control/incentive-risk-customer', params: { customer: name } } as any);
@@ -203,12 +215,31 @@ export default function IncentiveRiskScreen() {
                 )}
             </View>
 
+            {/* Lead with the good news: what can still be saved. */}
+            {!gainOn && !!data && valueSaveable > 0 && (
+                <View style={[styles.hero, { backgroundColor: `${earnTone}1F`, borderColor: `${earnTone}55` }]}>
+                    <View style={[styles.heroIcon, { backgroundColor: `${earnTone}33` }]}>
+                        <Ionicons name="sparkles" size={18} color={earnTone} />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={[styles.heroTitle, { color: colors.text }]} numberOfLines={2}>
+                            {projected ? 'Still within reach by then: ' : 'You can still save '}
+                            <Text style={{ color: earnTone }}>{money(valueSaveable)}</Text>
+                        </Text>
+                        <Text style={[styles.heroSub, { color: colors.textSecondary }]} numberOfLines={2}>
+                            across {saveInvoices} {saveInvoices === 1 ? 'invoice' : 'invoices'}
+                            {projected ? ' if they are paid in time' : ' · a quick follow-up keeps it safe'}
+                        </Text>
+                    </View>
+                </View>
+            )}
+
             {!gainOn && (
                 <LookAheadBar value={ahead} onChange={moveAhead} busy={aheadBusy} theme={theme} colors={colors} />
             )}
             {aheadUnsupported && !gainOn && (
                 <Text style={[styles.footer, { color: colors.warning, paddingTop: 0 }]}>
-                    This version of SmartOps cannot look ahead yet; the figures below are for today.
+                    This version of SmartOps cannot plan ahead yet; the figures below are for today.
                 </Text>
             )}
 
@@ -217,15 +248,15 @@ export default function IncentiveRiskScreen() {
                 <TouchableOpacity activeOpacity={0.85} onPress={() => setSoon(v => !v)}
                     style={[styles.soon, {
                         backgroundColor: soon ? colors.ink : colors.surface,
-                        borderColor: soon ? colors.ink : colors.danger,
+                        borderColor: soon ? colors.ink : actTone,
                     }]}>
-                    <Ionicons name="time-outline" size={20} color={soon ? '#F2B134' : colors.danger} />
+                    <Ionicons name="time-outline" size={20} color={soon ? '#F2B134' : actTone} />
                     <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={[styles.soonTitle, { color: soon ? '#FFF' : colors.text }]} numberOfLines={1}>
-                            {soonRows.length} {soonRows.length === 1 ? 'invoice reaches' : 'invoices reach'} Lost within {SOON_DAYS} days
+                            {soonRows.length} {soonRows.length === 1 ? 'invoice has' : 'invoices have'} {SOON_DAYS} days or less to save
                         </Text>
                         <Text style={[styles.soonSub, { color: soon ? 'rgba(255,255,255,0.7)' : colors.textSecondary }]} numberOfLines={1}>
-                            {money(soonRows.reduce((s, r) => s + r.incentive_at_risk, 0))} incentive · {soon ? 'tap to show all' : 'tap to show only these'}
+                            {money(soonRows.reduce((s, r) => s + r.incentive_at_risk, 0))} can be saved · {soon ? 'tap to show all' : 'tap to start with these'}
                         </Text>
                     </View>
                     <Ionicons name={soon ? 'close-circle' : 'chevron-forward'} size={18} color={soon ? 'rgba(255,255,255,0.7)' : colors.textSecondary} />
@@ -246,7 +277,7 @@ export default function IncentiveRiskScreen() {
             </View>
 
             <View style={styles.segment}>
-                {([{ key: 'All' as const, label: 'All', hex: '' }, ...RISK_LEVELS.slice().reverse(), GAIN_LEVEL]).map(l => {
+                {([{ key: 'All' as const, label: 'All', hex: '' }, ...RISK_LEVELS.slice().reverse().filter(l => l.key !== 'Lost'), GAIN_LEVEL, RISK_LEVELS[0]]).map(l => {
                     const on = l.key === level;
                     const tone = l.hex ? toneFor(theme, l.hex) : colors.text;
                     return (
@@ -280,9 +311,9 @@ export default function IncentiveRiskScreen() {
 
     const empty = (
         <View style={styles.empty}>
-            <Ionicons name="shield-checkmark-outline" size={44} color={colors.textSecondary} />
+            <Ionicons name={filtering ? 'search-outline' : 'checkmark-circle-outline'} size={44} color={filtering ? colors.textSecondary : earnTone} />
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                {filtering ? 'Nothing matches these filters.' : 'No invoice is within the incentive-risk window.'}
+                {filtering ? 'Nothing matches these filters.' : 'All clear: no invoice is near its incentive window.'}
             </Text>
             {filtering && (
                 <TouchableOpacity onPress={clear} style={[styles.clearBtn, { borderColor: colors.primary }]}>
@@ -294,7 +325,7 @@ export default function IncentiveRiskScreen() {
 
     const footer = data ? (
         <Text style={[styles.footer, { color: colors.textSecondary }]}>
-            Warning from 60 days of credit, Critical from 75, Lost from 90 · Gain = paid in time{seOnly ? ' · amounts are your sales-executive share' : ''} · {projected && data.projected_for ? `worked out for ${dmy(data.projected_for)}, nothing paid until then` : `as of ${dmy(data.as_of)}`} · from ERPNext
+            Heads-up from 60 days of credit, Act now from 75, Closed from 90 · Earned = paid in time{seOnly ? ' · amounts are your sales-executive share' : ''} · {projected && data.projected_for ? `worked out for ${dmy(data.projected_for)}, nothing paid until then` : `as of ${dmy(data.as_of)}`} · from ERPNext
             {zeroOut > 0 ? `\n${zeroOut} flagged lines worth ₹0 are left out.` : ''}
         </Text>
     ) : undefined;
@@ -309,23 +340,23 @@ export default function IncentiveRiskScreen() {
             <ScreenHeader
                 title="Incentive risk"
                 subtitle={projected && data?.projected_for
-                    ? `Worked out for ${dmy(data.projected_for)} (${aheadLabel(ahead)}) · nothing paid until then`
+                    ? `Planning for ${dmy(data.projected_for)} (${aheadLabel(ahead)} from now) · if nothing is paid by then`
                     : data
                     ? `Since ${dmy(data.from_date)} · ${data.scope === 'mine' ? 'your invoices' : data.scope === 'team' ? "your team's" : "everyone's"}`
-                    : 'Incentive slipping away on unpaid bills'}
+                    : 'Keep your incentive safe'}
                 align="left"
                 onBack={() => (router.canGoBack() ? router.back() : router.replace('/credit-control' as any))}
             >
                 {gainOn ? (
                     <BandStats items={[
                         { label: 'Paid in time', value: data ? String(gainInvoices) : '—' },
-                        { label: 'Incentive gained', value: data ? money(valueGained) : '—', color: toneFor('dark', GAIN_LEVEL.hex), flex: 1.6 },
+                        { label: 'Incentive earned', value: data ? money(valueGained) : '—', color: SOFT_MINT, flex: 1.6 },
                     ]} />
                 ) : (
                     <BandStats items={[
+                        { label: 'Can still save', value: data ? money(valueSaveable) : '—', color: SOFT_MINT, flex: 1.5 },
                         { label: 'Invoices', value: data ? String(invoiceCount(shown)) : '—' },
-                        { label: `Lost · ${lostInvoices}`, value: data ? money(valueLost) : '—', color: '#F07A55', flex: 1.3 },
-                        { label: 'Still saveable', value: data ? money(valueSaveable) : '—', color: colors.amber, flex: 1.3 },
+                        { label: `Closed · ${lostInvoices}`, value: data ? money(valueLost) : '—', color: SOFT_ROSE, flex: 1.2 },
                     ]} />
                 )}
             </ScreenHeader>
@@ -403,7 +434,7 @@ export default function IncentiveRiskScreen() {
                                         {lv.label} · {g.rows.length}
                                     </Text>
                                     <Text style={[styles.sectionSub, { color: colors.textSecondary }]} numberOfLines={1}>
-                                        {lv.rule} of credit{g.key === 'Lost' ? ' · already gone' : ''}
+                                        {lv.rule} of credit{g.key === 'Lost' ? ' · the window has closed' : g.key === 'Critical' ? ' · the best moment to act' : ' · time to follow up'}
                                     </Text>
                                 </View>
                                 <Text style={[styles.sectionTotal, { color: tone }]}>{money(g.total)}</Text>
@@ -452,7 +483,7 @@ function CustomerCard({ c, colors, theme, onPress }: {
                     {ORDER.filter(k => c.count[k] > 0).map(k => `${c.count[k]} ${levelOf(k).label}`).join(' · ')}
                 </Text>
                 <Text style={[styles.cardNext, { color: c.next ? tone : colors.textSecondary }]} numberOfLines={1}>
-                    {c.next ? `Next: ${daysLeftText(c.next.days_remaining)}` : 'All lost'}
+                    {c.next ? `Next: ${daysLeftText(c.next.days_remaining)}` : 'All closed'}
                 </Text>
                 <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
             </View>
@@ -506,6 +537,10 @@ const styles = StyleSheet.create({
     search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, height: 44 },
     searchInput: { flex: 1, fontSize: 14, fontWeight: '600', paddingVertical: 0 },
     soon: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: Radius.md, paddingVertical: 10, paddingHorizontal: 12 },
+    hero: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: Radius.lg, paddingVertical: 12, paddingHorizontal: 14 },
+    heroIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+    heroTitle: { fontSize: 15.5, fontWeight: '800' },
+    heroSub: { fontSize: 12, fontWeight: '600', marginTop: 2 },
     soonTitle: { fontSize: 13.5, fontWeight: '800' },
     soonSub: { fontSize: 11.5, fontWeight: '600', marginTop: 1 },
     views: { flexDirection: 'row', borderRadius: Radius.md, padding: 4, gap: 4 },
