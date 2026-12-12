@@ -24,6 +24,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ActivityIndicator,
+    BackHandler,
     FlatList,
     Modal,
     Pressable,
@@ -89,6 +90,8 @@ export default function IncentiveRiskScreen() {
     const [view, setView] = useState<View_>('invoices');
     const [lostOpen, setLostOpen] = useState(false);
     const [filtersOpen, setFiltersOpen] = useState(false);
+    // The first page is an overview of the stages; a stage (or a search) opens the list.
+    const [listOpen, setListOpen] = useState(false);
     // The look-ahead bar: 0 = today, 30 / 60 = the same rule worked out for then, nothing paid.
     const [ahead, setAhead] = useState<Ahead>(0);
     const [aheadBusy, setAheadBusy] = useState(false);
@@ -202,6 +205,24 @@ export default function IncentiveRiskScreen() {
     const levelName = level === 'All' ? '' : level === 'Gain' ? GAIN_LEVEL.label : levelOf(level).label;
     const filterNote = [levelName, person !== 'All' ? person : '', sort !== 'soonest' ? SORTS.find(x => x.key === sort)?.label : '']
         .filter(Boolean).join(' · ');
+
+    const inList = listOpen || !!query || soon || view === 'customers';
+    const home = view === 'invoices' && !inList;
+    const closeList = () => { setListOpen(false); setQuery(''); setSoon(false); setLevel('All'); };
+    const openStage = (k: RiskLevel | 'Gain') => { setLevel(k); setListOpen(true); };
+    const goBack = () => {
+        if (view === 'invoices' && inList) { closeList(); return; }
+        if (router.canGoBack()) router.back(); else router.replace('/home' as any);
+    };
+    useEffect(() => {
+        const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+            if (filtersOpen) { setFiltersOpen(false); return true; }
+            if (view === 'invoices' && inList) { closeList(); return true; }
+            return false;
+        });
+        return () => sub.remove();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [filtersOpen, view, inList]);
 
     const clear = () => { setQuery(''); setLevel('All'); setPerson('All'); setSoon(false); };
     const openCustomer = (name: string) =>
@@ -329,7 +350,7 @@ export default function IncentiveRiskScreen() {
                     ? `Since ${dmy(data.from_date)} · ${data.scope === 'mine' ? 'your invoices' : data.scope === 'team' ? "your team's" : "everyone's"}`
                     : 'Keep your incentive safe'}
                 align="left"
-                onBack={() => (router.canGoBack() ? router.back() : router.replace('/credit-control' as any))}
+                onBack={goBack}
             >
                 {gainOn ? (
                     <BandStats items={[
@@ -355,6 +376,36 @@ export default function IncentiveRiskScreen() {
                 </View>
             ) : loading && !data ? (
                 <ActivityIndicator style={{ marginTop: 40 }} size="large" color={colors.primary} />
+            ) : home ? (
+                <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" refreshControl={refresh}>
+                    {header}
+                    <Text style={[styles.filterHead, { color: colors.textSecondary }]}>Where your invoices stand</Text>
+                    {[RISK_LEVELS[2], RISK_LEVELS[1], GAIN_LEVEL, RISK_LEVELS[0]].map(l => {
+                        const tone = toneFor(theme, l.hex);
+                        const isGain = l.key === 'Gain';
+                        const rows = isGain ? [] : base.filter(x => x.risk_level === l.key);
+                        const count = isGain ? (query || person !== 'All' ? null : (data?.gained_invoices ?? 0)) : invoiceCount(rows);
+                        const amount = isGain ? (data?.value_gained ?? 0) : rows.reduce((t, x) => t + x.incentive_at_risk, 0);
+                        const note = isGain ? 'paid in time' : l.key === 'Lost' ? 'the window has closed'
+                            : l.key === 'Critical' ? 'the best moment to act' : 'time to follow up';
+                        return (
+                            <TouchableOpacity key={l.key} activeOpacity={0.85} onPress={() => openStage(l.key)} accessibilityRole="button"
+                                style={[styles.stage, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                                <View style={[styles.stageBar, { backgroundColor: tone }]} />
+                                <View style={{ flex: 1, minWidth: 0 }}>
+                                    <Text style={[styles.stageName, { color: colors.text }]} numberOfLines={1}>{l.label}</Text>
+                                    <Text style={[styles.stageSub, { color: colors.textSecondary }]} numberOfLines={1}>{l.rule}{isGain ? '' : ' of credit'} · {note}</Text>
+                                </View>
+                                <View style={{ alignItems: 'flex-end' }}>
+                                    <Text style={[styles.stageAmount, { color: tone }]} numberOfLines={1}>{data ? money(amount) : '—'}</Text>
+                                    <Text style={[styles.stageSub, { color: colors.textSecondary }]}>{count === null ? 'invoices' : `${count} ${count === 1 ? 'invoice' : 'invoices'}`}</Text>
+                                </View>
+                                <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+                            </TouchableOpacity>
+                        );
+                    })}
+                    {footer}
+                </ScrollView>
             ) : gainOn ? (
                 <FlatList
                     data={gains}
@@ -479,7 +530,7 @@ export default function IncentiveRiskScreen() {
                                     <Text style={{ color: colors.textSecondary, fontWeight: '800', fontSize: 13 }}>Reset</Text>
                                 </TouchableOpacity>
                             )}
-                            <TouchableOpacity onPress={() => setFiltersOpen(false)} activeOpacity={0.85}
+                            <TouchableOpacity onPress={() => { if (level !== 'All' || person !== 'All') setListOpen(true); setFiltersOpen(false); }} activeOpacity={0.85}
                                 style={[styles.doneBtn, { backgroundColor: colors.primary }]}>
                                 <Text style={styles.doneText}>Show results</Text>
                             </TouchableOpacity>
@@ -544,6 +595,11 @@ const styles = StyleSheet.create({
     search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, height: 44 },
     searchInput: { flex: 1, fontSize: 14, fontWeight: '600', paddingVertical: 0 },
     soon: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: Radius.md, paddingVertical: 10, paddingHorizontal: 12 },
+    stage: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: Radius.lg, paddingVertical: 14, paddingRight: 14, paddingLeft: 0, marginBottom: 10, overflow: 'hidden' },
+    stageBar: { width: 5, alignSelf: 'stretch', borderTopRightRadius: 3, borderBottomRightRadius: 3 },
+    stageName: { fontSize: 15, fontWeight: '800' },
+    stageSub: { fontSize: 11.5, fontWeight: '600', marginTop: 2 },
+    stageAmount: { fontSize: 17, fontWeight: '800' },
     hero: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: Radius.lg, paddingVertical: 12, paddingHorizontal: 14 },
     heroIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
     heroTitle: { fontSize: 15.5, fontWeight: '800' },
