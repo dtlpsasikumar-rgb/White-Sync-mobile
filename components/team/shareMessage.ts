@@ -96,9 +96,24 @@ export async function shareMessages(list: Shareable[]): Promise<void> {
         const native = nativeShare();
         if (native) {
             const mimes = new Set(files.map(f => f.mime.split('/')[0]));
+            // One file goes as `url` (a plain single share: WhatsApp and others show the words as
+            // its caption). A list always becomes a multi-file share, and apps drop the words from
+            // those, even for a list of one.
+            const single = files.length === 1;
+            if (!single && hasWords) {
+                // Several files: the words will not ride along, so copy them to paste as the caption.
+                await Clipboard.setStringAsync(text);
+                const go = await new Promise<boolean>(resolve => {
+                    Alert.alert('Text copied', 'The words of the chosen messages are copied: paste them as the caption in the app you pick.', [
+                        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+                        { text: 'Choose app', onPress: () => resolve(true) },
+                    ], { onDismiss: () => resolve(false) });
+                });
+                if (!go) return;
+            }
             try {
                 await native.open({
-                    urls: files.map(f => f.uri),
+                    ...(single ? { url: files[0].uri } : { urls: files.map(f => f.uri) }),
                     type: mimes.size === 1 && mimes.has('image') ? 'image/*' : '*/*',
                     message: hasWords ? text : undefined,
                     failOnCancel: false,
