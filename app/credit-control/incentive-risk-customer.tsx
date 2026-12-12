@@ -98,7 +98,7 @@ export default function IncentiveRiskCustomerScreen() {
                     { label: 'Can still save', value: data ? money(s.atRisk - s.atRiskBy.Lost) : '—', color: '#8FD3B6', flex: 1.4 },
                     { label: 'Earned', value: data ? money(valueGained) : '—', color: '#8FD3B6', flex: 1.2 },
                     { label: 'Invoices', value: data ? String(mine.length) : '—' },
-                    { label: 'Closed', value: data ? money(s.atRiskBy.Lost) : '—', color: '#D9AEB5', flex: 1.2 },
+                    { label: 'Missed', value: data ? money(s.atRiskBy.Lost) : '—', color: '#D9AEB5', flex: 1.2 },
                 ]} />
             </ScreenHeader>
 
@@ -246,7 +246,7 @@ export default function IncentiveRiskCustomerScreen() {
                     {shown.map(r => <RiskRow key={r.id} r={r} colors={colors} theme={theme} title="invoice" seOnly={seOnly} />)}
 
                     <Text style={[styles.footer, { color: colors.textSecondary }]}>
-                        Heads-up from 60 days of credit, Act now from 75, Closed from {CUT_OFF}{seOnly ? ' · amounts are your sales-executive share' : ''} · from ERPNext
+                        Heads-up from 60 days of credit, Act now from 75, Missed from {CUT_OFF}{seOnly ? ' · amounts are your sales-executive share' : ''} · from ERPNext
                     </Text>
                 </ScrollView>
             )}
