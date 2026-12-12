@@ -12,6 +12,7 @@ import { Colors, Radius } from '@/constants/theme';
 import { age, Attachment, Job, KIND_ICONS, Reply, SMARTOPS_ICON } from '@/services/teamApi';
 import { Avatar } from './Avatar';
 import { displayName, docTint, kindTint, personColor, SMARTOPS_GREEN, timeOnly } from './chatUi';
+import { itemsOf } from './lrItems';
 import { readLine, TeamImage } from './TeamImage';
 import { VoiceNote } from './VoiceNote';
 
@@ -168,10 +169,11 @@ export function JobBubble({ job, mine, showAuthor, meId, theme, colors, onPress,
                             {readLine(job.attachment)}{job.attachment.read_failed ? ' — open the job to try again' : ''}
                         </Text>
                     )}
+                    <ItemsList a={job.attachment} colors={colors} />
                 </View>
             )}
             {!!job.voice && <VoiceNote voice={job.voice} colors={colors} tint={colors.primary} />}
-            {!!job.body && (
+            {!!job.body && !repeatsItems(job.body, job.attachment) && (
                 <Text style={[styles.body, { color: colors.text, opacity: job.status === 'cancelled' ? 0.55 : 1 }]}>{job.body}</Text>
             )}
             <JobTag job={job} colors={colors} meId={meId} />
@@ -222,8 +224,11 @@ export function ReplyBubble({ reply, mine, showAuthor, theme, colors, onRetryRea
             {!!reply.attachment && <TeamImage a={reply.attachment} colors={colors} width={width} />}
             {!!reply.attachment && <FiledAs a={reply.attachment} colors={colors} />}
             {!!reply.attachment && <ReadState a={reply.attachment} colors={colors} onRetry={onRetryRead} retrying={retrying} />}
+            {!!reply.attachment && <ItemsList a={reply.attachment} colors={colors} />}
             {!!reply.voice && <VoiceNote voice={reply.voice} colors={colors} tint={colors.primary} />}
-            {!!reply.body && <Text style={[styles.body, { color: colors.text }]}>{reply.body}</Text>}
+            {!!reply.body && !repeatsItems(reply.body, reply.attachment) && (
+                <Text style={[styles.body, { color: colors.text }]}>{reply.body}</Text>
+            )}
             <View style={styles.footer}>
                 {reply.closed_job
                     ? <Text style={[styles.closed, { color: colors.success }]}>✓ closed the job</Text>
@@ -252,6 +257,36 @@ function FiledAs({ a, colors }: { a: Attachment; colors: ThemeColors }) {
         <View style={[styles.filed, { backgroundColor: `${tint}1F` }]}>
             <Ionicons name="pricetag" size={12} color={tint} />
             <Text style={[styles.filedText, { color: tint }]} numberOfLines={2}>{line}</Text>
+        </View>
+    );
+}
+
+/** True when a message's words are only the LR's items typed out, which the list shows better. */
+function repeatsItems(body: string, a?: Attachment | null): boolean {
+    const raw = a?.doc_details?.items;
+    if (!raw) return false;
+    const flat = (t: string) => t.replace(/\s+/g, ' ').trim();
+    return flat(body) === flat(raw);
+}
+
+/** An LR's items and quantities, one item per row under its invoice. */
+function ItemsList({ a, colors }: { a: Attachment; colors: ThemeColors }) {
+    const groups = itemsOf(a);
+    if (!groups.length) return null;
+    return (
+        <View style={[styles.items, { backgroundColor: colors.surfaceSecondary }]}>
+            <Text style={[styles.itemsTitle, { color: colors.textSecondary }]}>ITEMS AND QTY</Text>
+            {groups.map((g, gi) => (
+                <View key={gi} style={styles.itemsGroup}>
+                    {!!g.invoice && <Text style={[styles.itemsInvoice, { color: colors.primary }]}>Invoice {g.invoice}</Text>}
+                    {g.items.map((it, i) => (
+                        <View key={i} style={styles.itemRow}>
+                            <Text style={[styles.itemName, { color: colors.text }]}>{it.name}</Text>
+                            {!!it.qty && <Text style={[styles.itemQty, { color: colors.text }]}>× {it.qty}</Text>}
+                        </View>
+                    ))}
+                </View>
+            ))}
         </View>
     );
 }
@@ -316,6 +351,13 @@ const styles = StyleSheet.create({
     filed: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, maxWidth: '100%' },
     filedText: { fontSize: 12, fontWeight: '800', flexShrink: 1 },
     facts: { fontSize: 12, fontWeight: '600', paddingHorizontal: 2 },
+    items: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, gap: 6 },
+    itemsTitle: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
+    itemsGroup: { gap: 4 },
+    itemsInvoice: { fontSize: 12, fontWeight: '800' },
+    itemRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+    itemName: { flex: 1, fontSize: 13, lineHeight: 18 },
+    itemQty: { fontSize: 13, fontWeight: '800', lineHeight: 18 },
     tagRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
     tag: {
         flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: Radius.pill, borderWidth: 1,
