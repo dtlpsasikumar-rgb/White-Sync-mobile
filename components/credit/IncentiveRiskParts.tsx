@@ -42,10 +42,14 @@ const zero = (): Record<RiskLevel, number> => ({ Warning: 0, Critical: 0, Lost: 
 export function summarise(customer: string, rows: IncentiveRiskRow[]): CustomerSummary {
     const count = zero();
     const atRiskBy = zero();
+    const seen: Record<RiskLevel, Set<string>> = { Warning: new Set(), Critical: new Set(), Lost: new Set() };
     for (const r of rows) {
-        count[r.risk_level] += 1;
+        seen[r.risk_level].add(r.invoice);
         atRiskBy[r.risk_level] += r.incentive_at_risk;
     }
+    count.Warning = seen.Warning.size;
+    count.Critical = seen.Critical.size;
+    count.Lost = seen.Lost.size;
     const next = rows.filter(r => r.risk_level !== 'Lost').sort((a, b) => a.days_remaining - b.days_remaining)[0] ?? null;
     return {
         customer, rows, count, atRiskBy, next,
@@ -65,7 +69,7 @@ export const invoiceCount = (rows: { invoice: string; customer: string }[]) =>
     new Set(rows.map(r => `${r.invoice}|${r.customer}`)).size;
 
 export const daysLeftText = (days: number) => (days >= 0
-    ? (days === 0 ? 'Last day to save it' : `${days} ${days === 1 ? 'day' : 'days'} to save it`)
+    ? (days === 0 ? 'Last day to earn' : `${days} ${days === 1 ? 'day' : 'days'} left to earn`)
     : `Missed ${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'} ago`);
 
 // ─────────────────────────── level bar ───────────────────────────
@@ -110,7 +114,7 @@ export function RiskRow({ r, colors, theme, onCustomer, title = 'customer', seOn
                         <>
                             <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>{r.customer}</Text>
                             <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-                                {r.invoice} · {r.salesperson}
+                                {[r.invoice, r.product, r.salesperson].filter(Boolean).join(' · ')}
                             </Text>
                         </>
                     ) : (
@@ -124,18 +128,21 @@ export function RiskRow({ r, colors, theme, onCustomer, title = 'customer', seOn
                 </View>
                 <View style={styles.amount}>
                     <Text style={[styles.amountValue, { color: tone }]} numberOfLines={1}>{money(r.incentive_at_risk)}</Text>
-                    <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>{seOnly ? 'your share' : r.risk_level === 'Lost' ? 'incentive' : 'can still save'}</Text>
+                    <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>{seOnly ? 'your share' : r.risk_level === 'Lost' ? 'incentive' : 'can still earn'}</Text>
                 </View>
             </View>
 
             {/* How far along the 90-day window, with the 60 and 75-day marks. */}
-            <View style={[styles.track, { backgroundColor: colors.border }]}>
+            <View style={[styles.track, { backgroundColor: colors.surfaceSecondary }]}>
                 <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: tone }]} />
                 <View style={[styles.tick, { left: `${(60 / CUT_OFF) * 100}%`, backgroundColor: colors.surface }]} />
                 <View style={[styles.tick, { left: `${(75 / CUT_OFF) * 100}%`, backgroundColor: colors.surface }]} />
             </View>
             <View style={styles.progressRow}>
-                <Text style={[styles.left, { color: r.days_remaining < 0 ? colors.textSecondary : tone }]}>{daysLeftText(r.days_remaining)}</Text>
+                <View style={[styles.daysPill, { backgroundColor: r.days_remaining < 0 ? colors.surfaceSecondary : `${tone}18` }]}>
+                    <Text style={[styles.left, { color: r.days_remaining < 0 ? colors.textSecondary : tone }]}>{daysLeftText(r.days_remaining)}</Text>
+                </View>
+                <View style={{ flex: 1 }} />
                 <Text style={[styles.meta, { color: colors.textSecondary, marginTop: 0 }]}>{r.effective_days} of {CUT_OFF} days</Text>
                 <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} />
             </View>
@@ -275,11 +282,12 @@ const styles = StyleSheet.create({
     amount: { alignItems: 'flex-end', maxWidth: '42%' },
     amountValue: { fontSize: 17, fontWeight: '800' },
     amountLabel: { fontSize: 10.5, fontWeight: '700' },
-    track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+    track: { height: 5, borderRadius: 3, overflow: 'hidden' },
     fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 3 },
     tick: { position: 'absolute', top: 0, bottom: 0, width: 2 },
-    progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    left: { flex: 1, fontSize: 12.5, fontWeight: '800' },
+    progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    daysPill: { borderRadius: Radius.pill, paddingVertical: 3, paddingHorizontal: 9 },
+    left: { fontSize: 11.5, fontWeight: '800' },
     more: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, gap: 8 },
     fact: { flexDirection: 'row', gap: 10 },
     factLabel: { width: 128, fontSize: 12, fontWeight: '600' },
