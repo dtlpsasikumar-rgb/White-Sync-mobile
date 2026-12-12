@@ -291,6 +291,9 @@ export default function IncentiveRiskScreen() {
 
     const actTone = toneFor(theme, levelOf('Critical').hex);
     const earnTone = toneFor(theme, GAIN_LEVEL.hex);
+    // Nothing left to save but some value already missed: show it as a minus instead of "nothing at risk".
+    const allMissed = baseValueSaveable <= 0 && baseValueLost > 0;
+    const summaryTone = allMissed ? toneFor(theme, levelOf('Lost').hex) : earnTone;
 
     const levelName = level === 'All' ? '' : level === 'Gain' ? GAIN_LEVEL.label : levelOf(level).label;
 
@@ -794,22 +797,29 @@ export default function IncentiveRiskScreen() {
                     {/* Compact saveable mix card */}
                     <View style={[styles.summaryCard, Shadow.card(theme), { backgroundColor: colors.surface, borderColor: colors.border }]}>
                         <View style={styles.summaryTop}>
-                            <View style={[styles.summaryIcon, { backgroundColor: `${earnTone}22` }]}>
-                                <Ionicons name={baseValueSaveable > 0 ? 'sparkles' : 'shield-checkmark'} size={18} color={earnTone} />
+                            <View style={[styles.summaryIcon, { backgroundColor: `${summaryTone}22` }]}>
+                                <Ionicons name={baseValueSaveable > 0 ? 'sparkles' : allMissed ? 'alert-circle' : 'shield-checkmark'} size={18} color={summaryTone} />
                             </View>
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <Text style={[styles.summaryTitle, { color: colors.text }]} numberOfLines={2}>
                                     {baseValueSaveable > 0
                                         ? (projected ? 'Still within reach to earn: ' : 'You can still earn ')
-                                        : 'Nothing at risk right now'}
+                                        : allMissed
+                                            ? (projected ? 'Would be missed: ' : 'Missed so far: ')
+                                            : 'Nothing at risk right now'}
                                     {baseValueSaveable > 0 && (
                                         <Text style={{ color: earnTone }}>{money(baseValueSaveable)}</Text>
+                                    )}
+                                    {allMissed && (
+                                        <Text style={{ color: summaryTone }}>{`−${money(baseValueLost)}`}</Text>
                                     )}
                                 </Text>
                                 <Text style={[styles.summarySub, { color: colors.textSecondary }]} numberOfLines={1}>
                                     {baseValueSaveable > 0
                                         ? `across ${baseSaveInvoices} ${baseSaveInvoices === 1 ? 'invoice' : 'invoices'}${projected ? ' if paid in time' : ' · a gentle reminder keeps it safe'}`
-                                        : 'All open invoices are within safe credit days'}
+                                        : allMissed
+                                            ? `across ${baseLostInvoices} ${baseLostInvoices === 1 ? 'invoice' : 'invoices'}${projected ? ' if nothing is paid by then' : ' · past the 90-day cut-off'}`
+                                            : 'All open invoices are within safe credit days'}
                                 </Text>
                             </View>
                         </View>
