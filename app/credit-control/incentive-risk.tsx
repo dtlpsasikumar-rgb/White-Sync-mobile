@@ -56,6 +56,7 @@ const SOON_DAYS = 7;
 /** Soft tones for the figures on the dark header band. */
 const SOFT_MINT = '#8FD3B6';
 const SOFT_ROSE = '#D9AEB5';
+const OUTSTANDING_RED = '#FF6B6B';
 
 type Sort = 'soonest' | 'biggest';
 const SORTS: { key: Sort; label: string }[] = [
@@ -266,6 +267,8 @@ export default function IncentiveRiskScreen() {
     const baseSaveableRows = base.filter(r => r.risk_level !== 'Lost');
     const baseSaveInvoices = invoiceCount(baseSaveableRows);
     const baseValueSaveable = baseSaveableRows.reduce((s, r) => s + r.incentive_at_risk, 0);
+    // Unpaid invoice value behind the flagged invoices (not the incentive): what customers still owe on them.
+    const baseOutstanding = base.reduce((s, r) => s + r.sales, 0);
 
     const baseLevelCounts: Record<RiskLevel, number> = {
         Critical: countLevel('Critical'),
@@ -574,7 +577,7 @@ export default function IncentiveRiskScreen() {
                 >
                     <BandStats items={[
                         { label: 'Can still earn', value: data ? money(baseValueSaveable) : '—', color: SOFT_MINT, flex: 1.45, onPress: () => openStage('All') },
-                        { label: 'Earned', value: data ? money(valueGained) : '—', color: SOFT_MINT, flex: 1.2, onPress: () => openStage('Gain') },
+                        { label: 'Outstanding', value: data ? money(baseOutstanding) : '—', color: OUTSTANDING_RED, flex: 1.2, onPress: () => openStage('All') },
                         { label: `Missed · ${baseLostInvoices}`, value: data ? money(baseValueLost) : '—', color: SOFT_ROSE, flex: 1.2, onPress: () => openStage('Lost') },
                     ]} />
                 </ScreenHeader>
