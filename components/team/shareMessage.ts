@@ -15,6 +15,7 @@ import { Alert, NativeModules, Share, TurboModuleRegistry } from 'react-native';
 import { Attachment, Person, team } from '@/services/teamApi';
 import { filedLine } from './Bubbles';
 import { displayName } from './chatUi';
+import { itemsText } from './lrItems';
 
 export interface Shareable {
     id?: string;
@@ -34,13 +35,9 @@ export function messageText(m: Shareable): string {
     return [`${who}:`, m.body, filed, itemsLines(m.attachment)].filter(Boolean).join('\n').trim();
 }
 
-/** What an LR carried: one line per invoice, "1830/2026-27: BELT × 1, BELT B × 2", as SmartOps
- * read it from the invoice when the LR was filed. Empty for a file filed without items (older
- * filings) and for every other document type. */
-export function itemsLines(a?: Attachment | null): string | null {
-    const items = a?.doc_details?.items?.trim();
-    return items ? `Items and qty:\n${items}` : null;
-}
+/** What an LR carried, one item per line under its invoice (see lrItems.ts). Empty for a file
+ * filed without items (older filings) and for every other document type. */
+export const itemsLines = itemsText;
 
 /** A file fetched with this person's sign-in into the phone's cache. */
 async function fetchFile(a: Attachment): Promise<{ uri: string; name: string; mime: string } | null> {
