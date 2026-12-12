@@ -30,14 +30,14 @@ export function parseItems(raw?: string | null): LrInvoiceItems[] {
 
 export const itemsOf = (a?: Attachment | null): LrInvoiceItems[] => parseItems(a?.doc_details?.items);
 
-/** The same lines as plain text, one item per line:
- *  "Items and qty:\n1858/2026-27\n• FLAT BELT - S-250HR 2180(L) X 20(W) — qty 2". */
+/** The same list as plain words, laid out like the chat bubble:
+ *  "ITEMS AND QTY\nInvoice 1858/2026-27\nFLAT BELT - S-250HR 2180(L) X 20(W)  × 2". */
 export function itemsText(a?: Attachment | null): string | null {
     const groups = itemsOf(a);
     if (!groups.length) return null;
     const lines = groups.flatMap(g => [
-        ...(g.invoice ? [g.invoice] : []),
-        ...g.items.map(i => `• ${i.name}${i.qty ? ` — qty ${i.qty}` : ''}`),
+        ...(g.invoice ? [`Invoice ${g.invoice}`] : []),
+        ...g.items.map(i => (i.qty ? `${i.name}  × ${i.qty}` : i.name)),
     ]);
-    return `Items and qty:\n${lines.join('\n')}`;
+    return `ITEMS AND QTY\n${lines.join('\n')}`;
 }
