@@ -185,7 +185,13 @@ async function smartopsFetch(path: string, init?: RequestInit): Promise<Response
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-        return await fetch(smartopsUrl(path), { ...init, headers, signal: controller.signal });
+        const res = await fetch(smartopsUrl(path), { ...init, headers, signal: controller.signal });
+        if (res.status !== 401) return res;
+        // The kept SmartOps session has run out: sign in again and ask once more. A 401 is
+        // refused before anything is done, so sending a message again cannot send it twice.
+        const again = await authHeaders(true);
+        if (!again.Authorization) return res;
+        return await fetch(smartopsUrl(path), { ...init, headers: { ...headers, ...again }, signal: controller.signal });
     } catch (cause) {
         throw new SmartOpsUnreachableError(cause);
     } finally {

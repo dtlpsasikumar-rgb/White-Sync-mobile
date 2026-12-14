@@ -373,8 +373,9 @@ onSessionEnd(() => {
     signInRefusal = null;
 });
 
-export async function authHeaders(): Promise<Record<string, string>> {
-    const t = await token();
+/** `fresh`: sign in again rather than use the kept token (after a 401). */
+export async function authHeaders(fresh = false): Promise<Record<string, string>> {
+    const t = await token(fresh);
     return t ? { 'X-Client': 'mobile', Authorization: `Bearer ${t}` } : { 'X-Client': 'mobile' };
 }
 
