@@ -9,6 +9,9 @@ import { apiGet, apiPost } from '@/utils/api';
 
 export type RequestType = 'quotation' | 'proforma';
 
+/** The values of the ERP Quotation's "BO Executive" dropdown (a Select field). ERP refuses any other value. */
+export const BO_EXECUTIVES = ['Gayathri', 'Sandhiya', 'Narayanan'];
+
 export const REQUEST_BRANDS = ['HABASIT', 'PRECITEX', 'INSPIRON', 'SUPREME', 'STERLING', 'WHITENCO', 'RMP'];
 
 /** ERP naming series per brand, as the ERP Quotation form offers them. */
@@ -87,6 +90,8 @@ export async function createRequestDraft(p: {
     approverEmail?: string;
     /** Saved as the ERP Quotation's Special Instructions. */
     specialInstructions?: string;
+    /** The Quotation's "BO Executive" dropdown; left out when none is chosen. */
+    boExecutive?: string;
 }): Promise<string> {
     const today = new Date();
     const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
@@ -112,6 +117,7 @@ export async function createRequestDraft(p: {
         // A draft with no items needs zero totals, or ERP's payment schedule cannot be worked out.
         ...(p.lines.length === 0 ? { total: 0, net_total: 0, grand_total: 0, base_total: 0, base_net_total: 0, base_grand_total: 0, rounded_total: 0, base_rounded_total: 0, total_taxes_and_charges: 0, base_total_taxes_and_charges: 0 } : {}),
         ...(p.specialInstructions ? { custom_special_instructions: p.specialInstructions } : {}),
+        ...(p.boExecutive ? { bo_executive: p.boExecutive } : {}),
         // Two custom fields on the ERP Quotation. Sent only when filled, so a request with neither
         // behaves as before (and works even where the fields are not there yet).
         ...(!p.customerId && p.newCustomer ? { custom_new_customer: p.newCustomer } : {}),
@@ -141,13 +147,13 @@ export const HOS_EMAIL = 'hos@whitenco.net';
  */
 export async function emailQuotationToSales(p: {
     name: string;
-    /** Running number of this phone's requests, shown in the subject. */
+    /** Running number of this phone's requests (no longer in the subject, which follows ERP's template). */
     requestNo: number;
     senderEmail: string;
     senderName: string;
     typeLabel: string;
     brand: string;
-    /** "From White & Co" or "Direct Supplier", shown in the subject. */
+    /** "From White & Co" or "Direct Supplier", shown in the first sentence. */
     sourceLabel: string;
     customerLabel: string;
     /** The customer is not in ERP yet: `customerLabel` is the typed name. */
@@ -155,6 +161,7 @@ export async function emailQuotationToSales(p: {
     lines: { item: RequestItem; qty: number }[];
     specialInstructions?: string;
     notes?: string;
+    boExecutive?: string;
 }): Promise<void> {
     const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const now = new Date();
@@ -163,9 +170,12 @@ export async function emailQuotationToSales(p: {
     const itemRows = p.lines
         .map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.item.item_name)}</td><td style="text-align:right">${l.qty}</td></tr>`)
         .join('');
+    const who = p.senderName || p.senderEmail;
+    // Worded as ERP's own request template: the BO Executive is greeted by name, the brand and the
+    // source ("From White & Co" / "Direct Supplier") are in the sentence, the BO line is not repeated.
     const content =
-        `<p>Dear Sir/Madam,</p>` +
-        `<p>Please send a ${p.typeLabel === 'Proforma' ? 'proforma' : 'quotation'}${p.lines.length ? ' for the following item(s)' : ''}.</p>` +
+        `<p>Dear ${p.boExecutive ? esc(p.boExecutive) : 'Sir/Madam'},</p>` +
+        `<p>Please send ${esc(brandLabel(p.brand))} ${p.typeLabel === 'Proforma' ? 'Proforma' : 'Quotation'} (${esc(p.sourceLabel)})${p.lines.length ? ' for the following item(s)' : ''}.</p>` +
         (p.lines.length
             ? `<table border="1" cellpadding="4" style="border-collapse:collapse"><tr><th>S.No</th><th>Item</th><th>Qty</th></tr>${itemRows}</table>`
             : '') +
@@ -176,7 +186,7 @@ export async function emailQuotationToSales(p: {
         (p.notes
             ? `<p><b>Notes:</b><br>${esc(p.notes).replace(/\n/g, '<br>')}</p>`
             : '') +
-        `<p>Regards,<br>${esc(p.senderName || p.senderEmail)}</p>`;
+        `<p>Regards,<br>${esc(who)}</p>`;
 
     const body = {
         doctype: 'Quotation',
@@ -184,7 +194,7 @@ export async function emailQuotationToSales(p: {
         recipients: HOS_EMAIL,
         sender: p.senderEmail,
         sender_full_name: p.senderName || p.senderEmail,
-        subject: `${brandLabel(p.brand)} ${p.typeLabel} Request ${p.requestNo} (${p.sourceLabel}) on ${date} from ${p.senderName || p.senderEmail}`,
+        subject: `${brandLabel(p.brand)} ${p.typeLabel} Request on ${date} from ${who}`,
         content,
         communication_medium: 'Email',
         send_email: 1,
