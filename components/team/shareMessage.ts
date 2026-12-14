@@ -15,6 +15,7 @@ import { Alert, NativeModules, Share, TurboModuleRegistry } from 'react-native';
 import { Attachment, Person, team } from '@/services/teamApi';
 import { filedLine } from './Bubbles';
 import { displayName } from './chatUi';
+import { itemsText } from './lrItems';
 
 export interface Shareable {
     id?: string;
@@ -27,18 +28,16 @@ export interface Shareable {
 /** The most files one share carries: more than this is a mistake, and slow. */
 const MAX_FILES = 10;
 
-/** An LR's item lines as the chat bubble shows them: one line per invoice, as filed. */
-function itemLines(a: Attachment | null | undefined): string[] {
-    return String(a?.doc_details?.items || '').split('\n').filter(Boolean);
-}
-
 /** The message as plain words: who, what they said, how its file was filed, and an LR's items. */
 export function messageText(m: Shareable): string {
     const filed = m.attachment ? filedLine(m.attachment) : null;
-    const items = itemLines(m.attachment);
     const who = m.author ? displayName(m.author.name) : 'SmartOps';
-    return [`${who}:`, m.body, filed, ...items].filter(Boolean).join('\n').trim();
+    return [`${who}:`, m.body, filed, itemsLines(m.attachment)].filter(Boolean).join('\n').trim();
 }
+
+/** What an LR carried, one item per line under its invoice (see lrItems.ts). Empty for a file
+ * filed without items (older filings) and for every other document type. */
+export const itemsLines = itemsText;
 
 /** A file fetched with this person's sign-in into the phone's cache. */
 async function fetchFile(a: Attachment): Promise<{ uri: string; name: string; mime: string } | null> {
@@ -83,7 +82,7 @@ export async function shareMessages(list: Shareable[]): Promise<void> {
             return;
         }
         // Only the filed line and who said it, with no words of its own: nothing to paste.
-        const hasWords = ms.some(m => m.body.trim() || (m.attachment && (filedLine(m.attachment) || itemLines(m.attachment).length)));
+        const hasWords = ms.some(m => m.body.trim() || (m.attachment && (filedLine(m.attachment) || itemsLines(m.attachment))));
 
         const files = (await Promise.all(attachments.map(fetchFile))).filter((f): f is NonNullable<typeof f> => !!f);
         if (!files.length) {
@@ -97,9 +96,24 @@ export async function shareMessages(list: Shareable[]): Promise<void> {
         const native = nativeShare();
         if (native) {
             const mimes = new Set(files.map(f => f.mime.split('/')[0]));
+            // One file goes as `url` (a plain single share: WhatsApp and others show the words as
+            // its caption). A list always becomes a multi-file share, and apps drop the words from
+            // those, even for a list of one.
+            const single = files.length === 1;
+            if (!single && hasWords) {
+                // Several files: the words will not ride along, so copy them to paste as the caption.
+                await Clipboard.setStringAsync(text);
+                const go = await new Promise<boolean>(resolve => {
+                    Alert.alert('Text copied', 'The words of the chosen messages are copied: paste them as the caption in the app you pick.', [
+                        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+                        { text: 'Choose app', onPress: () => resolve(true) },
+                    ], { onDismiss: () => resolve(false) });
+                });
+                if (!go) return;
+            }
             try {
                 await native.open({
-                    urls: files.map(f => f.uri),
+                    ...(single ? { url: files[0].uri } : { urls: files.map(f => f.uri) }),
                     type: mimes.size === 1 && mimes.has('image') ? 'image/*' : '*/*',
                     message: hasWords ? text : undefined,
                     failOnCancel: false,

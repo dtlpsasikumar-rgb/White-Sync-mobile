@@ -5,7 +5,7 @@
  * SectionCard in the page body.
  */
 import React from 'react';
-import { StyleProp, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Radius, Shadow } from '@/constants/theme';
@@ -21,29 +21,41 @@ const FONT_CAP = 1.25;
 /** Phones narrower than this get tighter tiles and step labels. */
 const COMPACT_WIDTH = 360;
 
-export type BandStat = { label: string; value: string; note?: string; color?: string; flex?: number };
+export type BandStat = { label: string; value: string; note?: string; color?: string; flex?: number; onPress?: () => void };
 
-/** Up to three figures in raised tiles on the header band. */
+/** Up to four figures in raised tiles on the header band; tiles with onPress act as quick selectors. */
 export function BandStats({ items }: { items: BandStat[] }) {
     const { width } = useWindowDimensions();
     const compact = width < COMPACT_WIDTH;
     return (
         <View style={[styles.stats, compact && { gap: 8 }]}>
-            {items.map(it => (
-                <View key={it.label} style={[styles.stat, compact && styles.statCompact, { flex: it.flex ?? 1 }]}>
-                    <Text style={styles.statLabel} numberOfLines={1} maxFontSizeMultiplier={FONT_CAP}>{it.label}</Text>
-                    <Text
-                        style={[styles.statValue, compact && { fontSize: 19 }, { color: it.color ?? '#FFF' }]}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.6}
-                        maxFontSizeMultiplier={FONT_CAP}
-                    >
-                        {it.value}
-                    </Text>
-                    {it.note ? <Text style={styles.statNote} numberOfLines={1} maxFontSizeMultiplier={FONT_CAP}>{it.note}</Text> : null}
-                </View>
-            ))}
+            {items.map(it => {
+                const body = (
+                    <>
+                        <Text style={styles.statLabel} numberOfLines={1} maxFontSizeMultiplier={FONT_CAP}>{it.label}</Text>
+                        <Text
+                            style={[styles.statValue, compact && { fontSize: 18 }, { color: it.color ?? '#FFF' }]}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.6}
+                            maxFontSizeMultiplier={FONT_CAP}
+                        >
+                            {it.value}
+                        </Text>
+                        {it.note ? <Text style={styles.statNote} numberOfLines={1} maxFontSizeMultiplier={FONT_CAP}>{it.note}</Text> : null}
+                    </>
+                );
+                const tileStyle = [styles.stat, compact && styles.statCompact, { flex: it.flex ?? 1 }];
+                return it.onPress ? (
+                    <TouchableOpacity key={it.label} activeOpacity={0.78} onPress={it.onPress} style={tileStyle} accessibilityRole="button">
+                        {body}
+                    </TouchableOpacity>
+                ) : (
+                    <View key={it.label} style={tileStyle}>
+                        {body}
+                    </View>
+                );
+            })}
         </View>
     );
 }
